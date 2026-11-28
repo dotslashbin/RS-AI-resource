@@ -1,0 +1,859 @@
+# Affiliate feature — plan 3 of 3: the affiliate app
+
+**Date:** 2026-11-27
+**App / scope:** `affiliate/` (every affiliate screen, its services, types and tests; its staging and
+production deploy) — plus **one new read-only database function in `backbone/`** (M1, an approval
+gate) and **env vars on Command** in the release. ⚠️ **Cross-app:** (1) `backbone/` for M1 and its
+test cases; (2) Command's `PORTAL_URL_AFFILIATE` on staging and production, plus a Command
+redeploy so the value takes effect (F15); (3) **only if D3 = (a)**, one line in
+`backbone/supabase/config.toml` (local Auth allowlist). No Command, vendor or booker **code** changes.
+**Status:** IN PROGRESS — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean; app machine checks green) — release: staging ⬜ · production ⬜
+
+> The affiliate's half of the feature: the screens an invited affiliate signs in to, drawn on top
+> of plan 1's database functions. Theme to optimise: **the affiliate app draws, the database
+> decides.** Every money and referral rule already lives in plan 1's SECURITY DEFINER functions
+> and RLS. This plan calls them with the affiliate's own session, maps their refusals to
+> sentences, and adds no second copy of any rule.
+
+> **Status legend:** ⬜ TODO · 🔄 IN PROGRESS · ✅ DONE · ⏸ PARKED · ✖ ABORTED.
+> **Numbering legend:** B# = blocker (must ship for the app to be usable) · I# = important ·
+> M# = migration (approval gate, drafted inline, not written) · D# = decision · F# = finding
+> (verified fact) · L#.# = manual local check · S# / S7.# = staging release step / staging check ·
+> P# = production release step · C# = commit hand-off. Q#, P5–P7 = the **discovery log**
+> (`2026-11-02-affiliate-dashboard-discovery.md`); "plan 1 D5", "plan 1 F23" =
+> `2026-11-14-affiliate-data-layer.md`; "plan 2 D11", "plan 2 F46", "plan 2 S4.12" =
+> `2026-11-23-affiliate-command.md`; "preview F15" = `.plans/previews/affiliate-dashboard/README.md`.
+> "M4 `:1043`" etc. = plan 1's migration files by their M-number (M1 `20261118000001` … M6
+> `20261118000006`, M7 `20261121000001`); "plan 2 M1" = `20261123000001`. All other numbers are
+> local to this plan.
+
+Predecessors: plan 1 (staging ✅, production ⏸), plan 2 (staging ✅ 2026-11-28, production ⏸),
+the discovery log (closed 2026-11-14), the setup plan `2026-11-02-affiliate-app-setup.md`
+(COMPLETE), the preview `.plans/previews/affiliate-dashboard/`. Successor: none. **Plans 1–3 go
+to production together, in order 1 → 2 → 3, only after this plan is green on staging and the
+user says go.**
+
+---
+
+## ▶ RESUME HERE (updated 2026-11-27 — end of stage 1)
+
+- **Done so far:** plan approved 2026-11-27 (D1–D11 as recommended). **Stage 1 ✅ (local):** M1
+  applied locally by you, T1 **111/111**, `db lint` clean; B1 (types, six services, the `affiliateApi`
+  facade, five `lib/` helpers + tests, the no-ciphertext test); B2's gate (three-part rule); I1
+  (dev on 3003). Affiliate: `npm test` 82/82, `tsc`, lint, build clean; Playwright 12/12 (F20).
+- **Live where:** local — M1 applied · staging — nothing · production — nothing.
+- **Committed (2026-11-27, signed, local only):** affiliate `d47111e` (`feature/build_app`); backbone
+  `8fd1abf` (`feature/affiliate_portal_groundwork`); root — this plan and the index.
+- **Next:** **stage 2** in a fresh session — B3 (shell: Sidebar, TabBar, AppHeader, theme, `?page=`),
+  B4 (Overview), B9 (notifications panel), I3 (`NEXT_PUBLIC_VENDOR_URL`), and **B2's 42501 re-check**
+  (F18). Start from the Components table and the preview (`.plans/previews/affiliate-dashboard/`).
+  Manual checks L2.1–L2.7 need an affiliate made in local Command (Add User, Affiliate chip + code).
+- **Watch out for:**
+  - An affiliate **cannot read `platform_fee_settings` or `vendors`** (F2, F3). Rate and tax come from
+    `getMyTerms()` (M1); vendor names are joined in `commissions.service.ts`.
+  - Never select `details_enc` or `*` in a service (F4); `lib/servicesSelectNoCiphertext.test.ts` enforces it.
+  - Hooks call data through `useAffiliateApi()`, never the services directly (F17), so `/ui-gallery`
+    fixtures can supply a fake.
+  - The 3003 allowlist entry needs a local Supabase restart (`npx supabase stop && npx supabase start`)
+    if you haven't done one since stage 1; `command/.env.local` needs `PORTAL_URL_AFFILIATE=http://localhost:3003`.
+  - **TSTREF2 has no `affiliate` portal on staging and `ref@ezzy.oh` gets no mail** (F9, F10): D7 at S6.
+  - Command's `PORTAL_URL_AFFILIATE` needs a **Command redeploy**, which moves plan 2's P4 target (F15).
+  - **Local tax rate stays unset** (plan 1 F23): the app shows "commission off" locally; money comes
+    from Command's manual line (F12).
+
+---
+
+## Scope
+
+**In (`affiliate/`, plus M1):**
+- Every screen in the preview (as amended by P7: no "reserved word" screen): **Overview** (four
+  KPIs, balance card, "How you earn"), **Vendors** (Q12, Q25, code card), **Commission** (lines
+  with references, the date filter, status chips, upcoming estimates, Q4e, Q20, Q23, Q24),
+  **Withdraw** (every state, the request, cancel, history and receipts, Q42–Q50), **Settings**
+  (code, share link, live check, self-service change, history, Q16, Q22), and a **notifications
+  panel** (not drawn in the preview; D5).
+- The states the preview does not draw: commission off (tax unset, Q41), withdrawals off (no
+  minimum, Q45), no payout details (Q46, drawn), staff (Q48), a rejected request (Q44), a
+  negative balance (Q4-neg, preview F15), no vendors yet, loading and error.
+- Hand-written TypeScript interfaces for every plan-1 table and function the app reads.
+- Database refusals → sentences (copying Command's matching approach, F7).
+- The signed-in shell: sidebar / tab bar / header copied from Command, the theme toggle
+  (setup F17), the gate change (D4).
+- Unit tests, Playwright behavioural specs on the app's own port (3400).
+- The new Vercel project, staging deploy, staging Auth allowlist entry, then production (§12).
+
+**Out:** anything plan 1 or 2 owns (every Command screen, the email function, the vendor lookup);
+affiliate self-entry of payout details (Q17, Q32); the 7-day refund policy (P2); the "unusual
+patterns" report (Q21); fixing plan 2's F38 or F46 (D10); booker's F47 date bug (but see B1's date
+rule, which avoids the same mistake here); a sidebar count badge; screenshot baselines (D9); push
+notifications (the affiliate portal has no push row, plan 1 F7); switching commission on in
+production (plan 2 D16).
+
+## Assumptions (stated, not confirmed)
+
+1. **Affiliates have tens of lines, not tens of thousands, at launch** (plan 1 Assumption 1;
+   F11 of the preview: amounts are tiny). The Commission screen loads the caller's lines for the
+   chosen date range in one query, capped (B6). If wrong, it needs paging.
+2. **The other three apps' Vercel arrangement is the model** for the new project (how staging and
+   production are split, how Promote works, domain mapping). It cannot be read from here (no
+   Vercel CLI, plan 2 S2 note), so the user confirms it at D8.
+3. **`staging-affiliate.ezzy.ph` and `affiliate.ezzy.ph` are the hosts** (setup plan `:502`,
+   following `architecture/overview.md:103-109`). DNS is the user's.
+4. **The preview's 2026-11-13 revision is approved** — the discovery log says so
+   (`2026-11-02-affiliate-dashboard-discovery.md:44-45`, 2026-11-14), the README says it awaits
+   review (`README.md:3`, `:15-19`). → D1; nothing is built on those screens until D1 is answered.
+5. **Command's set-password link uses the implicit flow** (`command/app/api/users/route.ts:167-168`,
+   `send-set-password-link/route.ts:58-59`: server-side `resetPasswordForEmail` with
+   `redirectTo` = the portal origin), which the affiliate app already handles (`#access_token`,
+   `affiliate/lib/supabase/client.ts:61`, `:88-93`; setup F25). Checked live only in L4 / S7.2.
+
+---
+
+## Findings (verified 2026-11-27 by reading the files named)
+
+### F1 — The preview's approval record disagrees with itself  → D1
+`.plans/previews/affiliate-dashboard/README.md:3` and `:15-19`: the 2026-11-13 revision (1 % after
+tax, line references, withdrawals) is "awaiting the user's review". The discovery log
+(`2026-11-02-affiliate-dashboard-discovery.md:44-45`) records "revised version approved by the user
+2026-11-14". One of them is stale; the README was most likely never updated.
+
+### F2 — The affiliate cannot read the rule it earns under  ⚠️ → M1, D2
+`platform_fee_settings` is readable by Command admins only
+(`20260726000001_platform_fee_settings_rls_tighten.sql:36-42`; plan 2 F4). The affiliate's own
+`affiliates` row gives `commission_rate_percent`, NULL meaning "the default" (M1 `:93-96`; own-row
+policy "affiliates read their own row" in M1), but not the default itself. `affiliate_balance()`
+returns the minimum and the blocker, not the tax rate (M4 `:825-835`). `affiliate_my_upcoming()`
+returns no rows while the tax rate is unset (M4 `:1001`), which looks the same as "no paid bookings
+yet". So three things in scope cannot be drawn from the current surface:
+1. the "commission off" state (Q41) — indistinguishable from an empty account;
+2. the header pill "Your rate · 1 % of Ezzy's fee after tax" (`screens.js:157`) when the rate is the
+   default;
+3. "How you earn" and its worked example (`screens.js:260-262`), which needs the fee %, tax % and rate.
+Hard-coding "1 %" or "12 %" in the app would be a second copy of the rule, and wrong for an
+override (S4IMP01 is 1.5 % on staging, F9).
+
+### F3 — The affiliate cannot read `vendors`; line vendor names come from `affiliate_my_vendors()`
+M6 (`20261118000006_vendor_read_requires_booker_portal.sql`) narrowed the browsing policy to the
+`booker` portal, so a PostgREST embed `affiliate_commissions → vendors(name)` returns NULL for an
+affiliate. `affiliate_my_vendors()` (M4 `:908-957`) returns every vendor the caller refers **or has
+lines from** (`:946-951`), so it covers every non-NULL `vendor_id` on the caller's lines. Manual
+lines have `vendor_id` NULL (M4 kind shape). B1 joins the two in the service. No migration.
+
+### F4 — The affiliate can read their own payout ciphertext
+`affiliate_payout_methods` "affiliates read their own payout method" (M3 `:133-140`) is a row policy
+with table-level SELECT (M3 grants), so `select *` would return `details_enc`. Useless without the
+server key (plan 1 M3 note), but the rule is **nothing in the app selects it**: the service names
+`method_type, display, status` only, and a unit test greps the services for `details_enc` (I2).
+Withdrawals carry their own masked snapshot (`destination_type`, `destination_display`, M4 `:45-46`).
+
+### F5 — The app's gate is narrower than the database's affiliate caller  → D4
+`affiliate/lib/affiliateGate.ts:34-38`: active profile **and** `affiliate` portal. The database's
+caller check also needs an `affiliates` row (M1 `:155-157`, raising `42501` "Only active affiliates
+can do this"). Plan 2 D6 keeps portal ⇔ row on Command's own paths, but a session can still lose
+access mid-use: suspension (profile status), the portal removed in Edit User, or a direct SQL grant.
+Every function call then raises `42501`; today nothing in the app reacts to it.
+
+### F6 — Nothing reads "when can I next change my code" without restating the 30-day rule  → D6
+`check_my_referral_code()` returns `next_change_at` only when the verdict is `too_soon` (M2
+`:335-339`), and `referral_code_verdict()` checks `current` **before** `too_soon` (M7 `:34-52`), so
+asking about the current code never yields the date. `change_my_referral_code()` returns it after a
+save (M2 `:385`). The app could compute it from the own-row history (M2 policy `:109-117`), but only
+by writing "30 days" and "source = affiliate" into TypeScript.
+
+### F7 — The refusals the app will meet, and how Command already words them
+- `affiliate_request_withdrawal`: `22023` with `hint = 'affiliate_' || blocker` — `affiliate_staff`,
+  `_withdrawals_off`, `_open_request`, `_below_minimum`, `_no_payout_details` (M4 `:1043-1046`); then
+  `22023` "There is nothing available to withdraw", no hint (`:1055-1056`).
+- `affiliate_cancel_withdrawal`: `P0002` "Withdrawal not found" (`:1117`); `22023`
+  `hint = 'affiliate_cancel_too_late'` (`:1120-1122`).
+- `change_my_referral_code`: `23505` with constraint `affiliate_referral_codes_referral_code_pkey`
+  (taken); `22023` no hint with three human messages (current, too soon, format) (M2 `:370-378`).
+- Every affiliate function: `42501` "Only active affiliates can do this" (M1 `:157`).
+Command's `command/lib/affiliateErrors.ts:1-60` already matches hint → constraint name → `42501` →
+verbatim message → generic, never on message text. B1 copies that approach (copy, not share:
+`architecture/conventions.md:38-46`), with sentences written **to the affiliate** ("you", not "this
+affiliate").
+
+### F8 — Notifications need nothing new
+`notifications` RLS: own rows select / update / delete (`20260525000002_notifications.sql:52-66`);
+grants select / update / delete to `authenticated` (`20260620000001_api_role_grants.sql:66`); in the
+Realtime publication (`20260525000002:73`). Plan 1 writes affiliate rows with `portal = 'affiliate'`
+(M4 `:467-490`; M2's code-changed trigger). Command's panel and service are the pattern
+(`command/services/notifications.service.ts`, `command/components/layout/NotificationPanel/`).
+Command uses Realtime (`command/components/layout/AppShell/useAppShell.ts:134-157`); core rules say
+Realtime only where explicitly needed → D5.
+
+### F9 — Staging state (read-only `db query --remote --read-only`, 2026-11-28 00:49 UTC)
+Newest migration `20261123000001`; portals `vendor, booker, command, affiliate`; settings tax
+**12**, minimum **5**, default rate **1**, live from `2026-11-27 16:43:17 UTC`; fee 11 % (plan 2
+S4.3). Affiliates:
+| Code | Portal | Staff | Rate | Lines | Withdrawals | Payout method | Affiliate notifications |
+|---|---|---|---|---|---|---|---|
+| `TSTREF2` (REF one, `ref@ezzy.oh`) | ⚠️ **no** | no | default | 2 | 3 | bank | 7 |
+| `S4STAFF02` (`s4-staff-1@example.com`) | yes | **yes** | default | 1 | 1 (payroll) | — | 1 |
+| `S4IMP01` (`s4-import-1@example.com`) | yes | no | **1.5** | 0 | 0 | — | 0 |
+| `S4IMP02` (Marites Bautista, `demo.booker1@example.invalid`) | yes | no | default | 0 | 0 | — | 0 |
+Booking `30000000-…0003` (Summit, attributed to TSTREF2) is `returned` since 2026-11-28 00:21 UTC;
+the cron should complete it around 2026-11-30 01:00 UTC (plan 2 S4.12).
+
+### F10 — None of the staging affiliates can receive a set-password email
+`ref@ezzy.oh` is not deliverable (the user), and the other three are `example.com` /
+`example.invalid`. Auth emails (set-password, reset) go to the **real** address on staging;
+notification emails go to `cto@ezzy.ph` (memory: staging email override). So signing in on staging
+needs either a new account at an address the user controls or a re-addressed one → D7.
+
+### F11 — Local ports
+`affiliate/` serves on 3000 by default (`affiliate/AGENTS.md`, Development) and Playwright on 3400
+(`affiliate/playwright.config.ts:36`, `:49`). The local Auth allowlist is `localhost:3000–3002` and
+`127.0.0.1:3000` (`backbone/supabase/config.toml:160`). Command is on 3000 locally
+(`PORTAL_URL_COMMAND`, plan 2 F14); plan 2 D11 tested the invite against 3002 with booker stopped.
+→ D3.
+
+### F12 — There is no local affiliate data, by decision
+Plan 1 L1 ✖ (F23, option B, 2026-11-22): no seed or demo script. Local affiliates come from
+Command's Add User with the Affiliate chip; money from Command's manual line
+(`command_add_commission_adjustment`, which works with the tax rate unset: M4 `:1615-1662` checks
+only the affiliate, the amount and the reason); withdrawals need the minimum set (Command Settings,
+reversible — only the tax rate is one-way) and payout details entered in Command (needs local
+`PAYOUT_ENCRYPTION_KEY`, as in plan 2's L4). Real earned lines are a staging check (S7.15).
+
+### F13 — Dependencies already cover the preview
+The preview needs no package (`README.md` "Additional packages required: none"). Command's
+notification panel imports only `lucide-react` (`NotificationPanel.tsx:2`, `NotificationItem.tsx:1-5`);
+vendor's `DateRangeFilter` imports `lucide-react`, `clsx` and its own utils
+(`vendor/components/ui/DateRangeFilter/DateRangeFilter.tsx:2-7`). Both are in `affiliate/package.json`.
+There are no Radix dialogs; Withdraw and Cancel are inline actions in the preview, not modals.
+**No new dependency.**
+
+### F14 — The share link needs a public vendor origin
+Command builds the share link server-side from `PORTAL_URL_VENDOR`
+(`architecture/portals.md:1102`, `buildReferralUrl`). The affiliate app has no server routes and
+must not get any (`affiliate/AGENTS.md`, rules). The vendor host is not a secret, so a
+`NEXT_PUBLIC_VENDOR_URL` (vendor's `NEXT_PUBLIC_BOOKER_URL` is the precedent,
+`architecture/production-env-checklist.md:44`) is the plain answer. → I3.
+
+### F15 — A Command env var change needs a Command redeploy, which moves plan 2's P4 target
+Vercel binds env vars to a deployment; a `NEXT_PUBLIC_` value is baked at build
+(`architecture/production-env-checklist.md:96`), and the existing order for `PORTAL_URL_BOOKER`
+ends in "redeploy" (`:142-148`). Plan 2's P4 promotes `command-d3esxbe7y…` (`9ed912e`), built with
+`PORTAL_URL_AFFILIATE` blank. Setting it on staging (S5) therefore means a fresh Command staging
+deployment of the **same commit**; that deployment is the one then tested (S7.2) and promoted. Plan
+2's P4 line must be updated to the new id at S5 (a doc edit to plan 2, no code).
+
+### F16 — One `db push` applies every pending migration on the branch
+Plan 1 M1–M7, plan 2 M1 and this plan's M1 all sit on `backbone`
+`feature/affiliate_portal_groundwork` (now `d0d5f11`). On production, plan 1's P2 `db push` will
+therefore apply all nine unless this plan's M1 is not yet committed. All are additive and inert
+(M1 is a read-only function), so that is acceptable, but the production parity check (P1) must
+expect the full list, and plans 2 and 3's own push steps then find nothing pending.
+
+### F17 — Existing patterns this plan reuses (located, not rebuilt)
+- Injectable data access for real hooks under Playwright: `command/components/affiliates/affiliatesApi.ts:1-25`
+  (context whose default is the real services; `/ui-gallery` provides a fake).
+- Service layer, hook-as-controller, row mapping: `architecture/conventions.md:48-98`.
+- Gate and access service: `affiliate/lib/affiliateGate.ts`, `affiliate/services/affiliate-access.service.ts`.
+- Shell pieces: `command/components/layout/{Sidebar,TabBar,AppHeader,NotificationPanel}`.
+- Error mapping: `command/lib/affiliateErrors.ts`; display helpers: `command/lib/affiliateDisplay.ts`,
+  `affiliateWithdrawalDisplay.ts` (status words — copy, then reword for the affiliate).
+- The date filter and its presets: `vendor/components/ui/DateRangeFilter/` (preview F8).
+- CSP `connect-src` is already derived from the Supabase URL (`affiliate/next.config.ts:51`, `:106`),
+  so Realtime would work if D5 chose it.
+
+### F18 — B2's session-loss re-check waits for the first page hook  (stage 1, 2026-11-27)  📝
+B2 has two halves. The gate's third condition (the `affiliates` row) is done. The other half
+(any `42501` → re-run the gate → sign out if refused) needs a caller: no page hook exists until
+stage 2. Stage 1 adds `isAccessLost()` in `lib/affiliateErrors.ts` (unit-tested); stage 2 wires the
+shell's re-check and the first hooks to it. B2 stays 🔄 until then.
+
+### F19 — Playwright's server command no longer goes through `npm run dev`  (stage 1, 2026-11-27)  📝
+I1 pinned `dev` to `--port 3003`; `npm run dev -- --port 3400` would then pass two `--port` flags.
+`playwright.config.ts` now starts `npx next dev --webpack --port 3400` itself (comment in the file).
+
+### F20 — The first smoke test timed out once on a cold dev server under load  (stage 1, 2026-11-27)  ⬜ for you to decide
+First `npm run test:visual` run: 11/12, `smoke.spec.ts:9` "loads at /…" failed `page.goto: Test timeout of
+30000ms exceeded` (the first page compiles the app). Re-run of `smoke.spec.ts` alone: **12/12** (2.0 min),
+load average 14–16. Same shape as plan 2's F40 in Command. Not changed; options: leave it, or raise the
+smoke spec's timeout / warm `/` in the config as Command did.
+
+### F21 — Two new T1 cases compared `t` with `true`  (stage 1, 2026-11-27)  ✅ fixed
+`concat_ws` prints a boolean as `t`/`f`; two section-9 cases expected `true`/`false`. The function's
+values were right (₱176.00 / ₱154.88 / ₱1.55; override ₱3.10). Test-only fix (`rate_is_override::text`),
+re-run 111/111.
+
+---
+
+## Stage 1 log (2026-11-27)
+
+| Item | Files | Verified |
+|---|---|---|
+| M1 | `backbone/supabase/migrations/20261127000001_affiliate_my_terms.sql` (new); `backbone/supabase/tests/affiliate_data_layer_test.sql` (+1 static entry, 3 cases in section 0, 4 in a new section 9) | ✅ applied by you; T1 **111/111** (first run 109/111: two of the new cases compared a boolean printed as `t`/`f` with `true`/`false` — a harness slip, fixed with `::text`, F21); `db lint` clean |
+| D3 / I1 | `backbone/supabase/config.toml:158-161` (3003 added); `affiliate/package.json` (`dev --port 3003`); `affiliate/playwright.config.ts` (F19); `affiliate/AGENTS.md`, `affiliate/README.md` (port) | machine ✅; the allowlist takes effect after a local Supabase restart (you) |
+| B1 | `affiliate/lib/types.ts`; `affiliate/lib/{money,manilaDate,affiliateDisplay,affiliateErrors,commissionFilters}.ts` + tests; `affiliate/lib/servicesSelectNoCiphertext.test.ts`; `affiliate/services/{terms,vendors,commissions,withdrawals,referralCodes,notifications}.service.ts`; `affiliate/components/affiliateApi.ts` | `npm test` 82/82 (also with `TZ=America/New_York`); `tsc` 0; lint 0; build 0; Playwright 11/12 then 12/12 on re-run (F20). Services not yet exercised against a database (stage 2 onward) |
+| B2 (gate half) | `affiliate/lib/affiliateGate.ts` (+ test), `affiliate/services/affiliate-access.service.ts`, comment lines in `useAppShell.ts`, `useLoginPage.ts`; `affiliate/AGENTS.md` (gate, data access) | unit ✅; live sign-in waits on stage 2 (L2.1, L2.2) |
+
+---
+
+## BLOCKERS
+
+### M1 — `affiliate_my_terms()`: the rule the affiliate earns under  ✅ DONE on local (2026-11-27) — applied by you; T1 111/111 incl. 7 new cases, `db lint` clean (machine, local). Staging S1, production P2 pending (see MIGRATIONS)
+Needed for F2's three items. Without it the app either hides the rate and the "commission off"
+state, or copies the rule into TypeScript. → D2.
+
+### B1 — Types, services, the API facade, error mapping and display helpers  ✅ DONE (2026-11-27) — unit 82/82, tsc, lint, build (machine). The services first run against a database in stage 2's L-checks
+**Files (new):** `affiliate/lib/types.ts`; `affiliate/services/{commissions,vendors,withdrawals,referralCodes,notifications,terms}.service.ts`;
+`affiliate/components/affiliateApi.ts` (the facade, F17); `affiliate/lib/{affiliateErrors,affiliateDisplay,money,manilaDate,commissionFilters}.ts`
++ a `.test.ts` beside each.
+- **Interfaces** (hand-written, repo rule): `CommissionLine` (`affiliate_commissions` columns the
+  affiliate sees, plus `vendorName` from F3 and `withdrawalReference` via the one FK embed
+  `affiliate_withdrawals(reference)`), `UpcomingLine` (M4 `:965-972`), `Balance` (M4 `:826-834`),
+  `MyVendor` (M4 `:909-917`), `Withdrawal` (M4 `:34-76`, affiliate-facing columns only),
+  `PayoutDestination` (`method_type`, `display {label, masked}`, `status`), `ReferralCode`,
+  `ReferralCodeChange` (M2), `CodeCheck` (M2 `:319`), `MyTerms` (M1 of this plan), `AppNotification`
+  and an `AffiliateNotificationType` union of the two affiliate-portal families (withdrawal ×3,
+  code changed).
+- **Services** follow `conventions.md:48-78`: async, return data or a safe fallback, never throw;
+  **writes** return `{ ok: true, data } | { ok: false, error: AffiliateDbError }` so the hook can map
+  the refusal (Command's shape). Explicit column lists everywhere; **no `select("*")` on
+  `affiliate_payout_methods`** (F4). Every `affiliate_withdrawals` read is the caller's own rows and
+  embeds no `profiles` (five FKs, plan 2 F7 — avoided entirely).
+- **Rules the services must not restate:** balances only from `affiliate_balance()`; the Withdraw
+  button only from `withdraw_blocker`; code validity only from `check_my_referral_code()`; amounts
+  only as stored. The one client-side reading of a rule is a line's "available on" date, which is
+  the stored `available_at`, not "+7 days".
+- **`affiliateErrors.ts`:** hint → constraint name → `42501` (→ B2's session-loss path) → verbatim
+  database message → generic; never matches message text (F7).
+- **`money.ts`:** pesos formatted `en-PH`, two decimals; **any sum the app shows (the Commission
+  filter total) is done in integer centavos**, never by adding floats.
+- **`manilaDate.ts`:** `line_date` / `booked_date` are date-only strings, formatted **without**
+  `new Date("YYYY-MM-DD")` (which reads as UTC midnight and shows the day before west of UTC —
+  plan 2 F47's likely cause); timestamps shown in `Asia/Manila`; "This month / Last month / Last 3
+  months" are Manila calendar months (preview F8).
+**Verify:** `npm test` (new unit tests), `tsc`, lint; the `details_enc` grep test (I2).
+
+### B2 — Gate and session loss  🔄 IN PROGRESS (2026-11-27: gate's three-part rule ✅ unit-tested; 42501 re-check in stage 2, F18)
+**Files:** `affiliate/lib/affiliateGate.ts`, `services/affiliate-access.service.ts`,
+`components/layout/AppShell/useAppShell.ts` (+ their tests).
+Per D4 (a): the gate also requires the caller's own `affiliates` row (readable only with the
+portal and an active profile, plan 1 M1 policy), so the app and `affiliate_assert_affiliate_caller`
+agree; and any `42501` from an affiliate function re-runs the gate — refused → sign out to the
+existing "This account doesn't have access…" view; still allowed → show the error. The setup-era
+"no portal row exists yet" comments (`affiliateGate.ts:9-11`, `affiliate-access.service.ts:22-23`,
+`useAppShell.ts:18`) are removed as obsolete.
+**Verify:** unit tests for the three-part rule; L2.2; S7.13.
+
+### B3 — The signed-in shell  ⬜ TODO
+**Files:** `components/layout/AppShell/*` (modified), new `Sidebar/`, `TabBar/`, `AppHeader/`
+copied in shape from Command (preview "Design fit"), `lib/navigation.ts`, `hooks/useTheme.ts`
+(already copied, unused, setup F17).
+Pages: Overview · Vendors · Commission · Withdraw in the sidebar; Settings in the sidebar's
+"Account" group on desktop and a gear in the top bar below 860px (preview F10, `screens.js:128-158`).
+The header carries the rate pill (from M1), the bell (B9) and the theme toggle. The page is held
+in the shell's state and mirrored to `?page=` (the shell owns the query string,
+`conventions.md:698-720`); the recovery-link handling and the service-worker registration stay as
+they are. `SignedInPlaceholder/` is deleted (made obsolete by this item).
+**Verify:** behavioural spec (navigation, gear below 860px, theme persists); L2.1, L2.3.
+
+### B4 — Overview  ⬜ TODO
+Four KPIs — **Available to withdraw** (`available`), **Earned · not yet available**
+(`not_yet_available`), **Upcoming ≈ estimate** (sum of `share_estimate`, labelled as an estimate,
+preview F6), **Held** (`held`) — the balance card (native `<progress>` against `minimum`, clamped at
+empty when negative, "Go to Withdraw"), and "How you earn" with the worked example **from M1's
+example columns** (no arithmetic in the app). States: see "States" below.
+**Verify:** behavioural spec with fixtures for each state; L2.4–L2.6.
+
+### B5 — Vendors  ⬜ TODO
+`affiliate_my_vendors()`: name, status (worded: Active, Waiting for activation, Suspended…), signed
+up, activated, earned to date (Q12, Q25). Table on desktop, cards on phones. No contact details
+exist in the result, so none can leak. The code card: current code, share link (I3), Copy code /
+Copy link (wired, with a "Copied" announcement), "Change code" → Settings.
+**Verify:** spec; L3.1–L3.2.
+
+### B6 — Commission  ⬜ TODO
+Lines for the chosen range (default: Last 3 months, per preview), newest first, capped at 500 with a
+"showing the latest 500" note (Assumption 1). Columns per preview: booking date, vendor + line
+reference, booking, Ezzy's fee, after tax, your share, Withdrawal (the `available_at` date, or the
+withdrawal reference it went into), status. Status words for all eight shown states + legend;
+"Upcoming" rows from `affiliate_my_upcoming()` shown above, visibly marked as estimates. Date
+filter (vendor's, at 44 px per preview F7) and status chips work **without dropping keyboard
+focus** (preview Limits: the preview drops it; the build must not). Empty state names the active
+filters and offers "Clear filters".
+**Verify:** `commissionFilters.test.ts`; spec (chips, presets, focus stays on the pressed control,
+empty state); L3.3–L3.6.
+
+### B7 — Withdraw  ⬜ TODO
+Driven by `affiliate_balance()` and the caller's withdrawals:
+- **Open request:** the three steps (Requested → Processing → Completed), the lines it covers,
+  "processed within 5 business days" (Q50c), **Cancel request** only while `requested`.
+- **No open request:** the meter, the blocker sentence beside a disabled button
+  (`affiliateDisplay.ts` maps each `withdraw_blocker`), or **Withdraw ₱X** with the masked
+  destination and "the whole available balance is withdrawn" (Q43). Pressing it disables the
+  button until the call returns (no double request; the database refuses a second anyway,
+  `affiliate_open_request`), then re-reads balance and withdrawals.
+- **History:** every past withdrawal; completed ones show the receipt (reference, amount, masked
+  destination, transfer reference, date, its lines with written-off marked); rejected ones show the
+  reason verbatim and say the money is back in the balance; transfer-failed says no money was sent;
+  payroll ones say "paid through payroll".
+- Refusals mapped by B1 (F7); `affiliate_cancel_too_late` → "Ezzy has started processing this
+  withdrawal, so it can no longer be cancelled", then re-read.
+**Verify:** spec for each state and both actions against the fake; L4.3–L4.9; S7.7–S7.10.
+
+### B8 — Settings: the referral code  ⬜ TODO
+Current code and share link; "Change your code" with a **debounced live check** through
+`check_my_referral_code()` (normalised preview shown, verdict sentence, Save enabled only on `ok`);
+Save through `change_my_referral_code()`; afterwards "Saved — next change from <date>" from the
+returned `next_change_at`; the reassurance that old links keep working; the history from
+`affiliate_referral_code_changes` with "Current" / "Still works" (codes from
+`affiliate_referral_codes`). The next-change date before typing → D6.
+**Verify:** spec (each verdict, save, refusal mapping); L4.10–L4.12; S7.11.
+
+### B9 — Notifications panel  ⬜ TODO (→ D5)
+Command's panel and service copied, `PORTAL = "affiliate"`: list, unread count on the bell, mark
+read / all read, archive, delete. Item icons for the four affiliate types (an exhaustive
+`Record<AffiliateNotificationType, …>`, so a new type fails type-check — Command's F9 trick).
+**Verify:** spec; L2.7; S7.14.
+
+## IMPORTANT
+
+### I1 — The local port  ✅ DONE (2026-11-27) — `dev` on 3003, allowlist line added, docs updated; verified by build + Playwright starting on 3400 (12/12 on re-run, F20). The allowlist entry loads at your next local Supabase restart
+Per D3: the `dev` script pins the port, `affiliate/AGENTS.md` and README say so, and (option a) the
+local Auth allowlist gains it. `command/.env.local`'s `PORTAL_URL_AFFILIATE` is the user's file; the
+plan names the value, the user sets it.
+
+### I2 — Tests  ⬜ TODO
+- `node --test` for every `lib/*.ts` added (B1), plus a test that reads `services/*.ts` and fails
+  if `details_enc` appears (F4).
+- Playwright **behavioural** specs on :3400 through `/ui-gallery` modes that provide a fake
+  `affiliateApi` (F17), so the real hooks run without a Supabase session. **No screenshot baselines**
+  (D9). Never read a run through `tail` (memory).
+- M1's cases appended to plan 1's T1 (`backbone/supabase/tests/affiliate_data_layer_test.sql`):
+  refused for a non-affiliate; NULL tax → NULL example values; set tax inside T1's rolled-back
+  transaction → the worked example equals ₱176.00 / ₱154.88 / ₱1.55 at 11 % / 12 % / 1 %. T1's
+  "tax starts unset" assertion (`:230`) is unaffected (the set happens later, in its transaction).
+
+### I3 — `NEXT_PUBLIC_VENDOR_URL` for the share link  ⬜ TODO
+Read in `lib/constants.ts` with no fallback to another environment's host; the share link is
+`<vendor origin>/?ref=CODE`, matching Command's. Missing → the link is hidden and "Copy code" stays.
+Set per environment in the release (S2, P3). Not a secret.
+
+### I4 — Docs  ⬜ TODO
+See "Docs to update" below.
+
+### I5 — Staging test accounts  ⬜ TODO (→ D7)
+Prepared by the user before S7, per D7.
+
+---
+
+## States every screen must handle
+
+| State | How the app knows | What the affiliate sees |
+|---|---|---|
+| Loading | hook status | skeletons in place of KPIs/rows; no layout jump |
+| Error (read failed) | service fallback + hook flag | "We couldn't load … Try again" with a retry; other cards still render |
+| **Commission off** (tax unset) | M1 `tax_percent` NULL | Overview + Commission banner: "Commission hasn't started yet. Ezzy will switch it on; nothing is earned before then." Upcoming hidden (it would be empty, F2). Rate pill shows the rate only |
+| **Withdrawals off** (no minimum) | `withdraw_blocker = 'withdrawals_off'` | Withdraw: "Withdrawals aren't open yet." Button hidden, not disabled |
+| No payout details | `'no_payout_details'` | drawn in the preview: warning + "contact Ezzy support to set where your money goes" (Q32) |
+| Staff | `'staff'` | balance shown, no Withdraw button: "Staff commission is paid through payroll." (Q48) |
+| Below minimum | `'below_minimum'` | meter, "₱X more to reach the ₱Y minimum" |
+| Open request | `'open_request'` + the row | B7's request view |
+| Negative available | `available < 0` | meter empty; "Your balance is −₱X. New commission covers this first." (preview F15; wording → D11) |
+| No vendors yet | `affiliate_my_vendors()` empty | the code card + "Share your link to refer a vendor" |
+| No lines in range | filtered empty | names the filters, "Clear filters" |
+| Session lost | `42501` | B2 |
+
+---
+
+## MIGRATIONS (approval gate — drafted, not written)
+
+### M1 — `affiliate_my_terms()`  ✅ DONE on local (2026-11-27) — approved (D2 = a), written as `20261127000001_affiliate_my_terms.sql`, applied by you, verified by T1 + `db lint`
+File (written at stage 1, after approval): `backbone/supabase/migrations/2026MMDD000001_affiliate_my_terms.sql`,
+a version after `20261123000001` (the newest on every environment, F9; re-check at stage 1).
+
+```sql
+-- The terms the caller earns under, for the affiliate app (plan 3 M1). Read-only.
+-- The worked example uses the database's own maths, so the app holds no copy of the rule.
+create function public.affiliate_my_terms()
+returns table (
+  rate_percent         numeric,      -- the effective rate: the override, else the default (Q7)
+  rate_is_override     boolean,
+  tax_percent          numeric,      -- NULL = commission not switched on yet (Q41)
+  commission_live_from timestamptz,
+  example_amount       numeric,      -- a ₱1,600.00 booking, as in the preview
+  example_fee          numeric,
+  example_after_tax    numeric,      -- NULL while tax_percent is NULL
+  example_share        numeric       -- NULL while tax_percent is NULL
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+#variable_conflict use_column
+begin
+  perform public.affiliate_assert_affiliate_caller();
+
+  return query
+  select coalesce(a.commission_rate_percent, s.affiliate_default_rate_percent),
+         a.commission_rate_percent is not null,
+         s.affiliate_tax_percent,
+         s.affiliate_commission_live_from,
+         1600.00::numeric,
+         public.platform_fee_amount(1600.00, s.fee_percent),
+         case when s.affiliate_tax_percent is not null then
+           public.affiliate_after_tax_amount(public.platform_fee_amount(1600.00, s.fee_percent),
+                                             s.affiliate_tax_percent) end,
+         case when s.affiliate_tax_percent is not null then
+           public.affiliate_share_amount(
+             public.affiliate_after_tax_amount(public.platform_fee_amount(1600.00, s.fee_percent),
+                                               s.affiliate_tax_percent),
+             coalesce(a.commission_rate_percent, s.affiliate_default_rate_percent)) end
+  from   public.affiliates a
+  cross  join public.platform_fee_settings s
+  where  a.user_id = auth.uid()
+    and  s.id = 1;
+end;
+$$;
+
+comment on function public.affiliate_my_terms() is
+  'Affiliate only. The caller''s effective commission rate, the tax rate (NULL = commission off) and a worked example computed with the database''s own maths. No other affiliate''s data; no settings beyond these.';
+
+revoke execute on function public.affiliate_my_terms() from public, anon;
+grant  execute on function public.affiliate_my_terms() to authenticated;
+```
+
+**Why the app cannot do without it:** F2 — the affiliate has no read path to the tax rate or the
+default rate, and an empty upcoming list cannot tell "commission off" from "no bookings".
+**What it discloses:** the caller's own rate, the tax rate, go-live, and (through the example) the
+platform fee %. Every earned line already shows the fee, the after-tax amount and the rate
+(`affiliate_commissions` snapshots, Q12 columns), so nothing new about Ezzy's numbers; nothing about
+any other affiliate. `affiliate_withdrawal` minimum is **not** repeated (it is in `affiliate_balance`).
+**Blast radius.**
+- *Data:* none — no table, column, policy or grant changes on existing objects.
+- *Lock / performance:* `CREATE FUNCTION` only; no table lock. One-row join per call.
+- *Downstream:* the app's B1 `terms.service.ts`; plan 1 T1 gains cases (I2). Command untouched.
+  `platform_fee_amount`, `affiliate_after_tax_amount`, `affiliate_share_amount` exist with these
+  signatures (`20260911000001:40-46`; M4 `:289-311`). This project's default privileges grant
+  EXECUTE on new functions to `anon` directly (plan 1 F18 step 5), so the `revoke … from public,
+  anon` line is required, not decorative.
+- *Reversibility:* `drop function public.affiliate_my_terms();` — nothing depends on it but the app.
+**Release order:** M1 before the app on every environment (safe-pause table).
+
+---
+
+## DECISIONS
+<!-- No item in this plan may execute while any OPEN: line below remains — plan-authoring §7. -->
+
+- **D1 — Is the preview's 2026-11-13 revision approved? (F1)** → **(a) treat the revision as approved** (resolved 2026-11-27, the user: "Accept all recommendations"). (a) **Recommended:** yes — the
+  discovery log records approval on 2026-11-14; the README's line is stale and is corrected in I4.
+  (b) Review it now, before stage 2; stage 1 (data layer) can still run.
+- **D2 — M1, or no migration? (F2)** → **(a) M1 approved as drafted** (resolved 2026-11-27, the user: "Accept all recommendations"). (a) **Recommended:** approve M1 as drafted. (b) M1
+  without the worked-example columns (the app then shows the rule in words only: "your rate · X % of
+  Ezzy's fee after tax", no peso example). (c) No migration: drop the "commission off" state, the
+  rate pill for default-rate affiliates and the worked example; "How you earn" becomes generic text.
+- **D3 — The affiliate app's local port. (F11)** → **(a) port 3003 + the local allowlist line** (resolved 2026-11-27, the user: "Accept all recommendations"). (a) **Recommended:** **3003**, pinned in the
+  `dev` script, plus `http://localhost:3003` in `backbone/supabase/config.toml:160` (a one-line
+  backbone config change, local only, needs a local Supabase restart by the user); booker and the
+  affiliate app can then run together. (b) **3002**, shared with booker (no backbone change; stop
+  booker for invite checks, as plan 2 did). (c) Leave the default 3000 (collides with Command's
+  `PORTAL_URL_COMMAND`, F11) — not recommended.
+- **D4 — A user whose affiliate access goes away. (F5)** → **(a) gate requires the affiliates row; 42501 re-runs the gate** (resolved 2026-11-27, the user: "Accept all recommendations"). (a) **Recommended:** the gate also
+  requires the own `affiliates` row, and any `42501` re-runs the gate and signs a refused user out
+  to the existing "no access" view (B2). (b) Gate unchanged; show "Your account can't do this
+  right now" on `42501` and keep the session.
+- **D5 — Notifications: a panel at all, and Realtime? (F8)** → **(a) bell + panel, no Realtime** (resolved 2026-11-27, the user: "Accept all recommendations"). The preview does not draw one.
+  (a) **Recommended:** Command's bell + panel, **no Realtime**: fetched at sign-in, when the panel
+  opens, and after the affiliate's own withdraw / cancel / code change. Affiliate notifications are
+  rare (four types). (b) The same panel with Realtime, as Command. (c) No panel in v1; emails only.
+- **D6 — Showing the next code-change date before the affiliate types. (F6)** → **(a) the date only from check / save results** (resolved 2026-11-27, the user: "Accept all recommendations"). (a)
+  **Recommended:** don't; the date appears as soon as a typed code is checked (`too_soon` carries it)
+  and after a save. No rule copy, no migration. (b) Compute it in the app from the history (writes the
+  30-day rule into TypeScript). (c) Add it to M1 (database-computed) — widens the migration.
+- **D7 — Staging accounts for the S7 run. (F9, F10)** → **(a) a new affiliate at your address + TSTREF2 re-addressed** (resolved 2026-11-27, the user: "Accept all recommendations"). (a) **Recommended:** both — **a new
+  affiliate at an address you control** (made with Add User or Import in staging Command; Import's
+  "Send invitation" shows whether the email went, F46) for the invite click-through, the code change,
+  staff flag and the session-loss check; and **TSTREF2 re-addressed** to an address you control (in
+  the staging Supabase dashboard, by you) and given the `affiliate` portal in Command Edit User, for
+  the real-data screens, the withdrawal raise / cancel and S4.12's earned line. (b) Only the new
+  account; TSTREF2's history is checked by SQL only, and the new account gets a Command manual line
+  and payout details so it can raise a withdrawal. (c) Only TSTREF2, re-addressed; the invite
+  click-through then uses a "Send invitation" to it.
+- **D8 — The Vercel project and hosts. (Assumptions 2, 3)** → **(a) a new project set up like the other three; staging-affiliate / affiliate.ezzy.ph** (resolved 2026-11-27, the user: "Accept all recommendations"). (a) **Recommended:** a new project
+  `affiliate` set up the same way as the other three (you confirm how: one project with a staging
+  domain + Promote, as `release-process` memory describes), root directory `affiliate/`, hosts
+  `staging-affiliate.ezzy.ph` and `affiliate.ezzy.ph`. (b) Other host names — say which.
+- **D9 — Screenshot baselines.** → **(a) no screenshot baselines** (resolved 2026-11-27, the user: "Accept all recommendations"). (a) **Recommended:** none in this plan; behavioural specs
+  only, as Command (`affiliate/AGENTS.md` rules defer them until the look is settled). (b) Add vendor-style
+  baselines for each screen in both themes (more tracked files, regenerated deliberately).
+- **D10 — Plan 2's F46 and F38.** → **(a) F46 and F38 stay with plan 2** (resolved 2026-11-27, the user: "Accept all recommendations"). (a) **Recommended:** neither changes in this plan. F46
+  (Add User hides the email outcome) is avoided at S7.2 by checking `recovery_sent_at` and by using
+  Import's "Send invitation"; the fix stays plan 2's, for you to decide. F38 (vendor-worded payout
+  messages) is shown only to Command admins, never in the affiliate app. (b) Fix F46 in Command
+  inside this plan (cross-app code change, a Command redeploy anyway at S5).
+- **D11 — Wording the undrawn states.** → **(a) the drafted wording** (resolved 2026-11-27, the user: "Accept all recommendations"). The "States" table above proposes the sentences
+  (commission off, withdrawals off, staff, negative balance, rejected, transfer failed).
+  (a) **Recommended:** accept them as drafted; reviewed live at L2 / L4 and changed in place if you
+  dislike one. (b) Draw them in the preview first (a design-preview round before stage 2).
+
+## DEFERRED / COSMETIC
+- **Paging the Commission list** — not needed at tens of lines (Assumption 1); the 500 cap says so.
+- **A "copy receipt" / PDF receipt** — the receipt is on screen and in the email (plan 1 E1).
+- **Self-entry of payout details** (Q17) — a later version; needs a server route and the key.
+
+---
+
+## Components (render / hook / style split, per `.claude/skills/component-separation/SKILL.md`)
+
+Every component with state, effects or handlers gets `useX.ts`; `.tsx` renders only; styling in
+`X.module.css` (tokens are Command's `--rs-*`, already in `app/globals.css`). Pure display = no
+hook, still a `.module.css` when styled.
+
+| Component (under `affiliate/components/`) | Render `.tsx` | Hook `useX.ts` | Style `.module.css` |
+|---|---|---|---|
+| `layout/AppShell` (modified) | shell, page switch | `useAppShell` — auth, gate, page + `?page=` mirror, theme, notification fetch | ✅ (exists) |
+| `layout/Sidebar` (new, from Command) | nav, Account group, user footer | `useSidebar` — open/close | ✅ |
+| `layout/TabBar` (new) | tab bar < 860 px | — pure display (props) | ✅ |
+| `layout/AppHeader` (new) | title, rate pill, gear, bell, theme | `useAppHeader` — panel open state | ✅ |
+| `layout/NotificationPanel` (new, from Command) | list, actions | `useNotificationPanel` | ✅ |
+| `layout/NotificationPanel/NotificationItem` | one row | — pure display (handlers via props) | ✅ |
+| `overview/OverviewPage` | page | `useOverviewPage` — balance, terms, upcoming | ✅ |
+| `overview/KpiCard` | one KPI | — pure | ✅ |
+| `overview/BalanceCard` | meter, blocker line, link | — pure | ✅ |
+| `overview/HowYouEarnCard` | rule + example | — pure | ✅ |
+| `shared/StatusNotice` | banner (off / error) | — pure | ✅ |
+| `shared/StatusBadge` | line / withdrawal status word | — pure | ✅ |
+| `vendors/VendorsPage` | page | `useVendorsPage` | ✅ |
+| `vendors/VendorTable` | table / phone cards | — pure | ✅ |
+| `vendors/ReferralCodeCard` | code, link, copy buttons | `useReferralCodeCard` — clipboard, "Copied" | ✅ |
+| `commission/CommissionPage` | page | `useCommissionPage` — range, chips, lines, upcoming, total | ✅ |
+| `commission/DateRangeFilter` (from vendor) | presets + custom range | `useDateRangeFilter` — if the copy holds any state (vendor's keeps it in the `.tsx`; the copy moves it out) | ✅ |
+| `commission/StatusChips` | chips | — pure (pressed state via props) | ✅ |
+| `commission/CommissionTable` | rows / phone cards | — pure | ✅ |
+| `withdraw/WithdrawPage` | page | `useWithdrawPage` — balance, withdrawals, request, cancel | ✅ |
+| `withdraw/WithdrawalSteps` | three steps | — pure | ✅ |
+| `withdraw/WithdrawalReceipt` | receipt | — pure | ✅ |
+| `withdraw/WithdrawalHistory` | past withdrawals | — pure | ✅ |
+| `settings/SettingsPage` | page | `useSettingsPage` — codes, history | ✅ |
+| `settings/CodeChangeForm` | input, verdict, Save | `useCodeChangeForm` — debounce, check, save | ✅ |
+| `settings/CodeHistoryList` | history | — pure | ✅ |
+| `layout/SignedInPlaceholder` | ✖ deleted (obsolete) | — | — |
+
+No inline `style={{}}` except the meter (native `<progress value max>`, no style needed). Every
+tappable control ≥ 44 px (ux-design §5; preview F7).
+
+---
+
+## Review — where a weak build could still pass this plan (flow step 3)
+
+1. **Balances added up in the app** instead of read from `affiliate_balance()` → B1 forbids it; the
+   Commission filter total is the one sum, in centavos, labelled "lines shown".
+2. **Withdraw enabled by local logic** (amount ≥ minimum) → only `withdraw_blocker` decides (B7).
+3. **`select("*")` on payout methods** → F4 grep test (I2).
+4. **Date-only parsed as UTC** → `manilaDate.ts` rule and tests with a non-Manila `TZ` (B1).
+5. **Vendor names via an embed** that silently returns NULL (F3) → service joins `affiliate_my_vendors()`;
+   a spec asserts a named vendor on a line.
+6. **A double click raising two requests** → button disabled while pending; database refuses anyway.
+7. **Filters dropping focus** (preview limitation) → spec asserts focus.
+8. **Swallowed `42501`** → B2 path, unit-tested in `affiliateErrors.test.ts`.
+9. **Rate or tax typed into copy** ("1 %") → only M1 values render; a grep for `1%`/`12%` literals
+   in `components/` is part of the stage 2 review.
+
+## Check against best practice (flow step 4)
+
+- **RLS / data:** no new policy or grant on any table; M1 is definer + `affiliate_assert_affiliate_caller()`
+  + `set search_path` + revoke `public, anon` (supabase-exp checklist). No service-role key, no server
+  route, no `lib/supabase/admin.ts` (`affiliate/AGENTS.md`).
+- **Secrets:** the app's env is public config only (S2). The only secret-adjacent rule is F4.
+- **TypeScript:** hand-written interfaces; raw rows mapped through private `DbRow` + `toX()`
+  (`conventions.md:72-75`).
+- **React / Next:** client components only where the shell already is (`app/page.tsx` is a client
+  page around `AppShell`, as Command); no new server components are useful without server data.
+  Hooks obey `react-hooks/set-state-in-effect` (eslint-config-next 16, `affiliate/AGENTS.md`).
+- **Components:** split stated per component above.
+- **UX (ux-design):** every screen has loading / empty / error / populated (States table); both
+  themes; words carry meaning, colour decorates; ≥ 44 px.
+- **Release (§12):** staging before production; production is the last stage; no earlier stage
+  touches production; M1 before the app in each environment; the staging gate stops the run.
+- **Critical issues found:** none blocking. Open items are decisions, not defects.
+
+---
+
+## Execution order
+
+0. **Approval gate** ✅ 2026-11-27 — D1–D11 resolved as recommended; M1 approved (D2 = a).
+1. **Stage 1 — Data layer (local).** ✅ 2026-11-27. 🤖 write M1 → 👤 apply locally → 🤖 T1 + `db lint`; B1; B2 (D4); I1
+   (D3; 👤 restarts local Supabase if (a)). **Verify:** T1 exits 0, `db lint` clean, affiliate
+   `npm test`, `tsc`, lint, build. No UI yet.
+2. **Stage 2 — Shell, Overview, notifications (local).** B3, B4, B9, I3, I2 (specs for these).
+   **Verify:** machine checks + L2.
+3. **Stage 3 — Vendors and Commission (local).** B5, B6. **Verify:** machine + L3.
+4. **Stage 4 — Withdraw and Settings, the full local loop (local).** B7, B8; the invite click-through
+   from local Command. **Verify:** machine + L4.
+5. **C1 — Commit hand-off (👤), before staging:** drafts per repo (`affiliate`, `backbone`, root) via
+   `.claude/skills/commit-drafting/SKILL.md`; the user commits through `/auto-git`.
+6. **Stage 5 — Staging release** (S1–S7, below). **Stops at the staging gate.**
+7. **Stage 6 — Production release, always last** — ⏸ until plans 1–3 are green on staging and the
+   user says go; runs **after** plan 1's P-table and plan 2's P1, P2, P4 (P-table below).
+
+Couplings: B1 needs M1 applied wherever the app runs; B3's rate pill and B4 need M1; B7's local loop
+needs Command (manual line, minimum, payout details, Start / Complete / Reject); S5 (Command env) needs
+S3's host confirmed on staging (plan 2's safe-pause ⛔ row). Stages 2 and 3 can swap; 4 needs 2.
+
+---
+
+## Release (§12)
+
+**Order within each environment, and why:** M1 first (additive, inert), then the new affiliate app
+(it calls M1), then the Auth allowlist entry, then — **only after the app is confirmed on that
+environment's Supabase project** — Command's `PORTAL_URL_AFFILIATE` and a Command redeploy (F15).
+Inviting before the app is confirmed mints set-password tokens that validate nowhere (plan 2 safe-pause).
+
+**Safe-pause table**
+
+| State | Safe? | Why / recovery |
+|---|---|---|
+| M1 applied, no affiliate app | ✅ | A read-only function nothing calls. |
+| Affiliate app deployed, M1 **not** applied | ⛔ | Overview and the rate pill fail (`PGRST202`). Recover: apply M1 (or roll the app back). Hence M1 first. |
+| App deployed, allowlist entry **missing**, `PORTAL_URL_AFFILIATE` blank | ⚠️ | Password sign-in works; the app's own "Forgot password" links fall back to the Site URL (another app) silently (`supabase-production-setup.md:184-189`). Recover: add the exact bare origin. |
+| `PORTAL_URL_AFFILIATE` set, allowlist missing | ⛔ | Invites land on the Site URL, not the affiliate app. Recover: add the entry; re-send. |
+| `PORTAL_URL_AFFILIATE` set before the app is confirmed on the same project | ⛔ | Plan 2's row: tokens validate nowhere. Recover: blank it, redeploy Command, set it after the check. |
+| Command env set but **not redeployed** | ⚠️ | The running Command still reports "not configured". Recover: redeploy (F15). |
+| Production app live, plan 1 not on production | ⚠️ harmless | No `affiliate` portal row → the gate refuses everyone. Plan 1's P-table runs first anyway. |
+
+### Staging (production untouched throughout)
+
+| # | Who | Step | Check |
+|---|---|---|---|
+| S1 | 👤 | `cd backbone && npx supabase migration list --remote` → `npx supabase db push --remote --dry-run` → `npx supabase db push --remote` | ⛔ only this plan's M1 pending; target line names `fbxbwnfeimzhgxpshdpa`; 🤖 read-only: `select proname from pg_proc where proname = 'affiliate_my_terms'` |
+| S2 | 👤 | New Vercel project per D8, root `affiliate/`. Staging env: `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` (staging's **publishable** key), `NEXT_PUBLIC_APP_NAME=Ezzy Affiliate`, `NEXT_PUBLIC_APP_DOMAIN=staging-affiliate.ezzy.ph` (setup F26: `.env.local` holds vendor's), `NEXT_PUBLIC_APP_URL=https://staging-affiliate.ezzy.ph`, `NEXT_PUBLIC_VENDOR_URL=https://staging-vendor.ezzy.ph`. **Not set:** `ALLOW_INDEXING`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYOUT_ENCRYPTION_KEY` (the app must never hold the last two) | ⛔ no server secret in the project |
+| S3 | 👤 | Deploy `affiliate` to staging; DNS for `staging-affiliate.ezzy.ph`; note the deployment id for P3 | 🤖 `curl -sI https://staging-affiliate.ezzy.ph/ \| grep -io "connect-src[^;]*"` names `fbxbwnfeimzhgxpshdpa`; `x-robots-tag: noindex`; sign-in page loads |
+| S4 | 👤 | Staging Supabase → Auth → URL Configuration: add exactly `https://staging-affiliate.ezzy.ph` (bare origin) | ⛔ entry exact, no trailing slash |
+| S5 | 👤 | **Only after S3's check:** staging Command `PORTAL_URL_AFFILIATE=https://staging-affiliate.ezzy.ph` → redeploy Command staging from the same commit `9ed912e`; record the new deployment id and write it into plan 2's P4 (F15) | ⛔ value is scheme + host only; Import → "Send invitation" no longer says "not configured" |
+| S6 | 👤 | Test accounts per D7 (re-address TSTREF2 / grant its portal / create the new affiliate) | 🤖 read-only: portals and emails as intended |
+| S7 | 👤 + 🤖 | Staging checks (Verification → staging, S7.1–S7.17) | ⛔ all green |
+
+⛔ **Staging fully green before anything touches production.** A parked staging check needs a dated
+user decision here before P1. **The run stops here.**
+
+### Production (last stage) — ⏸ PARKED (2026-11-27): plans 1–3 go to production together, in order, after this plan's staging checks are green and the user says go.
+
+Runs **after** plan 1's P1–P5 and plan 2's P1, P2, P4; plan 2's P3 (`PORTAL_URL_AFFILIATE`) is this
+table's P5, because it needs this plan's app confirmed first.
+
+| # | Who | Step | Check |
+|---|---|---|---|
+| P1 | 👤 | Parity: `npx supabase migration list --remote=<prod-ref>` (the `# prod` ref in `backbone/.env`, never re-link) and `--remote` | ⛔ production = staging, or staging minus exactly plan 1 M1–M7, plan 2 M1 and this M1 (F16: plan 1's push may already have applied all nine). Affiliate deployment = the one S7 tested |
+| P2 | 👤 | If M1 still pending: `npx supabase db push --remote=<prod-ref> --dry-run` → `db push --remote=<prod-ref>` | ⛔ M1 listed remote |
+| P3 | 👤 | Production env on the affiliate project (as S2, with production values: production Supabase URL and publishable key, `affiliate.ezzy.ph`, `NEXT_PUBLIC_VENDOR_URL=https://vendor.ezzy.ph`) → **Promote** the exact staging deployment from S3 → domain `affiliate.ezzy.ph` | 🤖 `connect-src` names `pdkejyjidrfxksaczvfy`; noindex; sign-in page loads |
+| P4 | 👤 | Production Supabase Auth allowlist: `https://affiliate.ezzy.ph` | ⛔ exact |
+| P5 | 👤 | = plan 2 P3: production Command `PORTAL_URL_AFFILIATE=https://affiliate.ezzy.ph`, then redeploy / re-promote Command as the env checklist requires (F15) | ⛔ "Send invitation" no longer "not configured" |
+| P6 | 👤 + 🤖 | Production checks (Verification → production) — **read-only for the agent; the tax rate stays unset** (plan 2 D16) | ⛔ all green |
+
+---
+
+## Verification
+
+**Machine (local), every stage:** `npm --prefix affiliate test`, `npm --prefix affiliate run lint`,
+`cd affiliate && npx tsc --noEmit`, `npm --prefix affiliate run build`; Playwright
+`npm --prefix affiliate run test:visual` on :3400 (stop the app's own dev server first; log to a file
+and read the summary line, never `tail`). Stage 1 also: T1 and `npx supabase db lint` after the user
+applies M1. After plan edits: `python3 scripts/plans-index.py --check`.
+
+**Local setup for manual checks:** local Supabase; Command on 3000 (or 3001) with
+`PORTAL_URL_AFFILIATE=http://localhost:<D3 port>`; the affiliate app on the D3 port; an affiliate
+made in local Command Add User (Affiliate chip + code + an address the local mail catcher shows);
+local minimum ₱5 in Command Settings; **tax left unset** (F12); payout details entered in local
+Command for the withdrawal loop.
+
+**Manual local checks (numbered; run with `/sim-manual-test` or by hand):**
+
+| # | Stage | Check | Expected |
+|---|---|---|---|
+| L2.1 | 2 | Sign in as the local affiliate | Overview; sidebar / tab bar; both themes |
+| L2.2 | 2 | Sign in as a booker-only account; then remove the affiliate's portal in Command while signed in and press a control | Booker refused with the "no access" view; affiliate signed out to the same view (D4) |
+| L2.3 | 2 | Narrow below 860 / 640 px | Tab bar, gear for Settings, cards for tables |
+| L2.4 | 2 | Overview with tax unset | "Commission hasn't started yet"; no Upcoming KPI; rate pill shows the rate |
+| L2.5 | 2 | Command adds a +₱6 manual line | Available ₱6.00; meter full vs ₱5; "Go to Withdraw" |
+| L2.6 | 2 | Command adds a −₱10 line | Available −₱4.00, meter empty, the negative sentence (D11) |
+| L2.7 | 2 | Bell after a Command code change | Unread "code changed" item; mark read; archive |
+| L3.1 | 3 | Vendors with no referrals | Empty state + code card; Copy code / Copy link work, link host = local vendor |
+| L3.2 | 3 | Refer a local vendor (vendor sign-up with `?ref=`) | Listed as "Waiting for activation"; no contact fields anywhere |
+| L3.3 | 3 | Commission with the two manual lines | Both listed with references; vendor column "Manual adjustment"; statuses right |
+| L3.4 | 3 | Presets and chips | Counts change; focus stays; total = sum of the rows shown |
+| L3.5 | 3 | A combination with no rows | Names both filters; "Clear filters" restores |
+| L3.6 | 3 | Browser in a UTC−5 zone | Dates match the database's date-only values |
+| L4.1 | 4 | Invite click-through: new local affiliate via Add User; open the mail-catcher link | Lands on the affiliate app's set-password view (not the sign-in form); set it; signed in |
+| L4.2 | 4 | Withdraw with no payout details | Warning, disabled with the reason |
+| L4.3 | 4 | After Command saves payout details | "Withdraw ₱X to <masked>" |
+| L4.4 | 4 | Withdraw | Requested view; SQL: one `requested` withdrawal, lines `in_withdrawal`; affiliate "received" notification; one `affiliate_withdrawal_requested` per local Command admin; Command's bell shows it |
+| L4.5 | 4 | Cancel request | Cancelled; balance back; history shows cancelled |
+| L4.6 | 4 | Withdraw again → Command Start processing | Processing step current; **no Cancel** |
+| L4.7 | 4 | Command completes with a reference | Receipt in history; notification |
+| L4.8 | 4 | New line → withdraw → Command rejects | Reason shown verbatim; money back |
+| L4.9 | 4 | Command toggles staff on the affiliate | No Withdraw button; payroll sentence. Toggle back |
+| L4.10 | 4 | Settings live check: `abc`, the current code, another affiliate's code, a free code | Format / current / taken / ok; Save only on ok |
+| L4.11 | 4 | Save the free code | "Next change from <date>"; old code "Still works"; SQL change row `source = affiliate` |
+| L4.12 | 4 | Type another free code | "too soon" with the date; Save disabled |
+
+**Staging checks — S7 (with the D7 accounts; the agent reads SQL with `db query --remote --read-only` only):**
+
+| # | Check | Expected |
+|---|---|---|
+| S7.1 | Host | `connect-src` = staging project; noindex; no console errors on sign-in |
+| S7.2 | **Invite click-through:** Command → the new account → set-password link (Add User, or Import → "Send invitation", F46) | The email at your address; the link opens `staging-affiliate.ezzy.ph`'s set-password view; password set; Overview. SQL `recovery_sent_at` set |
+| S7.3 | A non-affiliate (a staging booker) signs in | Refused, signed out |
+| S7.4 | **TSTREF2 Overview** | KPIs = SQL sums of its lines by bucket; rate pill "1 %" (default); "How you earn" ₱1,600.00 → ₱176.00 → ₱154.88 → ₱1.55 |
+| S7.5 | Vendors | Exactly `affiliate_my_vendors()`'s rows (incl. Summit, White Cup); no contact details |
+| S7.6 | Commission | C-10001 (withdrawn, W-1001), C-10002 (earned, available); Summit booking 3 under Upcoming ≈ ₱0.90 while `returned` |
+| S7.7 | Withdraw history | W-1001 receipt (BDO masked, `S4-BDO-TEST-0001`); W-1002 rejected with its reason; W-1003 "transfer failed"; ready state "Withdraw ₱20.00" |
+| S7.8 | **Affiliate-raised withdrawal** | Requested; SQL `requested`, lines `in_withdrawal`; `affiliate_withdrawal_received` for TSTREF2; **`affiliate_withdrawal_requested` for each active Command admin**; both emails logged sent (delivered to `cto@ezzy.ph`); Root Admin's Command bell shows it |
+| S7.9 | **Cancel before processing** | Cancelled; ₱20 back; SQL lines `earned` |
+| S7.10 | Raise again → Command Start processing → complete (or reject, your choice) | Processing without Cancel; then the receipt (or reason); notifications |
+| S7.11 | **Self-service code change** (new account) | Verdicts as L4.10; save; old code "Still works"; SQL change row `affiliate`; code-changed email logged; share link host `staging-vendor.ezzy.ph`; a vendor sign-up with the old code still credits (optional) |
+| S7.12 | Staff flag on the new account (Command) | No Withdraw button; toggle back |
+| S7.13 | Remove the new account's Affiliate portal in Command while signed in | Signed out to the "no access" view on the next action |
+| S7.14 | Notifications panel (TSTREF2's 7 + new) | Only affiliate-portal rows; read / archive work |
+| S7.15 | **S4.12's earned line**, if booking `30000000-…0003` has auto-completed (≈ 2026-11-30 01:00 UTC) | SQL: an earned line for TSTREF2 ≈ ₱0.90 (₱102 × 0.88 × 1 %), `available_at` = completion + 7 days; the app shows it "Earned · not yet available" with that date and it leaves Upcoming. If not completed yet: ⏸ with a dated decision |
+| S7.16 | No ciphertext leaves the API | Every network response captured during S7.4–S7.10 is searched for `details_enc` / `v2.` — none; a direct `vendors` select as the affiliate returns no rows |
+| S7.17 | Phone width + dark theme spot check | As L2.3 |
+
+"Commission off" and "withdrawals off" cannot be shown on staging (both set): local only (L2.4).
+
+**Production checks — P6 (read-only for the agent):** host check (`pdkejyjidrfxksaczvfy`); sign-in
+page; the allowlist sends a test "Forgot password" for an account the user owns back to
+`affiliate.ezzy.ph`; if the user invites a real affiliate, they land in the app and see "Commission
+hasn't started yet" (tax unset on production). Nothing is switched on.
+
+**Cannot be verified in this plan:** a real affiliate's first real withdrawal in production (needs
+the business decision to set the tax rate, plan 2 D16); store-style device checks (web app only).
+
+---
+
+## Docs to update (I4, at the stage that makes each true; recorded at close)
+
+- `affiliate/AGENTS.md` and `affiliate/README.md` — no longer "in setup"; the gate's three parts;
+  services and the facade; the port (D3); env vars incl. `NEXT_PUBLIC_VENDOR_URL`; Playwright modes.
+- `architecture/portals.md` — the affiliate app's feature inventory.
+- `architecture/overview.md` — hosts table: `staging-affiliate.ezzy.ph`, `affiliate.ezzy.ph`.
+- `architecture/auth-and-roles.md` — the app's gate; `affiliate_my_terms()` in "The affiliate portal
+  and its data layer".
+- `architecture/schema.md` — M1's migration row and function.
+- `architecture/production-env-checklist.md` — an `affiliate` column; `PORTAL_URL_AFFILIATE` ordering.
+- `architecture/supabase-production-setup.md` — the allowlist entry.
+- `.plans/previews/affiliate-dashboard/README.md` — the approval line (per D1).
+- Plan 2 — P4's deployment id after S5 (F15); plan 1 / plan 2 / discovery log RESUME HERE — link this plan.
+
+**Docs:** pending — filled in when the plan closes.
+
+---
+
+## Big table
+
+| Done | Stage | What | Owner | Notes |
+|---|---|---|---|---|
+| [x] | 0 | Decisions D1–D11; M1 approval | You | ✅ 2026-11-27, all recommendations accepted |
+| [x] | 1 | M1 written + applied locally; B1 types/services/errors; B2 gate; I1 port | Me + You | ✅ 2026-11-27 local: T1 111/111, db lint clean, app checks green; B2's 42501 half → stage 2 (F18) |
+| [ ] | 2 | B3 shell, B4 Overview, B9 notifications, I3 share link | Me | L2.1–L2.7 |
+| [ ] | 3 | B5 Vendors, B6 Commission | Me | L3.1–L3.6 |
+| [ ] | 4 | B7 Withdraw, B8 Settings; local invite + withdrawal loop | Me + You | L4.1–L4.12; needs local Command |
+| [ ] | C1 | Commit drafts (affiliate, backbone, root) | You | Through `/auto-git` |
+| [ ] | 5 | Staging: S1 M1 · S2–S4 app + allowlist · S5 Command env + redeploy · S6 accounts · S7 checks | You + Me | Stops at the staging gate |
+| [ ] | 6 | Production P1–P6 | You | ⏸ after plans 1 and 2's P-tables; your go |
