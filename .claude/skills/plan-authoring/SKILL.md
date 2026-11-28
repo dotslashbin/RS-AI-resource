@@ -1,6 +1,6 @@
 ---
 name: plan-authoring
-description: Use when asked to create a plan, run an audit, or scope any multi-step feature/production-hardening task that needs a written plan under .plans/ — defines the required status model, structure, severity tiers, engineering-judgment check, verification discipline, and the fixed local → staging → production release path (production always last) for plan documents.
+description: Use when asked to create a plan, run an audit, or scope any multi-step feature/production-hardening task that needs a written plan under .plans/ — defines the required status model, structure, severity tiers, engineering-judgment check (including the taocp-engineering reference for items with an algorithmic core), verification discipline, and the fixed local → staging → production release path (production always last) for plan documents.
 ---
 
 # Plan Authoring
@@ -78,6 +78,16 @@ Rules:
   patterns before inventing new ones, data-layer implications, risk surface,
   SOLID, simplicity-first — the same discipline that skill requires
   before writing code applies equally before *planning* code.
+- That includes developerboss step 6. For every item with an algorithmic core
+  (a sort, search, hash or lookup table, tree or linked structure, shuffle,
+  sampling or random routine, numeric routine, or cost that grows with input
+  size), read `.claude/skills/taocp-engineering/SKILL.md` and the one reference
+  file it maps the situation to *while planning*, not only at execution. Pick the
+  technique, or decide the standard library is enough, with the evidence that
+  skill asks for (input size, key type, duplicates, sortedness). Then write the
+  choice into the item (see §6) so the executing session follows the same reference.
+  Items that are UI, schema, RLS or framework work get no TAOCP line. The books do
+  not cover them, and a forced citation is noise.
 - This is a design-quality check, distinct from §2's investigation (finding out
   what the code currently does) and §7's decision-surfacing (choosing between
   reasonable options) — it's asking "is this option actually good engineering,"
@@ -111,6 +121,15 @@ appears halfway down the plan still goes in the legend at the top.
 Each item names the exact file and line(s), the precise risk or gap, and a
 one-line fix direction. "Improve error handling" is not a plan item; "`route.ts:43`
 DELETE has no caller auth — add `verifyCaller()` before the admin client" is.
+
+An item with an algorithmic core (§3) also carries a **TAOCP** line. It names the
+reference file, the citation behind the chosen technique, and the boundary tests
+that reference calls for. For example:
+`**TAOCP:** references/searching.md — binary search over sorted slot starts
+[Vol 3 §6.2.1]; test empty, one slot, first/last, duplicate start times.`
+When the standard library is the answer, the line says so and names the trap it
+avoids, e.g. "`Array.prototype.sort` with a numeric comparator; the default sort
+compares strings".
 
 ## 7. Surface decisions — ask, don't guess
 - When an item has more than one reasonable approach, make it an explicit
@@ -163,6 +182,9 @@ DELETE has no caller auth — add `verifyCaller()` before the admin client" is.
 - For a live check, name the environment it needs: local, staging or production.
   Most of them belong on staging (§12). "Verify in production" is only for what
   staging cannot show, such as a live payment-provider callback or the first real use.
+- An item with a TAOCP line is verified the way that skill says: the boundary and
+  adversarial inputs it names are tested, and a claimed speed-up is measured, not
+  argued from the book's analysis. MIX-unit costs do not carry over to real machines.
 
 ## 12. Release path: local → staging → production
 Every plan that changes code, schema, Edge Functions, secrets or env vars ships
@@ -220,6 +242,7 @@ Rules:
 **App / scope:** <path or area>
 **Status:** DRAFT | IN PROGRESS | COMPLETE | BLOCKED | ABORTED
 <!-- with a release: append "— release: staging ⬜ · production ⬜" -->
+**TAOCP:** <items that carry a TAOCP line, e.g. B2, I3> | none applicable — <reason, e.g. UI and RLS only>
 
 > One-line framing: what this plan is for and the theme to optimize.
 
@@ -244,6 +267,8 @@ Rules:
 **File:** `path:line`
 <risk / gap, grounded in the code>
 **Fix approach:** <one or two lines>
+<!-- only if the item has an algorithmic core (§3, §6): -->
+**TAOCP:** <references/<file>.md — technique [Vol N §x.y] — boundary tests> | standard library — <which call, which trap>
 <!-- on completion: ✅ DONE (YYYY-MM-DD) — what was executed + how verified -->
 <!-- if deferred: ⏸ PARKED (YYYY-MM-DD) — why + unblock condition -->
 
@@ -341,7 +366,10 @@ plan from being confidently wrong.
    schema design, RLS, TypeScript, React, SQL, security. For any new or modified
    component this explicitly includes `.claude/skills/component-separation/SKILL.md`:
    the plan item must **state** how render/hook/style separation is satisfied, not
-   assume it. Flag any violations or concerns before execution. Do not proceed if a
+   assume it. It also includes `.claude/skills/taocp-engineering/SKILL.md` for every
+   item with an algorithmic core: the item carries its TAOCP line (§6), and the
+   plan's header `**TAOCP:**` line lists those items or says why none apply.
+   Flag any violations or concerns before execution. Do not proceed if a
    critical issue is found. This step also checks the release path against §12:
    staging comes before production, production is the last stage, and no earlier
    stage touches production.
