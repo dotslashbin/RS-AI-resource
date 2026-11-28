@@ -193,4 +193,4 @@ Screenshot paths are full absolute scratchpad paths, so the user can open them.
 | `scripts/mailpit-links.sh <to>` | Newest local email to an address, with links and tokens hidden |
 | `scripts/stop-port.sh <port> [pid]` | Stops the listener on a port, refusing if it isn't the PID you recorded |
 
-Node comes from nvm and isn't on PATH by default: `source ~/.nvm/nvm.sh && nvm use v22.17.0`.
+Node comes from nvm and isn't on PATH by default: `source ~/.nvm/nvm.sh && nvm use stable`.

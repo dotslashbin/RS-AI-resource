@@ -32,7 +32,7 @@
 ## Starting a dev server (only with permission)
 
 ```bash
-cd /home/joshua/RS/<app> && source ~/.nvm/nvm.sh >/dev/null && nvm use v22.17.0 >/dev/null
+cd /home/joshua/RS/<app> && source ~/.nvm/nvm.sh >/dev/null && nvm use stable >/dev/null
 npm run dev -- --port 3000 > "$SIM_SCRATCH/<app>-dev.log" 2>&1     # run_in_background
 ```
 

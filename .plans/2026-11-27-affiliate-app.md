@@ -7,7 +7,9 @@ gate) and **env vars on Command** in the release. ⚠️ **Cross-app:** (1) `bac
 test cases; (2) Command's `PORTAL_URL_AFFILIATE` on staging and production, plus a Command
 redeploy so the value takes effect (F15); (3) **only if D3 = (a)**, one line in
 `backbone/supabase/config.toml` (local Auth allowlist). No Command, vendor or booker **code** changes.
-**Status:** IN PROGRESS — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean; app machine checks green) — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean); stages 2–3 ✅ (2026-11-28, local: machine + live L2/L3 13/13) — release: staging ⬜ · production ⬜
+
+**TAOCP:** B1 (`lib/money.ts`: money in integer centavos), B6 (`lib/commissionFilters.ts` scans; the vendor-name lookup in `services/commissions.service.ts`). Every other item is UI, schema, RLS or framework work — no TAOCP line (added 2026-11-27, when plan-authoring §3/§6 gained the rule).
 
 > The affiliate's half of the feature: the screens an invited affiliate signs in to, drawn on top
 > of plan 1's database functions. Theme to optimise: **the affiliate app draws, the database
@@ -35,31 +37,30 @@ user says go.**
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-27 — end of stage 1)
+## ▶ RESUME HERE (updated 2026-11-28 — end of stages 2–3, machine + live local)
 
-- **Done so far:** plan approved 2026-11-27 (D1–D11 as recommended). **Stage 1 ✅ (local):** M1
-  applied locally by you, T1 **111/111**, `db lint` clean; B1 (types, six services, the `affiliateApi`
-  facade, five `lib/` helpers + tests, the no-ciphertext test); B2's gate (three-part rule); I1
-  (dev on 3003). Affiliate: `npm test` 82/82, `tsc`, lint, build clean; Playwright 12/12 (F20).
-- **Live where:** local — M1 applied · staging — nothing · production — nothing.
-- **Committed (2026-11-27, signed, local only):** affiliate `d47111e` (`feature/build_app`); backbone
-  `8fd1abf` (`feature/affiliate_portal_groundwork`); root — this plan and the index.
-- **Next:** **stage 2** in a fresh session — B3 (shell: Sidebar, TabBar, AppHeader, theme, `?page=`),
-  B4 (Overview), B9 (notifications panel), I3 (`NEXT_PUBLIC_VENDOR_URL`), and **B2's 42501 re-check**
-  (F18). Start from the Components table and the preview (`.plans/previews/affiliate-dashboard/`).
-  Manual checks L2.1–L2.7 need an affiliate made in local Command (Add User, Affiliate chip + code).
+- **Done so far:** plan approved 2026-11-27. **Stage 1 ✅** (committed `d47111e`, `8fd1abf`, `1d4817c`).
+  **Stages 2–3 ✅ on local (2026-11-28):** shell, Overview, notifications, Vendors, Commission. Machine:
+  unit **110/110**, `tsc`, lint, build clean, Playwright **38/38**. Live: **L2.1–L2.7 and L3.1–L3.6 13/13 ✅**
+  (`/sim-manual-test`, browser in New York time). Fixed during the run: F30 ("1%of"), F32 (manual-line
+  reasons now shown) — machine-verified, live re-check ⬜, left open for you to close.
+- **Live where:** local — M1 applied; stages 2–3 committed (affiliate `6fd3e1d`, signed, 2026-11-28; root with this plan); local test data from
+  the run (see "Test data left" under the stage 2–3 checks) · staging — nothing · production — nothing.
+- **Open for you:** **F29** (a refused sign-in signs the user out of every app; affects hosted too), F33 (bell
+  count only on open), F35 (cosmetic), F20 (Playwright cold start); close F30/F32 if satisfied.
+- **Next:** **stage 4** (B7 Withdraw, B8 Settings, the
+  local invite + withdrawal loop) in a fresh session; it removes `NotBuiltYet` (F25) and calls `onAccessProblem`
+  from the writes (B2). Stage 4's invite check needs a local Supabase restart (3003 is not yet in the running
+  Auth allow-list) and `command/.env.local` `PORTAL_URL_AFFILIATE=http://localhost:3003` (it says 3002).
 - **Watch out for:**
-  - An affiliate **cannot read `platform_fee_settings` or `vendors`** (F2, F3). Rate and tax come from
-    `getMyTerms()` (M1); vendor names are joined in `commissions.service.ts`.
-  - Never select `details_enc` or `*` in a service (F4); `lib/servicesSelectNoCiphertext.test.ts` enforces it.
-  - Hooks call data through `useAffiliateApi()`, never the services directly (F17), so `/ui-gallery`
-    fixtures can supply a fake.
-  - The 3003 allowlist entry needs a local Supabase restart (`npx supabase stop && npx supabase start`)
-    if you haven't done one since stage 1; `command/.env.local` needs `PORTAL_URL_AFFILIATE=http://localhost:3003`.
+  - **One browser profile per app locally** (F31): a shared `localhost` cookie lets one app sign another's user out.
+  - Every service read of an affiliate table carries `.eq(owner, currentUserId())` (F27); a test enforces it.
+  - An affiliate **cannot read `platform_fee_settings` or `vendors`** (F2, F3). Never select `details_enc` or `*` (F4).
+  - Multi-line JSX text after an `{expression}` lost its leading space (F30): build such sentences as one string.
+  - Hooks call data through `useAffiliateApi()` (F17); `onAccessProblem` from `useShell()` is stable (F24).
   - **TSTREF2 has no `affiliate` portal on staging and `ref@ezzy.oh` gets no mail** (F9, F10): D7 at S6.
   - Command's `PORTAL_URL_AFFILIATE` needs a **Command redeploy**, which moves plan 2's P4 target (F15).
-  - **Local tax rate stays unset** (plan 1 F23): the app shows "commission off" locally; money comes
-    from Command's manual line (F12).
+  - **Local tax rate stays unset** (plan 1 F23); the local minimum is now ₱5 (from L2.5).
 
 ---
 
@@ -280,6 +281,124 @@ smoke spec's timeout / warm `/` in the config as Command did.
 values were right (₱176.00 / ₱154.88 / ₱1.55; override ₱3.10). Test-only fix (`rate_is_override::text`),
 re-run 111/111.
 
+### F22 — History follows Command's URL-less pattern, not a `?page=` mirror  (stage 2, 2026-11-27)  📝 changed from B3's text
+B3 said the page would be mirrored to `?page=`. Built instead as Command's useAppShell does it
+(`command/components/layout/AppShell/useAppShell.ts:190-256`): each navigation pushes `{ page }`
+with no URL change, Back walks back, re-selecting the current page pushes nothing, a reload returns to
+Overview. Simpler, already proven, and nothing needs a deep link yet (notifications are not links).
+Revisit only if a deep link is wanted. `shell.spec.ts` covers Back and the no-duplicate rule.
+
+### F23 — The sidebar has no hook: the preview has no drawer  (stage 2, 2026-11-27)  📝
+The Components table listed `useSidebar` (open/close, from Command). The preview hides the sidebar below
+860px and uses the tab bar there (`preview.css` 860px block), so there is no drawer state to hold. `Sidebar`
+is pure display. Command's user menu is a Radix popover; this app has no Radix, so sign-out is a plain button.
+
+### F24 — A changing `onAccessProblem` looped page loads  (stage 2, 2026-11-27)  ✅ fixed
+Found by `shell.spec.ts` (429 access re-checks in the `error` fixture): a failed read called
+`onAccessProblem`, the gallery's callback changed identity on every render, so `useOverviewPage`'s
+`load` re-ran forever. The real app passes a stable `useCallback`, but the hook must not depend on that.
+Fixed in `useSignedInShell.ts`: the callback is held in a ref and pages get one stable function. Re-run 13/13.
+
+### F25 — `NotBuiltYet` stands in for pages of later stages  (stage 2, 2026-11-27)  📝 temporary
+`components/shared/NotBuiltYet/` renders a heading for Vendors / Commission (stage 3) and Withdraw /
+Settings (stage 4), so the navigation is complete. Nothing deploys before stage 4; stage 4 deletes it.
+
+### F26 — No `trash` command on this machine  (stage 2, 2026-11-27)  📝
+The core rules prefer `trash` over `rm`. Neither `trash` nor `trash-put` is installed; `gio trash` (recoverable,
+`~/.local/share/Trash`) was used to remove `components/layout/SignedInPlaceholder/` (obsolete per B3).
+
+### F27 — Owner-only reads trusted RLS, which also returns every affiliate's rows to a Command admin  (stage 3, 2026-11-27)  ✅ fixed — ⚠️ escalated stage-1 defect
+Stage 1's services read `affiliate_commissions`, `affiliate_withdrawals`, `affiliate_payout_methods`,
+`affiliate_referral_codes`, `affiliate_referral_code_changes` and `affiliates` with no owner filter, relying on
+the own-row policies. But each table also has "command admin or root can read …" (e.g. M4 `:243-266`), and an
+admin can be an affiliate (plan 2 Assumption 4). Such a person would have seen **every affiliate's** lines and
+withdrawals in this app, and `getMyPayoutDestination`'s `maybeSingle()` would have failed on many rows. Not a
+leak beyond what RLS already grants that admin, but wrong data on the wrong screen. **Fix:**
+`services/currentUser.service.ts` (`currentUserId()` from the local session) and `.eq("affiliate_user_id" |
+"user_id", me)` on every such read; `getMyCurrentCode()` no longer takes an id. **Guard:**
+`lib/servicesScopeToCaller.test.ts` checks every `.from("<affiliate table>")` chain for its owner filter;
+shown to fail when one is removed (throwaway copy, 2026-11-27). Notifications were already safe (own-row
+policy only). RPCs were already safe (`auth.uid()` inside).
+
+### F28 — Commission follows the preview's filters; no "lines shown" total  (stage 3, 2026-11-27)  📝 changed from B6's text
+B6 said "default: Last 3 months" and B1 named a Commission filter total. The approved preview's Commission
+screen defaults to **all dates** (a list's normal state is unfiltered) and shows a **count**, "N of M lines", with
+no peso total; its chips are All · Upcoming · Earned · Available · Held · Withdrawn · Adjustments (cancelled and
+in-withdrawal lines under All only). Built to the preview. `lib/commissionFilters.ts` was rewritten
+(open-ended ranges, `withFrom`/`withTo` refuse an inverted range, `presetOf`, `rangeText`, `noMatchSentence`);
+`shownTotal` removed as unused. The one peso sum the app shows is now the Overview's upcoming **estimate**.
+
+### F29 — A refused sign-in ends the user's sessions in every app  (L2.2, 2026-11-28)  ⬜ for you to decide — affects staging and production
+`affiliate/services/auth.service.ts` `signOut()` calls `auth.signOut()` with Supabase's default **global** scope, and both
+gates (`useAppShell.ts`, `useLoginPage.ts`) call it for a refused account. Observed: sofia (booker + vendor) had 7 local
+sessions; one refused sign-in at :3003 left 0 (SQL `auth.sessions`). Root's Command session ended the same way
+(the local shared cookie made the affiliate app see it). On hosted environments the cookie is not shared, but a booker
+or vendor who signs in to the affiliate app by mistake is still signed out of their own app everywhere. Option:
+`signOut({ scope: "local" })` for the refusal path (and the session-loss re-check). Command and vendor's gates were not
+checked and may behave the same (cross-app). Not changed.
+
+### F30 — "How you earn" rendered "1%of"  (L2.1, 2026-11-27)  🔄 fixed in code 2026-11-28 — left open for you to close
+The JSX `You earn {rate} of Ezzy's fee …` spanned several lines; the compiled text lost the space after `{rate}`
+(DOM `textContent` "You earn 1%of Ezzy's"). Fixed by building the sentence as one template string in
+`HowYouEarnCard.tsx`; `shell.spec.ts` now asserts "You earn 1% of Ezzy's fee after tax". Live re-check ⬜.
+
+### F31 — Local apps on different localhost ports share one Supabase session cookie  (L2.1, 2026-11-27)  📝 local only
+All four web apps use the same Supabase URL, so the same cookie name, and a `localhost` cookie is shared across
+ports. Opening the affiliate app in the browser signed in to Command made the affiliate gate refuse root and sign
+him out (with F29, everywhere). The run used one browser profile per app. Hosted apps are on separate hosts: not
+affected. Worth a line in `affiliate/AGENTS.md` / the sim-manual-test web notes.
+
+### F32 — Manual-line reasons are not shown, although Command says they are  (L3.3, 2026-11-28)  🔄 fixed in code 2026-11-28 — left open for you to close
+Command's adjustment form labels the field "Reason (shown to the affiliate)"
+(`command/components/affiliates/AdjustmentModal/AdjustmentModal.tsx`), but stage 1 left `note` out of the line query
+(`commissions.service.ts`). Fixed: `note` is selected, typed (`CommissionLine.note`) and shown under the reference on
+the Commission table for adjustment and manual lines (as the preview does); earned lines carry an empty note.
+Spec asserts it. Live re-check ⬜.
+
+### F33 — The bell shows no unread count until the panel is opened  (L2.7, 2026-11-28)  ⬜ for you to decide
+By D5 (no Realtime) notifications load at sign-in and when the panel opens. A notification that arrives later (the
+code change in L2.7) has no badge until the panel is opened or the page reloaded. Options: accept (D5 as decided);
+also refetch on window focus; or Realtime (D5 b).
+
+### F34 — The automation used three browser profiles  (L2.1, 2026-11-27)  📝 note
+Because of F31: window 1 Command (root), window 2 affiliate (Nina), window 3 vendor sign-up. Stopped at the end.
+
+### F35 — Cosmetic, from the live run  (2026-11-27/28)  ⬜ for you to decide
+(a) At 390px the tab bar scrolls sideways with a visible desktop scrollbar and "Withdraw" cut off.
+(b) The balance card says "Withdrawals aren't open yet" twice (sub-line and sentence) when no minimum is set.
+(c) An empty Commission list shows "0 of 0 lines" above "No commission yet".
+(d) A negative manual line is badged "Available" in green (it is, by the database's bucket); the preview's "Adjustment" badge may read better.
+
+---
+
+## Stage 3 log (2026-11-27)
+
+| Item | Files (all under `affiliate/`) | Verified |
+|---|---|---|
+| B5 Vendors | `components/vendors/{VendorsPage,VendorTable,ReferralCodeCard}/` (+ `useVendorsPage`, `useReferralCodeCard`) | spec: table + status words + no contact columns, code + share link shape, Copy code (clipboard), Change code → Settings, empty |
+| B6 Commission | `components/commission/{CommissionPage,DateRangeFilter,StatusChips,CommissionLegend}/` (+ `useCommissionPage`); `CommissionTable` full mode | spec: All 10/10 + estimates, every chip's count, focus kept on chip and preset, preset + All dates, inverted range refused, no-match sentence + Clear filters, legend (9), empty, error, 390px card reflow, 44px floor |
+| F27 scope fix | `services/currentUser.service.ts` (new); `services/{commissions,withdrawals,referralCodes}.service.ts`; `lib/servicesScopeToCaller.test.ts` | unit; negative check on a throwaway copy |
+| F28 filters | `lib/commissionFilters.ts` (+ test, rewritten) | unit (chips, ranges, boundaries, wording) |
+| I2 | `app/ui-gallery/fakeAffiliateApi.ts` (`getMyCurrentCode()`); `visual-tests/vendors-commission.spec.ts` (13); `playwright.config.ts` placeholder `NEXT_PUBLIC_VENDOR_URL` | **Playwright 38/38** (whole suite); unit **110/110**; tsc, lint, build clean |
+
+**Not run (needs a live local stack and your go):** L3.1–L3.6 (and stage 2's L2.1–L2.7).
+
+---
+
+## Stage 2 log (2026-11-27)
+
+| Item | Files (all under `affiliate/`) | Verified |
+|---|---|---|
+| B3 shell | `components/layout/SignedInShell/{SignedInShell.tsx,useSignedInShell.ts,shellContext.ts,SignedInShell.module.css}`; `Sidebar/`, `TabBar/`, `AppHeader/` (+ `useAppHeader.ts`); `lib/navigation.ts`; `AppShell.tsx` / `useAppShell.ts` (renders the shell; `recheckAccess`); `SignedInPlaceholder/` removed (F26) | `shell.spec.ts`: navigation, Back, no duplicate entry, tab bar + gear below 860px, theme, 44px floor |
+| B2 re-check | `useAppShell.ts` `recheckAccess` (refused → sign out to the "no access" view); `shellContext.ts` `onAccessProblem`; Overview calls it on a failed read | spec `error` fixture: re-check asked once per failed load (F24). Live sign-out on a removed portal: L2.2 ⬜ |
+| B4 Overview | `components/overview/{OverviewPage,KpiCard,BalanceCard,HowYouEarnCard,YourVendorsCard}/`; `components/shared/{StatusBadge,StatusNotice,NotBuiltYet}/`; `components/commission/CommissionTable/` (compact here, full in stage 3) | spec: live figures, worked example from `terms`, commission off, withdrawals off, negative, empty, error |
+| B9 notifications | `components/layout/NotificationPanel/{NotificationPanel,NotificationItem,useNotificationPanel}` + CSS | spec: unread count, mark all read, archive, Escape, empty |
+| I3 share link | `lib/referralLink.ts` (+ test), `lib/constants.ts` `VENDOR_URL` | unit; used on screen in stage 3 (code card) |
+| lib | `lib/affiliateDisplay.ts` (preview's labels + legend text, `withdrawalColumn`, `balanceSentence`, `rateLine`), `lib/money.ts` `differencePesos`, `lib/manilaDate.ts` `fmtRelativeTime`; tests | `npm test` **100/100** |
+| I2 tests | `app/ui-gallery/{fakeAffiliateApi.ts,useGallery.ts,page.tsx}` (`?mode=shell&fixture=…`); `visual-tests/shell.spec.ts` (13); `smoke.spec.ts` placeholder test → shell | Playwright `shell.spec.ts` **13/13**; `tsc`, lint, build clean; no `style={{` in any `.tsx` |
+
+**Not run (needs a live local stack and your go):** L2.1–L2.7.
+
 ---
 
 ## Stage 1 log (2026-11-27)
@@ -322,15 +441,21 @@ state, or copies the rule into TypeScript. → D2.
   the stored `available_at`, not "+7 days".
 - **`affiliateErrors.ts`:** hint → constraint name → `42501` (→ B2's session-loss path) → verbatim
   database message → generic; never matches message text (F7).
-- **`money.ts`:** pesos formatted `en-PH`, two decimals; **any sum the app shows (the Commission
-  filter total) is done in integer centavos**, never by adding floats.
+- **`money.ts`:** pesos formatted `en-PH`, two decimals; **any sum the app shows (since F28, only the
+  Overview's upcoming estimate) is done in integer centavos**, never by adding floats.
 - **`manilaDate.ts`:** `line_date` / `booked_date` are date-only strings, formatted **without**
   `new Date("YYYY-MM-DD")` (which reads as UTC midnight and shows the day before west of UTC —
   plan 2 F47's likely cause); timestamps shown in `Asia/Manila`; "This month / Last month / Last 3
   months" are Manila calendar months (preview F8).
 **Verify:** `npm test` (new unit tests), `tsc`, lint; the `details_enc` grep test (I2).
+**TAOCP:** `references/arithmetic.md` — money is exact integer centavos with the rounding rule
+stated in the code, because float sums depend on the order of additions [Vol 2 §4.2.2, pp. 229–230]
+and money needs its own rounding rule [Vol 2 §4.2.2, p. 236]. `toCentavos` rounds once per amount;
+safe because every input is already a two-decimal database value, so its float error is far below
+half a centavo. Tests: empty, one amount, `0.1 + 0.2`, a negative, and the same list summed in
+reverse order giving an identical total (added 2026-11-27).
 
-### B2 — Gate and session loss  🔄 IN PROGRESS (2026-11-27: gate's three-part rule ✅ unit-tested; 42501 re-check in stage 2, F18)
+### B2 — Gate and session loss  ✅ DONE (2026-11-28) — three-part gate (unit); `recheckAccess` through the shell (spec, F24); live L2.2 ✅ (booker refused; suspended mid-session → signed out). Writes call it in stage 4. See F29
 **Files:** `affiliate/lib/affiliateGate.ts`, `services/affiliate-access.service.ts`,
 `components/layout/AppShell/useAppShell.ts` (+ their tests).
 Per D4 (a): the gate also requires the caller's own `affiliates` row (readable only with the
@@ -341,7 +466,7 @@ existing "This account doesn't have access…" view; still allowed → show the 
 `useAppShell.ts:18`) are removed as obsolete.
 **Verify:** unit tests for the three-part rule; L2.2; S7.13.
 
-### B3 — The signed-in shell  ⬜ TODO
+### B3 — The signed-in shell  ✅ DONE (2026-11-28) — machine (`shell.spec.ts`, tsc/lint/build) + live L2.1, L2.3 ✅; history per F22, no sidebar hook per F23
 **Files:** `components/layout/AppShell/*` (modified), new `Sidebar/`, `TabBar/`, `AppHeader/`
 copied in shape from Command (preview "Design fit"), `lib/navigation.ts`, `hooks/useTheme.ts`
 (already copied, unused, setup F17).
@@ -353,7 +478,7 @@ in the shell's state and mirrored to `?page=` (the shell owns the query string,
 they are. `SignedInPlaceholder/` is deleted (made obsolete by this item).
 **Verify:** behavioural spec (navigation, gear below 860px, theme persists); L2.1, L2.3.
 
-### B4 — Overview  ⬜ TODO
+### B4 — Overview  ✅ DONE (2026-11-28) — machine (every state in `shell.spec.ts`) + live L2.4–L2.6 ✅; F30 fixed
 Four KPIs — **Available to withdraw** (`available`), **Earned · not yet available**
 (`not_yet_available`), **Upcoming ≈ estimate** (sum of `share_estimate`, labelled as an estimate,
 preview F6), **Held** (`held`) — the balance card (native `<progress>` against `minimum`, clamped at
@@ -361,14 +486,14 @@ empty when negative, "Go to Withdraw"), and "How you earn" with the worked examp
 example columns** (no arithmetic in the app). States: see "States" below.
 **Verify:** behavioural spec with fixtures for each state; L2.4–L2.6.
 
-### B5 — Vendors  ⬜ TODO
+### B5 — Vendors  ✅ DONE (2026-11-28) — machine + live L3.1–L3.2 ✅ (referral sign-up appears as Waiting for activation)
 `affiliate_my_vendors()`: name, status (worded: Active, Waiting for activation, Suspended…), signed
 up, activated, earned to date (Q12, Q25). Table on desktop, cards on phones. No contact details
 exist in the result, so none can leak. The code card: current code, share link (I3), Copy code /
 Copy link (wired, with a "Copied" announcement), "Change code" → Settings.
 **Verify:** spec; L3.1–L3.2.
 
-### B6 — Commission  ⬜ TODO
+### B6 — Commission  ✅ DONE (2026-11-28) — built to the preview's filters (F28); machine + live L3.3–L3.6 ✅ (incl. a New York browser); F32 fixed
 Lines for the chosen range (default: Last 3 months, per preview), newest first, capped at 500 with a
 "showing the latest 500" note (Assumption 1). Columns per preview: booking date, vendor + line
 reference, booking, Ezzy's fee, after tax, your share, Withdrawal (the `available_at` date, or the
@@ -379,6 +504,14 @@ focus** (preview Limits: the preview drops it; the build must not). Empty state 
 filters and offers "Clear filters".
 **Verify:** `commissionFilters.test.ts`; spec (chips, presets, focus stays on the pressed control,
 empty state); L3.3–L3.6.
+**TAOCP:** `references/searching.md` — a plain sequential scan for each filter change and one pass
+for the chip counts: an unsorted list of at most 500 lines (Assumption 1), searched a few times per
+interaction [Vol 3 §6.1, pp. 396–397]; no index or sorted search is warranted at that size. Ordering
+is Postgres's (`order by line_date desc, reference desc`), not a client sort. The vendor-name join
+uses the built-in `Map` keyed by vendor id (`references/language-defaults.md`: built-in hash maps;
+keys are database UUIDs, not adversarial), replacing a per-line `find` over the vendor list. Tests:
+empty list, one line, a line dated exactly `from` and exactly `to` (inclusive), no matches.
+
 
 ### B7 — Withdraw  ⬜ TODO
 Driven by `affiliate_balance()` and the caller's withdrawals:
@@ -406,7 +539,7 @@ returned `next_change_at`; the reassurance that old links keep working; the hist
 `affiliate_referral_codes`). The next-change date before typing → D6.
 **Verify:** spec (each verdict, save, refusal mapping); L4.10–L4.12; S7.11.
 
-### B9 — Notifications panel  ⬜ TODO (→ D5)
+### B9 — Notifications panel  ✅ DONE (2026-11-28) — machine + live L2.7 ✅; D5 (a): no Realtime (see F33)
 Command's panel and service copied, `PORTAL = "affiliate"`: list, unread count on the bell, mark
 read / all read, archive, delete. Item icons for the four affiliate types (an exhaustive
 `Record<AffiliateNotificationType, …>`, so a new type fails type-check — Command's F9 trick).
@@ -419,7 +552,7 @@ Per D3: the `dev` script pins the port, `affiliate/AGENTS.md` and README say so,
 local Auth allowlist gains it. `command/.env.local`'s `PORTAL_URL_AFFILIATE` is the user's file; the
 plan names the value, the user sets it.
 
-### I2 — Tests  ⬜ TODO
+### I2 — Tests  🔄 IN PROGRESS (2026-11-27: unit 110/110 incl. the scope test (F27); Playwright 38/38; stage 4 adds Withdraw/Settings)
 - `node --test` for every `lib/*.ts` added (B1), plus a test that reads `services/*.ts` and fails
   if `details_enc` appears (F4).
 - Playwright **behavioural** specs on :3400 through `/ui-gallery` modes that provide a fake
@@ -430,7 +563,7 @@ plan names the value, the user sets it.
   transaction → the worked example equals ₱176.00 / ₱154.88 / ₱1.55 at 11 % / 12 % / 1 %. T1's
   "tax starts unset" assertion (`:230`) is unaffected (the set happens later, in its transaction).
 
-### I3 — `NEXT_PUBLIC_VENDOR_URL` for the share link  ⬜ TODO
+### I3 — `NEXT_PUBLIC_VENDOR_URL` for the share link  ✅ DONE (2026-11-27, machine) — `lib/referralLink.ts` + test; shown on the Vendors code card (spec). Set per environment at S2 / P3
 Read in `lib/constants.ts` with no fallback to another environment's host; the share link is
 `<vendor origin>/?ref=CODE`, matching Command's. Missing → the link is hidden and "Copy code" stays.
 Set per environment in the release (S2, P3). Not a secret.
@@ -644,7 +777,7 @@ tappable control ≥ 44 px (ux-design §5; preview F7).
 ## Review — where a weak build could still pass this plan (flow step 3)
 
 1. **Balances added up in the app** instead of read from `affiliate_balance()` → B1 forbids it; the
-   Commission filter total is the one sum, in centavos, labelled "lines shown".
+   Overview's upcoming estimate is the one sum, in centavos, labelled "≈ estimate" (F28).
 2. **Withdraw enabled by local logic** (amount ≥ minimum) → only `withdraw_blocker` decides (B7).
 3. **`select("*")` on payout methods** → F4 grep test (I2).
 4. **Date-only parsed as UTC** → `manilaDate.ts` rule and tests with a non-Manila `TZ` (B1).
@@ -682,9 +815,9 @@ tappable control ≥ 44 px (ux-design §5; preview F7).
 1. **Stage 1 — Data layer (local).** ✅ 2026-11-27. 🤖 write M1 → 👤 apply locally → 🤖 T1 + `db lint`; B1; B2 (D4); I1
    (D3; 👤 restarts local Supabase if (a)). **Verify:** T1 exits 0, `db lint` clean, affiliate
    `npm test`, `tsc`, lint, build. No UI yet.
-2. **Stage 2 — Shell, Overview, notifications (local).** B3, B4, B9, I3, I2 (specs for these).
+2. **Stage 2 — Shell, Overview, notifications (local).** ✅ 2026-11-28 (machine + live L2). B3, B4, B9, I3, I2 (specs for these).
    **Verify:** machine checks + L2.
-3. **Stage 3 — Vendors and Commission (local).** B5, B6. **Verify:** machine + L3.
+3. **Stage 3 — Vendors and Commission (local).** ✅ 2026-11-28 (machine + live L3). B5, B6. **Verify:** machine + L3.
 4. **Stage 4 — Withdraw and Settings, the full local loop (local).** B7, B8; the invite click-through
    from local Command. **Verify:** machine + L4.
 5. **C1 — Commit hand-off (👤), before staging:** drafts per repo (`affiliate`, `backbone`, root) via
@@ -793,6 +926,29 @@ Command for the withdrawal loop.
 | L4.11 | 4 | Save the free code | "Next change from <date>"; old code "Still works"; SQL change row `source = affiliate` |
 | L4.12 | 4 | Type another free code | "too soon" with the date; Save disabled |
 
+**Manual local checks — stages 2–3, run 2026-11-27/28**  ✅ 13/13 (L2.1–L2.7, L3.1–L3.6) — `/sim-manual-test`, visible Chromium on WSLg over CDP, **browser time zone America/New_York** (so every date check also covers L3.6). Signed in by the user: Command as Root Admin (window 1, profile 1), the affiliate app as `nina@bookdeck.com` (window 2, its own profile, F34), vendor sign-up in window 3 (third profile). Every data effect checked read-only with `q-readonly.sh`.
+
+| # | Result | Evidence |
+|---|---|---|
+| L2.1 | ✅ 2026-11-27 | Sidebar, header, rate pill "Your rate · 1% of Ezzy's fee after tax", Overview; light and dark (`html.dark` toggled). Shots `l2_1a-light`, `l2_1b-dark` |
+| L2.2 | ✅ 2026-11-28 | (a) `sofia@bookdeck.com` (booker) → "No access": auth log `POST /token` 200 then `/logout` 204 from :3003 at 03:06:06 UTC. (b) Nina suspended in Command → next click (Vendors) → "No access"; her session gone from `auth.sessions`; restored to active (SQL). ⚠️ F29 |
+| L2.3 | ✅ 2026-11-27 | 800px: sidebar hidden, tab bar + gear; 390px: KPIs stack, rate pill hidden, Commission filters wrap. Cosmetic F35 |
+| L2.4 | ✅ 2026-11-27 | Tax unset locally: banner "Commission hasn't started yet…", no Upcoming KPI, rate pill still shown |
+| L2.5 | ✅ 2026-11-28 | Minimum ₱5 saved in Command (SQL `5.00`), +₱6 manual line C-10056 → Available ₱6.00, "Minimum ₱5.00", `<progress>` 5/5, "You have reached the minimum." |
+| L2.6 | ✅ 2026-11-28 | −₱10 line C-10057 → Available −₱4.00, meter 0/5, "Your balance is −₱4.00. New commission covers this first." |
+| L2.7 | ✅ 2026-11-28 | Command changed Nina's code to `NINAL2TEST` (history `NINA2026->NINAL2TEST command`); bell → "Notifications, 1 unread", item "Your referral code has changed…"; Mark read → count cleared; Archive → "You're all caught up." SQL `is_read t, is_archived t`. F33 |
+| L3.1 | ✅ 2026-11-28 | Vendors: 2 rows with status words, columns Vendor · Status · Signed up · Activated · Earned to date (no contact); clipboard `NINAL2TEST` and `http://localhost:3001/?ref=NINAL2TEST` |
+| L3.2 | ✅ 2026-11-28 | Vendor sign-up through that link (window 3; agent-filled with sample data at the user's request, throwaway password never logged): SQL `L3 Test Vendor · pending_activation · NINAL2TEST · nina`; Nina's Vendors list shows it "Waiting for activation · Not yet", no contact details |
+| L3.3 | ✅ 2026-11-28 | Both manual lines with references C-10057 / C-10056, "Ezzy adjustment · Adjustment", "Available now", dashes for booking/fee/after tax. F32 |
+| L3.4 | ✅ 2026-11-28 | Held 0 of 2, Adjustments 2 of 2, This month 2 of 2; pressed chip and preset keep focus (`document.activeElement`) |
+| L3.5 | ✅ 2026-11-28 | Last month → "No commission lines match. Nothing has a booking date between 1 Oct 2026 and 31 Oct 2026."; Clear filters → 2 of 2, "Showing all dates" |
+| L3.6 | ✅ 2026-11-28 | Browser at Fri 27 Nov 22:24 New York; lines show **28 Nov 2026** = DB `line_date` 2026-11-28 |
+
+Screenshots: `/tmp/claude-1000/-home-joshua-RS/622201a8-7ae1-4d89-bc95-f80638c1e299/scratchpad/shots/` (`l2_*`, `l3_*`).
+
+**Test data left (local):** Nina (`…0017`) holds the `affiliate` portal (had none); her code is `NINAL2TEST` (`NINA2026` still credits her); manual lines C-10056 (+₱6) and C-10057 (−₱10) on her (append-only); one archived "code changed" notification; local affiliate **minimum ₱5.00** (was unset; clearable in Command → Settings → Platform Fee); vendor **"L3 Test Vendor"** + account `l3-test-1@example.com` (pending activation, referred to Nina). `affiliate/.env.local` gained `NEXT_PUBLIC_VENDOR_URL=http://localhost:3001` (gitignored). Sofia's 7 existing local sessions were ended by F29.
+**Stopped:** affiliate :3003 (pid 9676), Command :3000 (10153), vendor :3001 (10624), the three Chromium windows (:9222/:9223/:9224); all six ports confirmed free.
+
 **Staging checks — S7 (with the D7 accounts; the agent reads SQL with `db query --remote --read-only` only):**
 
 | # | Check | Expected |
@@ -851,8 +1007,8 @@ the business decision to set the tax rate, plan 2 D16); store-style device check
 |---|---|---|---|---|
 | [x] | 0 | Decisions D1–D11; M1 approval | You | ✅ 2026-11-27, all recommendations accepted |
 | [x] | 1 | M1 written + applied locally; B1 types/services/errors; B2 gate; I1 port | Me + You | ✅ 2026-11-27 local: T1 111/111, db lint clean, app checks green; B2's 42501 half → stage 2 (F18) |
-| [ ] | 2 | B3 shell, B4 Overview, B9 notifications, I3 share link | Me | L2.1–L2.7 |
-| [ ] | 3 | B5 Vendors, B6 Commission | Me | L3.1–L3.6 |
+| [x] | 2 | B3 shell, B4 Overview, B9 notifications, I3 share link | Me | ✅ 2026-11-28: machine + live L2.1–L2.7 7/7; F29, F33 for you |
+| [x] | 3 | B5 Vendors, B6 Commission | Me | ✅ 2026-11-28: machine (unit 110/110, Playwright 38/38) + live L3.1–L3.6 6/6; F27, F30, F32 fixed |
 | [ ] | 4 | B7 Withdraw, B8 Settings; local invite + withdrawal loop | Me + You | L4.1–L4.12; needs local Command |
 | [ ] | C1 | Commit drafts (affiliate, backbone, root) | You | Through `/auto-git` |
 | [ ] | 5 | Staging: S1 M1 · S2–S4 app + allowlist · S5 Command env + redeploy · S6 accounts · S7 checks | You + Me | Stops at the staging gate |
