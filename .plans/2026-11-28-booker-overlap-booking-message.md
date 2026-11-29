@@ -3,7 +3,7 @@
 **Date:** 2026-11-28
 **App / scope:** booker/ only — `services/bookings.service.ts`, `components/booking/BookingWizard/useBookingWizard.ts` (incl. the B2 date-mode fix found in stage 2), one new pure helper in `lib/` with its unit test; docs in `architecture/schema.md`. No `backbone/` migration, no vendor/command/affiliate change.
 **Owner:** the user (sole owner; not assigned to anyone else)
-**Status:** IN PROGRESS — stages 1–3 done 2026-11-29, local gate passed (user approved, 2026-11-29) — release: staging ⬜ · production ⏸ PARKED (user, 2026-11-28)
+**Status:** IN PROGRESS — stages 1–4 done 2026-11-29; staging S4 7/7 green, ⛔ staging gate: awaiting the user — release: staging ✅ · production ⏸ PARKED (user, 2026-11-28)
 **TAOCP:** none applicable — error classification and message copy only; no sort, search, hash or numeric routine. (The deferred held-slot marking, DF1, would be a short sequential scan; see DF1.)
 
 > Fixes ISS-01, ISS-02 and ISS-03 (`ISSUES.md`). A customer who tries to book a time they already hold
@@ -20,26 +20,24 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-29, stage 3 approved by the user)
-- **Done so far:** stage 1 built B1, I1–I4 (all machine checks green). Stage 2 ran L.1–L.7 green, and L.3 found
-  **F6**, a pre-existing bug: no day/week/month booking could be submitted in booker v0.33.0. The user's standing
-  instruction ("If there are problems, go ahead and fix it then test again") covered fixing it, as **B2**. It was
-  re-tested, then all machine checks were re-run green. Stage 3 ran U.1–U.8 green end to end with the seeded
-  accounts (jose = vendor portal, carla = booker).
-- **Live where:** local — built on booker `feature/error_message_enhancement`, **uncommitted** (4 files) ·
-  staging — nothing · production — nothing.
-- **Next:** local gate passed — the user approved the stage 3 report 2026-11-29 ("approved, stage 3"; tsc and
-  `npm test` 362/362 re-run green the same day). The user commits booker (draft in the stage 3 report), merges into
-  `develop`, and stage 4 (R1 → S1…) starts. S4 gains a day-based check for B2 (S4.4 is now required, not optional).
+## ▶ RESUME HERE (updated 2026-11-29, end of stage 4)
+- **Done so far:** stage 1 built B1, I1–I4; stage 2 ran L.1–L.7 green and found **F6** (no day/week/month booking
+  could be submitted in v0.33.0), fixed as **B2**; stage 3 ran U.1–U.8 green (user approved 2026-11-29). Commits:
+  booker `f5c9f0a`, root `58906b1`. The user merged and released booker **v0.33.1** (`dc08a11`, tag `v0.33.1`) to
+  staging. Stage 4 (run by the agent with the user's permission to use staging, 2026-11-29): R1, S1–S3 ✅ and
+  S4.1–S4.7 all ✅ on `https://staging-booker.ezzy.ph`, with jose (vendor) and carla (booker).
+- **Live where:** local — committed · staging — booker v0.33.1 ✅ checked · production — v0.33.0 (still has the B2 bug).
+- **Next:** ⛔ **staging gate** — the user confirms staging is green and decides when to un-park production (D5).
+  Then stage 5: P1 (no migration; promote exactly the staging deployment of `dc08a11`) → P2 Vercel **Promote** →
+  P3 production checks.
 - **Watch out for:**
-  - **B2 matters for production**: every date-granular offering is unbookable in released booker. Staging S4.4 must
-    run, and the user may want this release sooner because of it.
-  - **Testing trap (F7):** booker's service worker serves JS cache-first, so a browser that already loaded the app can
-    keep running OLD code after an edit or a deploy. Clear it (unregister the SW + delete caches) before trusting a
-    re-test, on staging too.
-  - Booker and vendor share the `localhost` auth cookie, so drive them from **two** browser profiles.
-  - The booker offering page only lists times in the next two weeks; a schedule further out shows "No times available".
-  - Booker `develop` = released v0.33.0 (`3104b3a`). No migration in this plan (D1); a parallel session owns `backbone/`.
+  - **B2 matters for production**: every date-granular offering is unbookable on booker.ezzy.ph until P2.
+  - **Testing trap (F7):** booker's service worker serves JS cache-first; clear it before trusting a re-test, on
+    production too (staging run: 1 registration + 1 cache cleared before S4).
+  - Booker staging shows an "Install STAGING BOOKER" banner that covers the offering page's Book button in
+    automation; close it first.
+  - Booker and vendor share the auth cookie on one host, so drive them from **two** browser profiles.
+  - The booker offering page only lists times in the next two weeks.
   - `bookings_no_duplicate` keeps cancelled bookings (payment-lifecycle D3(b)) — not something to "fix" here.
 
 ---
@@ -67,8 +65,8 @@ Root cause **confirmed 2026-11-28** (ISS-01 in `ISSUES.md` carries the full evid
 
 ## BLOCKERS
 
-### B1 — Recognise the overlap refusal and say what happened (ISS-01)  ✅ DONE (local)
-✅ built (2026-11-29, stage 1) — tsc clean; `npm test` 362/362 incl. 8 new; lint 18 problems before and after, none new; build ok; `test:visual` 216/216. Runtime ✅ (2026-11-29) — runtime-verified locally: L.1–L.3, L.7, U.3, U.6, U.7 (both wordings, Pay and Confirm, phone width, both themes). Staging S4 still to run.
+### B1 — Recognise the overlap refusal and say what happened (ISS-01)  ✅ DONE (local + staging S4, 2026-11-29)
+✅ built (2026-11-29, stage 1) — tsc clean; `npm test` 362/362 incl. 8 new; lint 18 problems before and after, none new; build ok; `test:visual` 216/216. Runtime ✅ (2026-11-29) — runtime-verified locally: L.1–L.3, L.7, U.3, U.6, U.7 (both wordings, Pay and Confirm, phone width, both themes). Staging S4 ✅ 2026-11-29.
 **Files:** `booker/services/bookings.service.ts:32` (result type), `:68-71` (error mapping);
 `booker/components/booking/BookingWizard/useBookingWizard.ts:219-232` (toasts); new
 `booker/lib/bookingInsertError.ts` + `booker/lib/bookingInsertError.test.ts`.
@@ -105,7 +103,7 @@ The overlap refusal currently falls through to `"error"` → "Booking failed. Pl
 no blame, Canadian English, fits the existing toast width (check at phone width in L-checks).
 **Not changed:** the database refusal itself (deliberate), the other toasts, PayMongo handling.
 
-### B2 — Date-granular bookings could not be submitted (F6)  ✅ DONE (local)
+### B2 — Date-granular bookings could not be submitted (F6)  ✅ DONE (local + staging S4.4, 2026-11-29)
 **File:** `booker/components/booking/BookingWizard/useBookingWizard.ts` `handleSelectTime` (now :164-171), caller
 `components/booking/steps/Step3Schedule/Step3Schedule.tsx:51-55` (`pickDay` calls `onSelectDate(d)` then `onSelectTime("")`).
 `handleSelectDate` resolves the day's schedule; the `onSelectTime("")` straight after it overwrote `selectedSchedule`
@@ -121,7 +119,7 @@ the hook has no test harness in this repo (unit tests are `lib/` only); covered 
 
 ## IMPORTANT
 
-### I1 — Log unmapped insert refusals (ISS-02)  ✅ DONE (local)
+### I1 — Log unmapped insert refusals (ISS-02)  ✅ DONE (local + staging S4.6, 2026-11-29)
 ✅ built (2026-11-29, stage 1) — tsc clean; `npm test` 362/362 incl. 8 new; lint 18 problems before and after, none new; build ok; `test:visual` 216/216. Runtime ✅ (2026-11-29) — runtime-verified locally: L.6 logged `{code: P0001, message: "Start time 12:00:00 is not one of this schedule's slots"}` only; U.8 no log for mapped refusals.
 **File:** `booker/services/bookings.service.ts:68-71`
 An unrecognised refusal leaves no trace on the client; diagnosing one needs hosted Postgres logs.
@@ -214,6 +212,12 @@ Mark ISS-01–03 in `ISSUES.md` with this plan's progress (status stays Open unt
   so U.1's first schedule (2026-12-21) showed "No times available"; the vendor added a 2026-12-08 schedule. Not defects. ✅ noted.
 - **F8** Seen again in stage 3, still out of scope: Activity showed carla's 2026-12-08 booking as "Dec 7" (ISS-04,
   browser in EST), and the failed attempt left a "Resume… You reached Pay" card (ISS-05). ⬜ for the user.
+- **F9** Cosmetic, pre-existing, seen on staging S4.4 (2026-11-29): for a date-granular booking the wizard still
+  prints a time — an empty "Time" row on Confirm (`booker/components/booking/steps/Step6Confirm/Step6Confirm.tsx:26`)
+  and "2026-12-04 ·" with a trailing separator on the success screen
+  (`booker/components/booking/BookingConfirmation/BookingConfirmation.tsx:30`; same pattern on Pay,
+  `steps/StepPayment/StepPayment.tsx:21`). Not caused by this plan (the success screen was simply unreachable
+  before B2). Not fixed: out of scope, would need its own release. ⬜ for the user.
 
 ## DEFERRED / COSMETIC
 - **DF1** Mark slots the customer already holds in the offering page's "Next open times" and the wizard's
@@ -255,22 +259,32 @@ state; rollback is promoting (production) or redeploying (staging) the previous 
 | S3 | 👤 | Confirm no migration is part of this release: `supabase migration list --linked` shows nothing new from this plan | ⛔ no migration added by this plan |
 | S4 | 👤 + 🤖 | Staging checks (below) | ⛔ all green |
 
-**Staging checks — S4**  ⬜ TODO (none run yet)
+**Staging checks — S4**  ✅ DONE 2026-11-29 — 7/7 green (agent, with the user's permission to use staging for this run; visible Chromium over CDP, two profiles: carla on booker staging, jose on vendor staging; row counts by read-only `supabase db query --remote --read-only`; screenshots in that session's scratchpad `shots/s4-*`)
 Setup: booker staging URL from S1; the test booker signed in by the user; the S2 offering. Never use a real
 customer account. Do not complete a real payment: on the paid check, stop at PayMongo's page.
 
 | # | Item | Steps | Expected | Status |
 |---|---|---|---|---|
-| S4.1 | B1 | Book slot A on the ₱0 offering → vendor raises the price (vendor portal) → book slot A again, through to **Pay** | Toast "You already have a booking at this time. You can find it in Activity."; stays on Pay; no new row | ⬜ |
-| S4.2 | B1 | Still holding slot A, offering free again (or a second free offering): book slot A again, through to **Confirm booking** | Same new toast on the Confirm step | ⬜ |
-| S4.3 | B1 | Book a slot that starts when A ends (adjacent), paid | Redirects to PayMongo checkout — stop there, then cancel that unpaid booking in Activity so it does not hold the place | ⬜ |
-| S4.4 | B1 + B2 | **Required (B2):** a day-based offering (seed one if needed, capacity ≥ 2); clear the service worker first (F7); book a day (must succeed), then the same day again | "You already have a booking on these dates. You can find it in Activity." | ⬜ |
-| S4.5 | B1 / regression | Cancel the slot-A booking in Activity, book slot A again | "You've already booked this slot." (unchanged) | ⬜ |
-| S4.6 | I1 | With devtools open, any refusal from S4.1/S4.2 | **No** `[createBooking]` log (overlap is mapped); see L.6 for the unmapped case | ⬜ |
-| S4.7 | B1 | Phone width (or a real phone) for S4.1 | Toast fits, readable in both themes | ⬜ |
+| S4.1 | B1 | Book slot A on the ₱0 offering → vendor raises the price (vendor portal) → book slot A again, through to **Pay** | Toast "You already have a booking at this time. You can find it in Activity."; stays on Pay; no new row | ✅ 2026-11-29 — carla booked S4TEST 2026-12-03 09:00 free; jose set ₱10; rebook → Pay ₱10.00 → new toast, stayed on Pay; S4TEST rows still 1; 0 `create-session` |
+| S4.2 | B1 | Still holding slot A, offering free again (or a second free offering): book slot A again, through to **Confirm booking** | Same new toast on the Confirm step | ✅ 2026-11-29 — jose set ₱0; rebook 09:00 → Confirm booking → same toast; rows unchanged |
+| S4.3 | B1 | Book a slot that starts when A ends (adjacent), paid | Redirects to PayMongo checkout — stop there, then cancel that unpaid booking in Activity so it does not hold the place | ✅ 2026-11-29 — 10:00 paid → `checkout.paymongo.com` (₱10, stopped there); then cancelled in Activity (row `cancelled`, `is_paid` false) |
+| S4.4 | B1 + B2 | **Required (B2):** a day-based offering (seed one if needed, capacity ≥ 2); clear the service worker first (F7); book a day (must succeed), then the same day again | "You already have a booking on these dates. You can find it in Activity." | ✅ 2026-11-29 — service worker cleared first (1 reg, 1 cache); S4DAY 2026-12-04 → "Booking submitted", row `pending` (B2 works on staging); same day again → "You already have a booking on these dates…", rows still 1. Saw F9 (cosmetic, pre-existing) |
+| S4.5 | B1 / regression | Cancel the slot-A booking in Activity, book slot A again | "You've already booked this slot." (unchanged) | ✅ 2026-11-29 — cancelled 09:00 in Activity; rebook → "You've already booked this slot." (409) |
+| S4.6 | I1 | With devtools open, any refusal from S4.1/S4.2 | **No** `[createBooking]` log (overlap is mapped); see L.6 for the unmapped case | ✅ 2026-11-29 — S4.1, S4.2, S4.4: no `[createBooking]` log; console only the browser's 400 line and Vercel's blocked `vercel.live` feedback script (CSP, not booker) |
+| S4.7 | B1 | Phone width (or a real phone) for S4.1 | Toast fits, readable in both themes | ✅ 2026-11-29 — 390 px, light and dark: toast fits on two lines, readable |
 
 ⛔ **Staging fully green before anything touches production.**
-Test data left on staging after S4 is listed here when the run ends.
+**Release steps run 2026-11-29:** R1 ✅ (read-only: jose@bookdeck.com = Citywide Sports Center, active; carla@bookdeck.com
+confirmed, no upcoming bookings) · S1 ✅ (user merged and deployed; booker footer on staging reads `v0.33.1`; commit `dc08a11`,
+tag `v0.33.1`) · S2 ✅ (agent, as jose in the vendor portal) · S3 ✅ (`supabase migration list --remote`: staging = local,
+last `20261127000001`, nothing from this plan).
+
+**Test data left on staging:** offering **S4TEST** "S4 Test Free Session" (`257e4623-7a4c-4186-ac74-6101246e82d0`, Citywide,
+now ₱0, session) with a one-time schedule 2026-12-03 09:00–12:00, 2 per slot; carla's bookings on it: 09:00 `cancelled`,
+10:00 `cancelled` (unpaid, PayMongo session created). Offering **S4DAY** "S4 Test Day Rental" (Citywide, ₱0, per day,
+custody) with dates 2026-12-01..10, 2 at a time; carla's booking 2026-12-04 `pending` (free). Booking notification
+emails from these went to the staging override inbox (cto@ezzy.ph). Nothing restored; deactivate or delete at the user's
+discretion.
 
 ### Production (last stage) — ⏸ PARKED (D5, user 2026-11-28)
 | # | Who | Step | Check |
