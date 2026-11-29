@@ -338,7 +338,7 @@ Portals are rows in the `portals` table (seeded, not user-editable):
 | 1 | `vendor` | Ezzy Vendor (`./vendor`) |
 | 2 | `booker` | Ezzy Booker (`./booker`) |
 | 3 | `command` | Ezzy Command (`./command`) |
-| 4 | `affiliate` | Ezzy Affiliate (`./affiliate`) — row added by `20261118000001`; app in setup, no one granted yet |
+| 4 | `affiliate` | Ezzy Affiliate (`./affiliate`) — row added by `20261118000001`; granted from Command's Users page (plan 2); the app is built (plan 3) and on its way to staging |
 
 Access to a portal is determined by the presence of a `user_portals` row for `(user_id, portal_id)`. A user can have access to multiple portals — their `profiles` row is shared across all of them.
 
@@ -446,11 +446,15 @@ rows**, so every portal gate refuses them by the ordinary rule in this document
 ### The affiliate portal and its data layer (2026-11-18)
 
 Plan of record: `.plans/2026-11-14-affiliate-data-layer.md` (migrations `20261118000001`–`06`,
-`20261121000001`; local and staging, production parked). Discovery decisions:
-`.plans/2026-11-02-affiliate-dashboard-discovery.md`.
+`20261121000001`; local and staging, production parked), with `20261123000001` (plan 2, payout
+format `v2`) and `20261127000001` (plan 3, `affiliate_my_terms()`). Discovery decisions:
+`.plans/2026-11-02-affiliate-dashboard-discovery.md`. The app: `.plans/2026-11-27-affiliate-app.md`.
 
-- **Signing in:** the `affiliate` portal row (4) exists. An affiliate needs an active profile
-  **and** that portal; still no role. Command will grant it (plan 2); none is granted yet.
+- **Signing in:** the `affiliate` portal row (4) exists. An affiliate needs an active profile,
+  that portal **and** an `affiliates` row — the same three things every affiliate function checks
+  (`affiliate_assert_affiliate_caller`); still no role. Command grants the portal (Users page, plan 2,
+  which only offers it to someone with a referral code). The app's gate checks all three, and a
+  database refusal (`42501`) mid-session re-runs the gate and signs a refused user out.
 - **What an affiliate reads (RLS, own rows only, active + `affiliate` portal):** their
   `affiliates` row, code history, payout destination (masked `display`; the ciphertext is
   unreadable without the server key, as for vendors), commission lines and withdrawals.
@@ -459,7 +463,8 @@ Plan of record: `.plans/2026-11-14-affiliate-data-layer.md` (migrations `2026111
 - **Writes are definer functions only.** Affiliate callers: `check_my_referral_code`,
   `change_my_referral_code` (once per 30 days), `affiliate_request_withdrawal`,
   `affiliate_cancel_withdrawal`; reads `affiliate_balance`, `affiliate_my_vendors`,
-  `affiliate_my_upcoming`. Command callers (admin/root, active): terms, code changes, payout
+  `affiliate_my_upcoming`, `affiliate_my_terms` (rate, tax rate, worked example — the affiliate
+  cannot read `platform_fee_settings` itself). Command callers (admin/root, active): terms, code changes, payout
   details, the withdrawal lifecycle, payroll, manual adjustments, referrer changes.
 - **No one acts on their own affiliate account in Command** (Q8). One helper,
   `affiliate_assert_command_actor()`, refuses it in every Command function, and a trigger on

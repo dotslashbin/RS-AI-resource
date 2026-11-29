@@ -105,6 +105,8 @@ All schema lives in `./backbone/supabase/migrations/`. Migrations are applied in
 | `20261118000005_vendor_referral_changes.sql` | M5. `vendor_referral_changes` (append-only) + `change_vendor_referrer()` (forward-only) and `credit_vendor_referral()` (within 30 days of signup), Command only, reason required, never on the caller's own account. ✅ Local and staging; ⏸ production |
 | `20261118000006_vendor_read_requires_booker_portal.sql` | M6. Replaces "active users can read active vendors" (`20260515000001`) with **"active bookers can read active vendors"**: the booker portal is now required, so affiliates and other portal-less users no longer read vendor contact details through the raw API. Vendor members and Command keep their own policies. ✅ Local and staging; ⏸ production |
 | `20261121000001_fix_referral_code_verdict.sql` | M7, corrective for M2 (plan F19): `referral_code_verdict()` declared `v_held uuid` for a text code, so every code check past "taken" raised. Body otherwise identical. Found by `db lint` and the plan's T1 on the first local apply. ✅ Local and staging; ⏸ production |
+| `20261123000001_affiliate_payout_details_v2.sql` | **Affiliate feature plan 2 (Command) M1**, corrective for M3: `affiliate_payout_methods.details_enc` CHECK changed from `^v1\.` to **`^v2\.`**, the format Command's `lib/payout/crypto.server.ts` writes (AES-256-GCM bound to the row's `user_id` as additional authenticated data, so a blob copied to another row fails to decrypt). M3 had copied the old `v1` note, so no payout details could be saved. Table was empty on every environment (plan 2 R1). ✅ Local and staging (2026-11-27); ⏸ production. Plan `.plans/2026-11-23-affiliate-command.md` M1, F1 |
+| `20261127000001_affiliate_my_terms.sql` | **Affiliate feature plan 3 (the affiliate app) M1.** One read-only function, **`affiliate_my_terms()`** — `SECURITY DEFINER`, `stable`, affiliate callers only (`affiliate_assert_affiliate_caller`): the caller's effective rate (override, else the default) and whether it is an override, the tax rate (NULL = commission not switched on), go-live, and a ₱1,600 worked example computed with the database's own maths (`platform_fee_amount`, `affiliate_after_tax_amount`, `affiliate_share_amount`; the after-tax and share columns are NULL while the tax rate is unset). Exists because affiliates cannot read `platform_fee_settings` (Command admins only, `20260726000001`), so the app had no honest way to show "commission hasn't started", the rate, or "How you earn". No table, column, policy or table-grant change. Grants: revoke from `public, anon`; execute to `authenticated`. Test: cases in `supabase/tests/affiliate_data_layer_test.sql` (section 0 and 9). Rollback: `drop function public.affiliate_my_terms();`. ✅ Local (2026-11-27) and staging (2026-11-29); ⏸ production. Plan `.plans/2026-11-27-affiliate-app.md` M1, F2 |
 | `20260819000001_legal_acceptances.sql` | `legal_acceptances` — append-only proof that a user agreed to Ezzy's policies at signup. One row **per document**, not per signup |
 | `20260819000002_legal_acceptances_service_role_grant.sql` | Corrective: grants `service_role` SELECT + INSERT on `legal_acceptances`. `20260819000001` wrongly assumed the `on all tables` grant in `20260620000001` covers new tables — it does not, and **every signup would have failed** at the consent insert. Second occurrence of this gap after `20260816000002` |
 | `20260821000001_account_deletion_requests.sql` | `account_deletion_requests` — vendor-initiated account closure. Actor FKs are **nullable + `set null` with email/name snapshots** (same call as `legal_acceptances`): the row must survive the deletion it records. `authenticated` gets SELECT only — creation snapshots an email and computes eligibility server-side, and execution is destructive, so both are service-role routes. Grants `service_role` **explicitly**, the gap that produced `20260816000002` and `20260819000002` |
@@ -976,7 +978,7 @@ Single-row global **money policy**: the commission the platform takes from every
 
 **The withholding columns deliberately do NOT follow that rule** (`20260911000001`): they default to 1.00 / 50.00. The commission is a commercial choice a migration must not make; withholding is a tax obligation the business already has, and a zero default would make every "to transfer" figure on the Payouts page overstate what staff should send — while the backfill recorded zero withholding on existing rows.
 
-**RLS:** **Command admin/root SELECT only** since `20260726000001` narrowed the earlier "all authenticated" read (the ledger trigger and the affiliate functions read it as SECURITY DEFINER; affiliates see the minimum through `affiliate_balance()`); only `admin`/`root` on the `command` portal UPDATE. No INSERT/DELETE for authenticated — the single row is seed-fixed, mirroring `notification_email_settings`.
+**RLS:** **Command admin/root SELECT only** since `20260726000001` narrowed the earlier "all authenticated" read (the ledger trigger and the affiliate functions read it as SECURITY DEFINER; affiliates see the minimum through `affiliate_balance()` and the rate, tax rate and go-live through `affiliate_my_terms()`, `20261127000001`); only `admin`/`root` on the `command` portal UPDATE. No INSERT/DELETE for authenticated — the single row is seed-fixed, mirroring `notification_email_settings`.
 
 > **Neither rule is applied live at read time.** Both are snapshotted onto each `booking_transactions` row when payment is confirmed. Editing them affects future payments only; a saved payout changes afterwards only through `correct_booking_transaction()`, which logs it — see `booking_transactions` and `booking_transaction_corrections`.
 
@@ -1488,7 +1490,7 @@ blank vendor-user columns, because closure deletes its memberships.
 
 ---
 
-### Affiliate ledger, codes and payouts (`20261118000002`–`20261118000005`)
+### Affiliate ledger, codes and payouts (`20261118000002`–`20261118000005`, `20261123000001`, `20261127000001`)
 
 Plan of record: `.plans/2026-11-14-affiliate-data-layer.md` — its function table lists every
 callable function with its caller, and its findings explain the non-obvious choices. Summary:
@@ -1497,7 +1499,7 @@ callable function with its caller, and its findings explain the non-obvious choi
 |---|---|---|---|
 | `affiliate_referral_codes` | Every code ever held, PK on the code; `user_id` → `profiles` SET NULL (a NULL owner still blocks reuse) | the `affiliates` guard trigger and the backfill only; append-only | the affiliate (own), Command |
 | `affiliate_referral_code_changes` | Each change: from, to, source (`backfill` / `command` / `affiliate` / `import`), actor | the guard trigger only; append-only | the affiliate (own), Command |
-| `affiliate_payout_methods` | One destination per affiliate: `details_enc` (app-encrypted with `PAYOUT_ENCRYPTION_KEY`), masked `display` | `set_affiliate_payout_method()` only | the affiliate (own), Command |
+| `affiliate_payout_methods` | One destination per affiliate: `details_enc` (app-encrypted with `PAYOUT_ENCRYPTION_KEY`, format `v2.` since `20261123000001`), masked `display` | `set_affiliate_payout_method()` only | the affiliate (own; the affiliate app selects `display` only, never `details_enc`), Command |
 | `affiliate_payout_method_log` / `affiliate_payout_view_log` | Masked change history incl. how identity was confirmed / who decrypted | the function above / Command's decrypt route (service role insert) | Command |
 | `affiliate_commissions` | Lines: `earned` (one per paid booking, UNIQUE on the transaction), `adjustment` (UNIQUE per correction), `manual`. Money and rate snapshotted; status `earned` → `held` / `in_withdrawal` → `withdrawn` / `cancelled` / `written_off`. "Available" = `earned` and `available_at` (7 days after completion) passed | definer functions and triggers only; a pin trigger refuses changing any money column | the affiliate (own), Command |
 | `affiliate_commission_status_log` | Every status change, linked to the `booking_status_log` row that caused it | definer functions only; append-only | Command |
@@ -1512,6 +1514,15 @@ has an active referrer, and that referrer is not a member of the vendor. It **do
 hold lines, refunds cancel them, and a refund after withdrawal writes the line off. Fee
 corrections add a ± line through a trigger on `booking_transaction_corrections`, which also
 refuses a correction made by the transaction's own referrer.
+
+**What the affiliate app reads through functions** (all `SECURITY DEFINER`, affiliate callers only):
+`affiliate_balance()` (the only definition of the balance buckets and of `withdraw_blocker`, which
+decides the Withdraw button), `affiliate_my_vendors()` (the only way an affiliate learns vendor names,
+since `vendors` needs the booker portal), `affiliate_my_upcoming()` (estimates; empty while the tax
+rate is unset) and `affiliate_my_terms()` (rate, tax rate, go-live and the worked example,
+`20261127000001`). Table reads are own rows only, but the "command admin or root can read …" policies
+mean a Command admin who is also an affiliate can read every affiliate's rows, so the app filters every
+query to the signed-in user as well (plan 3 F27).
 
 **Grants.** None of these tables has a write grant for any API role; the append-only ones also
 `revoke all … from service_role` before granting SELECT (the `20260911000003` lesson). No

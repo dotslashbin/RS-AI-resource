@@ -7,7 +7,7 @@ gate) and **env vars on Command** in the release. ⚠️ **Cross-app:** (1) `bac
 test cases; (2) Command's `PORTAL_URL_AFFILIATE` on staging and production, plus a Command
 redeploy so the value takes effect (F15); (3) **only if D3 = (a)**, one line in
 `backbone/supabase/config.toml` (local Auth allowlist). No Command, vendor or booker **code** changes.
-**Status:** IN PROGRESS — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean); stages 2–3 ✅ (2026-11-28, local: machine + live L2/L3 13/13); stage 4 ✅ (2026-11-29, local: machine + live L4 12/12) — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — stage 5 (staging) started 2026-11-29 — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean); stages 2–3 ✅ (2026-11-28, local: machine + live L2/L3 13/13); stage 4 ✅ (2026-11-29, local: machine + live L4 12/12) — release: staging ⬜ · production ⬜
 
 **TAOCP:** B1 (`lib/money.ts`: money in integer centavos), B6 (`lib/commissionFilters.ts` scans; the vendor-name lookup in `services/commissions.service.ts`). Every other item is UI, schema, RLS or framework work — no TAOCP line (added 2026-11-27, when plan-authoring §3/§6 gained the rule).
 
@@ -37,24 +37,28 @@ user says go.**
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-29 — end of stage 4, machine + live local)
+## ▶ RESUME HERE (updated 2026-11-29 — stage 5 paused after S1; docs synced)
 
-- **Done so far:** plan approved 2026-11-27. **Stages 1–4 ✅ on local.** Stage 1 committed (`d47111e`, `8fd1abf`,
-  `1d4817c`); stages 2–3 committed (`6fd3e1d`, `d8b257a`); stage 4 committed (affiliate `4247f9f`, signed, 2026-11-29; root with this plan). Machine:
-  unit **121/121**, `tsc`, lint, build clean, Playwright **47/47**. Live: L2 7/7, L3 6/6, **L4 12/12** (the whole
-  invite → payout details → request → cancel → process → complete → reject → staff → code-change loop).
-- **Live where:** local — M1 applied, all four stages; local test data from L2–L4 (listed under each check block) ·
-  staging — nothing · production — nothing.
-- **Next:** **stage 5, staging** in a fresh session: S1 `db push
-  --remote` (M1 only), S2–S4 new Vercel project + env + domain + Auth allow-list, S5 Command env + redeploy (F15),
-  S6 test accounts per D7 (TSTREF2 has no portal and no deliverable email, F9/F10), S7 checks.
-- **Open for you:** F29 (refused sign-in signs out everywhere; affects hosted), F33 (bell count only on open), F35,
-  F37 (cosmetic), F20; close F30 (verified live in L4.1) and F32 if satisfied.
+- **Done so far:** stages 1–4 ✅ on local and committed (affiliate `d47111e`, `6fd3e1d`, `4247f9f`; backbone
+  `8fd1abf`; root `1d4817c`, `d8b257a`, `a5bcfd8`). Machine: unit 121/121, Playwright 47/47. Live local: L2 7/7,
+  L3 6/6, L4 12/12. **Stage 5 🔄:** S1 ✅ (M1 on staging, verified read-only 2026-11-29). Architecture docs synced
+  for the two new migrations (I4, partly).
+- **Live where:** local — everything · **staging — M1 only** (no affiliate app yet; Command's
+  `PORTAL_URL_AFFILIATE` still blank) · production — nothing.
+- **Paused here by the user (2026-11-29)** to work on another issue. Pick up with:
+  1. 👤 push `affiliate` `feature/build_app` (`4247f9f`, or a `release/version-x.y.z` cut from it) to
+     `thumbtaper/affiliate` — GitHub has only the setup app (`master` `523cd02`);
+  2. 👤 S2–S3: Vercel project + the six env vars (Release → S2) + deploy + `staging-affiliate.ezzy.ph`; then
+     🤖 the S3 host check; 👤 S4 Auth allow-list; 👤 S5 Command env + redeploy (F15, update plan 2's P4 id);
+     👤 S6 accounts per D7; then S7 with `/sim-manual-test` (staging; read-only SQL only).
+- **Open for you:** F29 (refused sign-in signs out everywhere — decide before S7), F33, F35, F37, F20; close
+  F30/F32 if satisfied.
 - **Watch out for:**
-  - **One browser profile per app locally** (F31). The set-password flow signs out after saving; sign in after.
+  - Staging Auth emails go to the real address; notification emails to `cto@ezzy.ph`. `ref@ezzy.oh` is not
+    deliverable and TSTREF2 has no `affiliate` portal (F9, F10).
+  - One browser profile per app when testing on localhost (F31); hosted hosts are separate, so it doesn't apply on staging.
   - Every affiliate read carries `.eq(owner, currentUserId())` (F27); never select `details_enc` or `*` (F4).
-  - Command's `PORTAL_URL_AFFILIATE` needs a **Command redeploy** on staging, which moves plan 2's P4 target (F15).
-  - Staging Auth emails go to the real address; notification emails to `cto@ezzy.ph`.
+  - Local `command/.env.local` now points `PORTAL_URL_AFFILIATE` at `http://localhost:3003`.
 
 ---
 
@@ -591,7 +595,7 @@ Read in `lib/constants.ts` with no fallback to another environment's host; the s
 `<vendor origin>/?ref=CODE`, matching Command's. Missing → the link is hidden and "Copy code" stays.
 Set per environment in the release (S2, P3). Not a secret.
 
-### I4 — Docs  ⬜ TODO
+### I4 — Docs  🔄 IN PROGRESS (2026-11-29: migrations and status synced — `architecture/schema.md` (rows for `20261123000001` and `20261127000001`, the ledger section's function reads and the owner-filter note, `platform_fee_settings` RLS note), `architecture/auth-and-roles.md` (portal 4 row, the three-part gate, `affiliate_my_terms`), `architecture/overview.md` (status); `affiliate/AGENTS.md` partly during stages 1–3. Still at close: `portals.md` inventory, hosts tables once live, `production-env-checklist.md`, `supabase-production-setup.md`, `affiliate/README.md`, the preview README's approval line)
 See "Docs to update" below.
 
 ### I5 — Staging test accounts  ⬜ TODO (→ D7)
@@ -620,7 +624,7 @@ Prepared by the user before S7, per D7.
 
 ## MIGRATIONS (approval gate — drafted, not written)
 
-### M1 — `affiliate_my_terms()`  ✅ DONE on local (2026-11-27) — approved (D2 = a), written as `20261127000001_affiliate_my_terms.sql`, applied by you, verified by T1 + `db lint`
+### M1 — `affiliate_my_terms()`  ✅ DONE on local (2026-11-27) and staging (2026-11-29, S1) — approved (D2 = a), written as `20261127000001_affiliate_my_terms.sql`, applied by you, verified by T1 + `db lint` (local) and read-only checks (staging); production P2 ⬜
 File (written at stage 1, after approval): `backbone/supabase/migrations/2026MMDD000001_affiliate_my_terms.sql`,
 a version after `20261123000001` (the newest on every environment, F9; re-check at stage 1).
 
@@ -843,7 +847,7 @@ tappable control ≥ 44 px (ux-design §5; preview F7).
 3. **Stage 3 — Vendors and Commission (local).** ✅ 2026-11-28 (machine + live L3). B5, B6. **Verify:** machine + L3.
 4. **Stage 4 — Withdraw and Settings, the full local loop (local).** ✅ 2026-11-29 (machine + live L4). B7, B8; the invite click-through
    from local Command. **Verify:** machine + L4.
-5. **C1 — Commit hand-off (👤), before staging:** drafts per repo (`affiliate`, `backbone`, root) via
+5. **C1 — Commit hand-off (👤), before staging:** ✅ 2026-11-29 — done per stage (hashes in the Big table). drafts per repo (`affiliate`, `backbone`, root) via
    `.claude/skills/commit-drafting/SKILL.md`; the user commits through `/auto-git`.
 6. **Stage 5 — Staging release** (S1–S7, below). **Stops at the staging gate.**
 7. **Stage 6 — Production release, always last** — ⏸ until plans 1–3 are green on staging and the
@@ -878,7 +882,7 @@ Inviting before the app is confirmed mints set-password tokens that validate now
 
 | # | Who | Step | Check |
 |---|---|---|---|
-| S1 | 👤 | `cd backbone && npx supabase migration list --remote` → `npx supabase db push --remote --dry-run` → `npx supabase db push --remote` | ⛔ only this plan's M1 pending; target line names `fbxbwnfeimzhgxpshdpa`; 🤖 read-only: `select proname from pg_proc where proname = 'affiliate_my_terms'` |
+| S1 ✅ 2026-11-29 | 👤 | `cd backbone && npx supabase migration list --remote` → `npx supabase db push --remote --dry-run` → `npx supabase db push --remote` | ⛔ only this plan's M1 pending; target line names `fbxbwnfeimzhgxpshdpa`; 🤖 read-only: `select proname from pg_proc where proname = 'affiliate_my_terms'` |
 | S2 | 👤 | New Vercel project per D8, root `affiliate/`. Staging env: `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` (staging's **publishable** key), `NEXT_PUBLIC_APP_NAME=Ezzy Affiliate`, `NEXT_PUBLIC_APP_DOMAIN=staging-affiliate.ezzy.ph` (setup F26: `.env.local` holds vendor's), `NEXT_PUBLIC_APP_URL=https://staging-affiliate.ezzy.ph`, `NEXT_PUBLIC_VENDOR_URL=https://staging-vendor.ezzy.ph`. **Not set:** `ALLOW_INDEXING`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYOUT_ENCRYPTION_KEY` (the app must never hold the last two) | ⛔ no server secret in the project |
 | S3 | 👤 | Deploy `affiliate` to staging; DNS for `staging-affiliate.ezzy.ph`; note the deployment id for P3 | 🤖 `curl -sI https://staging-affiliate.ezzy.ph/ \| grep -io "connect-src[^;]*"` names `fbxbwnfeimzhgxpshdpa`; `x-robots-tag: noindex`; sign-in page loads |
 | S4 | 👤 | Staging Supabase → Auth → URL Configuration: add exactly `https://staging-affiliate.ezzy.ph` (bare origin) | ⛔ entry exact, no trailing slash |
@@ -888,6 +892,23 @@ Inviting before the app is confirmed mints set-password tokens that validate now
 
 ⛔ **Staging fully green before anything touches production.** A parked staging check needs a dated
 user decision here before P1. **The run stops here.**
+
+#### Staging run log (stage 5, started 2026-11-29)
+
+- **S1 pre-check ✅ 2026-11-29 (agent, read-only):** CLI 3.4.0, backbone `feature/affiliate_portal_groundwork`, M1
+  committed (`8fd1abf`), tree clean under `supabase/`. `npx supabase migration list --remote` → target
+  `backbone-staging (fbxbwnfeimzhgxpshdpa)` (the CLI labels it "environment: production" — the project's own label,
+  not the production project); pending = `['20261127000001']` only; remote-only none; newest applied `20261123000001`.
+- **S1 ✅ 2026-11-29:** the user ran `db push --remote --dry-run` then `db push --remote`. Verified by the agent,
+  read-only: `migration list --remote` → none pending, none remote-only, newest `20261127000001`;
+  `affiliate_my_terms()` present, SECURITY DEFINER, the eight planned columns; `authenticated` EXECUTE yes, `anon` no;
+  staging settings tax 12 / min 5 / rate 1 / fee 11 (worked example ₱1,600 → ₱176.00 → ₱154.88 → ₱1.55, as T1).
+- **Before S2 (👤):** the app is **not on GitHub yet** — `origin` (`thumbtaper/affiliate`) has only `master` at
+  `523cd02` (the setup app); stages 1–4 are on local `feature/build_app` (`4247f9f`). Push the branch you want
+  Vercel to build (the other apps deploy staging from a `release/version-x.y.z` branch). A Vercel build refuses to run
+  without `NEXT_PUBLIC_APP_NAME` (`next.config.ts:24`) and without `NEXT_PUBLIC_APP_URL` or Vercel's production URL
+  (`lib/siteUrl.ts:61`).
+
 
 ### Production (last stage) — ⏸ PARKED (2026-11-27): plans 1–3 go to production together, in order, after this plan's staging checks are green and the user says go.
 
@@ -1055,6 +1076,6 @@ the business decision to set the tax rate, plan 2 D16); store-style device check
 | [x] | 2 | B3 shell, B4 Overview, B9 notifications, I3 share link | Me | ✅ 2026-11-28: machine + live L2.1–L2.7 7/7; F29, F33 for you |
 | [x] | 3 | B5 Vendors, B6 Commission | Me | ✅ 2026-11-28: machine (unit 110/110, Playwright 38/38) + live L3.1–L3.6 6/6; F27, F30, F32 fixed |
 | [x] | 4 | B7 Withdraw, B8 Settings; local invite + withdrawal loop | Me + You | ✅ 2026-11-29: machine + live L4.1–L4.12 12/12; F37 for you |
-| [ ] | C1 | Commit drafts (affiliate, backbone, root) | You | Through `/auto-git` |
+| [x] | C1 | Commit drafts (affiliate, backbone, root) | You | ✅ 2026-11-29 — committed per stage instead of once before staging: stage 1 affiliate `d47111e`, backbone `8fd1abf`, root `1d4817c`; stages 2–3 affiliate `6fd3e1d`, root `d8b257a`; stage 4 affiliate `4247f9f`, root `a5bcfd8` (all signed, by `/auto-git`) |
 | [ ] | 5 | Staging: S1 M1 · S2–S4 app + allowlist · S5 Command env + redeploy · S6 accounts · S7 checks | You + Me | Stops at the staging gate |
 | [ ] | 6 | Production P1–P6 | You | ⏸ after plans 1 and 2's P-tables; your go |
