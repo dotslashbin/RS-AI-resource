@@ -3,7 +3,7 @@
 **Date:** 2026-11-28
 **App / scope:** booker/ only — `services/bookings.service.ts`, `components/booking/BookingWizard/useBookingWizard.ts` (incl. the B2 date-mode fix found in stage 2), the three booking summaries for I5 (F9), one new pure helper in `lib/` with its unit test; docs in `architecture/schema.md`. No `backbone/` migration, no vendor/command/affiliate change.
 **Owner:** the user (sole owner; not assigned to anyone else)
-**Status:** IN PROGRESS — stages 1–4 done 2026-11-29; staging S4 8/8 green (S4.1–S4.7 on v0.33.1, S4.8 + S4.4 re-run on v0.33.2), staging gate passed (user promoted, 2026-11-29) — release: staging ✅ · production 🔄 (v0.33.2 promoted by the user 2026-11-29; P3 checks not run)
+**Status:** COMPLETE (2026-11-29) — release: staging ✅ · production ✅ v0.33.2 live (P3 scripted checks ⏸ — user spot-checked and agreed to close, 2026-11-29)
 **TAOCP:** none applicable — error classification and message copy only; no sort, search, hash or numeric routine. (The deferred held-slot marking, DF1, would be a short sequential scan; see DF1.)
 
 > Fixes ISS-01, ISS-02 and ISS-03 (`ISSUES.md`). A customer who tries to book a time they already hold
@@ -20,27 +20,14 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-29, end of stage 4 incl. I5)
-- **Done so far:** stages 1–3 (B1, B2, I1–I4; L and U tables green; user approved stage 3). Stage 4 on staging, run by
-  the agent with the user's permission: R1, S1–S3 and S4.1–S4.7 ✅ on booker **v0.33.1** (`dc08a11`). S4.4 surfaced
-  **F9**; the user asked for it to be patched here → **I5** (booker `207a510`), released as **v0.33.2** (`0154d80`,
-  tag `v0.33.2`, on `release/version-0.33.1`); **S4.8** and a quick S4.4 re-run ✅ on v0.33.2.
-  Root commits: `58906b1`, `32fa77b`, `2f2df63`.
-- **Live where:** local — committed · staging — booker v0.33.2 ✅ checked · production — **v0.33.2** (the user
-  promoted and redeployed 2026-11-29; the agent confirmed booker.ezzy.ph serves the same JS chunk as staging, with
-  the B1 toast and the I5 date-only summary in it). The B2 bug is gone from production.
-- **Next:** P3 production checks, the user's (production access needs the user's explicit approval): the user's
-  test account repeats S4.1 on a test offering and stops at the toast, and one normal booking still reaches PayMongo
-  (stop there). Then close the plan (Docs line, status COMPLETE, index).
-- **Watch out for:**
-  - **B2 matters for production**: every date-granular offering is unbookable on booker.ezzy.ph until P2.
-  - **Testing trap (F7):** booker's service worker serves JS cache-first; clear it before trusting a re-test, on
-    production too (staging run: 1 registration + 1 cache cleared before S4).
-  - Booker staging shows an "Install STAGING BOOKER" banner that covers the offering page's Book button in
-    automation; close it first.
-  - Booker and vendor share the auth cookie on one host, so drive them from **two** browser profiles.
-  - The booker offering page only lists times in the next two weeks.
-  - `bookings_no_duplicate` keeps cancelled bookings (payment-lifecycle D3(b)) — not something to "fix" here.
+## ▶ RESUME HERE (updated 2026-11-29, plan CLOSED)
+- **Closed 2026-11-29.** Shipped: booker **v0.33.2** (`0154d80`) on staging and production — B1 overlap message, I1
+  logging, I2 comment, I3 tests, B2 date-granular booking fix, I5 date-only summaries. Docs: `architecture/schema.md`,
+  `architecture/auth-and-roles.md`, `ISSUES.md`.
+- **Left with the user:** close ISS-01–03 and ISS-06 in `ISSUES.md`; the P3 scripted production checks were not run
+  (⏸, user agreed); staging still shows the version badge (`NEXT_SHOW_VERSION` on staging's Vercel environment, not
+  this plan); test data on staging and local (listed below); F10 (admins need `member` to use booker).
+- **Deferred, not lost:** DF1 (mark held slots in the pickers), DF2 (an errcode/hint for the overlap exceptions).
 
 ---
 
@@ -241,6 +228,13 @@ still shows "Date & Time 2026-12-08 · 11:00 AM" (not submitted). Committed as b
   (`booker/components/booking/BookingConfirmation/BookingConfirmation.tsx:30`; same pattern on Pay,
   `steps/StepPayment/StepPayment.tsx:21`). Not caused by this plan (the success screen was simply unreachable
   before B2). → patched here as **I5** at the user's request (2026-11-29); ✅ verified on staging v0.33.2 (S4.8).
+- **F10** Found 2026-11-29 while preparing P3: admin@ezzy.ph could not use production booker ("You do not have access").
+  `verifyBookerAccess` (`booker/services/booker.service.ts:15-17`) requires the `member` role exactly; the account held
+  only `admin` (read-only query run by the user on production). The user added `member` alongside `admin` by SQL
+  (Command models one role per user, `command/services/users.service.ts:67`, so it cannot do this), then signed in.
+  Pre-existing, not caused by this plan. Side effect: Command's Users page may show the account as "member" (it shows
+  the first of root/admin/member it finds). Whether booker should accept admin/root is an access-rule change (approval
+  gate) for a separate plan. Documented in `architecture/auth-and-roles.md`. ⬜ for the user.
 
 ## DEFERRED / COSMETIC
 - **DF1** Mark slots the customer already holds in the offering page's "Next open times" and the wizard's
@@ -265,7 +259,7 @@ still shows "Date & Time 2026-12-08 · 11:00 AM" (not submitted). Committed as b
 4. **Stage 4 — staging release + staging checks (👤 deploy, 👤 + 🤖 checks):** R1, S1–S4. Stop at the staging gate.
    *Amended 2026-11-29:* I5 (F9) was added after S4.1–S4.7 passed on v0.33.1. It needs its own staging release, then
    S4.8 (and a quick S4.4 re-run), before the staging gate.
-5. **Stage 5 — production:** 🔄 (D5 un-parked 2026-11-29) — P1 ✅, P2 ✅, P3 ⬜.
+5. **Stage 5 — production:** ✅ (D5 un-parked 2026-11-29) — P1 ✅, P2 ✅, P3 ⏸ (user spot-check, agreed to close).
 
 ---
 
@@ -312,12 +306,12 @@ custody) with dates 2026-12-01..10, 2 at a time, now ₱0; carla's bookings 2026
 emails from these went to the staging override inbox (cto@ezzy.ph). Nothing restored; deactivate or delete at the user's
 discretion.
 
-### Production (last stage) — 🔄 IN PROGRESS (D5 un-parked by the user, 2026-11-29)
+### Production (last stage) — ✅ DONE 2026-11-29 (D5 un-parked by the user; P3 ⏸ with the user's agreement)
 | # | Who | Step | Check |
 |---|---|---|---|
 | P1 | 👤 | Parity (app-only, D4): no migration in this plan; production `migration list` unchanged by it; the deployment to promote is S1's | ⛔ promoting exactly the S1 deployment (commit noted at S1) — ✅ 2026-11-29: no migration in this plan; the deployment is v0.33.2 (`0154d80`), the one S4.8 tested (amended from S1's `dc08a11` by I5) |
 | P2 | 👤 | Vercel **Promote** the tested booker staging deployment (S1) | footer reads `v0.33.1` on booker.ezzy.ph — *amended 2026-11-29: the footer badge is now hidden (`NEXT_SHOW_VERSION=0`, set by the user), so the check is the served code* — ✅ 2026-11-29 (agent, read-only HTTP): booker.ezzy.ph serves the same JS chunk as staging v0.33.2 (`0bahzkvqkgcx0.js`), containing the B1 overlap toast and the I5 date-only summary; badge absent |
-| P3 | 👤 + 🤖 | Production checks: the user's test account repeats S4.1 on a test offering and stops at the toast; and one normal booking flow still reaches PayMongo (stop there) | ⛔ all green — ⬜ not run |
+| P3 | 👤 + 🤖 | Production checks: the user's test account repeats S4.1 on a test offering and stops at the toast; and one normal booking flow still reaches PayMongo (stop there) | ⛔ all green — ⏸ PARKED (2026-11-29): the scripted checks were not individually run. The user signed in to production booker as admin@ezzy.ph (after F10's fix) and reported "things are still good", and agreed to close the plan this way. Unblock: run the two checks above if a production problem is suspected |
 
 ---
 
@@ -401,4 +395,4 @@ approves the report. Only then does the agent suggest the staging push (stage 4)
 **Not verifiable before release:** whether real customers read and act on the new message.
 
 ## Docs
-**Docs:** <filled in at close — expected: `architecture/schema.md` (I4), `ISSUES.md` status notes>
+**Docs:** `architecture/schema.md` (I4: booker matches the overlap wording), `architecture/auth-and-roles.md` (F10: an admin or root needs `member` to use booker), `ISSUES.md` (progress on ISS-01–03 and ISS-06; still Open for the user)

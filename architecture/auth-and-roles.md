@@ -323,6 +323,7 @@ Vendor admin grants vendor membership (vendor_members row)
 Each portal has a service function that re-checks access from the client side on session restore:
 
 - `booker.service.ts` → `verifyBookerAccess()`: checks `status = active` + `user_portals` (booker) + `user_roles` (member). Returns `{ allowed, reason }` where reason can be `"no_access"`, `"suspended"`, or `"pending"`.
+  ⚠️ **`member` exactly — `admin` and `root` do not count.** An admin with the booker portal but no `member` row gets "You do not have access" (seen on production 2026-11-29, `.plans/2026-11-28-booker-overlap-booking-message.md` F10). Command models one role per user, so it cannot grant both; the fix is a second `user_roles` row (`member`) beside `admin`, after which Command's Users page may list the account as "member".
 - `command.service.ts` → `verifyCommandAccess()`: checks active + command portal + admin or root role. Also returns `isRoot`, which drives **UI gating only** — Command hides the `admin`/`root` role options, the `command` portal toggle, and the edit/suspend/delete actions on privileged rows from non-root callers. That is an affordance, not a boundary: the Users page writes to Supabase directly from the browser, so RLS and the `/api/users` route are what actually enforce the rules.
 
 These are in addition to RLS — they drive the login gate UI (showing appropriate error states). They do not replace RLS.
