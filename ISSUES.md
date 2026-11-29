@@ -79,7 +79,7 @@ reverse-engineering skill ([code] / [run] / [doc] / [inferred]).
 
 ## ISS-04 — Activity showed a booking one day early in a browser behind UTC
 
-- **Severity:** low (unconfirmed impact) · **Status:** Open · **Owner:** unassigned (user to assign)
+- **Severity:** low (unconfirmed impact) · **Status:** Open · **Owner:** the user
 - **Found:** 2026-11-28, side observation during the ISS-01 local repro.
 - **What happens** [run]: a booking stored as `booked_date = 2026-12-07` showed as "Dec 6, 2026" on Activity's
   "Up next" card. The wizard and confirmation showed 2026-12-07 correctly. The machine's timezone was EST.
@@ -89,7 +89,7 @@ reverse-engineering skill ([code] / [run] / [doc] / [inferred]).
 
 ## ISS-05 — A failed booking leaves a "Resume… You reached Pay" draft card
 
-- **Severity:** low (cosmetic) · **Status:** Open · **Owner:** unassigned (user to assign)
+- **Severity:** low (cosmetic) · **Status:** Open · **Owner:** the user
 - **Found:** 2026-11-28, side observation during the ISS-01 local repro.
 - **What happens** [run]: after the "Booking failed" attempt, Activity showed "Resume your RS Test Free Consult
   booking — You reached Pay". [code] The draft is cleared only on success
