@@ -13,18 +13,26 @@
 
 > **Status legend:** ⬜ TODO · 🔄 IN PROGRESS · ✅ DONE · ⏸ PARKED · ✖ ABORTED.
 > **Numbering legend:** B# = Blocker, I# = Important, D# = Decision, F# = Finding, DF# = Deferred,
-> R# = read-only pre-check, L# = local manual check, S# = staging release step / staging check,
+> R# = read-only pre-check, L# = local manual check (agent, `/sim-manual-test`), U# = local manual check
+> by the user (hands-on, before staging), S# = staging release step / staging check,
 > P# = production release step. Numbers are plan-local — qualify cross-plan refs by app or plan
 > (e.g. "payment-lifecycle B4"). ISS-## refers to the root `ISSUES.md`.
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-28, plan approved — no stage run yet)
+## ▶ RESUME HERE (updated 2026-11-28, plan reviewed for gaps — no stage run yet)
 - **Done so far:** investigation and root cause (see Background); plan drafted with D1–D5 resolved on the
-  user's "go with your recommendations" and **approved by the user 2026-11-28**.
+  user's "go with your recommendations" and **approved by the user 2026-11-28**. Gap review 2026-11-28
+  (F5): D3 wording amended (user), the user's own local check added as stage 3 (U-table), small fixes;
+  **amended plan approved by the user 2026-11-28**.
 - **Live where:** local — nothing of this plan · staging — nothing · production — nothing.
 - **Next:** **stage 1** (build B1, I1, I2, I3, I4 + machine checks) in a fresh session. Nothing blocks it.
 - **Watch out for:**
+  - Booker is checked out on `feature/error_message_enhancement`, at the same commit as `develop` (`3104b3a`).
+    Stage 1 works on that branch; the user merges it into `develop` before S1 cuts the release.
+  - `CreateBookingResult` has six members, not four: `not_signed_in` and `unreachable` come from the auth
+    check **before** the insert and must stay as they are. `classifyInsertError` only replaces the three
+    lines inside `if (error)` (F5).
   - A parallel session is working the affiliate plans in `affiliate/`, `command/` and `backbone/`. This plan
     touches only `booker/` (plus root docs). **Do not add a migration** (D1) — it would collide with that
     session's migration numbering and couple this release to the affiliate production batch.
@@ -76,10 +84,15 @@ The overlap refusal currently falls through to `"error"` → "Booking failed. Pl
    - *Why a helper:* booker's unit tests run only over `lib/**/*.test.ts` with no Supabase client, and the
      service imports the browser client. Same pattern as `lib/bookerActions.ts` / `lib/payments.ts`. Only
      the classification moves; the service keeps the insert.
-2. `CreateBookingResult` gains `"overlap"`; `createBooking` returns `classifyInsertError(error)`.
-3. Wizard (`useBookingWizard.ts`, after the `already_booked` branch): `overlap` shows (D3)
-   - time-based: **"You already have a booking at this time. See Activity to view or cancel it."**
-   - day-based (`dateGranular`): **"You already have a booking on these dates. See Activity to view or cancel it."**
+2. `CreateBookingResult` gains `"overlap"` (keeping `not_signed_in` and `unreachable`, which are decided
+   before the insert); inside `if (error)` only, `createBooking` returns `classifyInsertError(error)`.
+   The helper has no imports; its test imports it as `./bookingInsertError.ts` (the `.ts` extension that
+   `node --test --experimental-strip-types` needs, as in `lib/payments.test.ts:15`).
+3. Wizard (`useBookingWizard.ts`, after the `already_booked` branch): `overlap` shows (D3, amended 2026-11-28)
+   - time-based: **"You already have a booking at this time. You can find it in Activity."**
+   - day-based (`dateGranular`): **"You already have a booking on these dates. You can find it in Activity."**
+   No "cancel": cancelling does not free the same slot for this customer (`bookings_no_duplicate`, see
+   RESUME HERE), so the retry would end at "You've already booked this slot." — a second dead end.
    The hook already holds `dateGranular`; choose the wording there, not by matching the two DB variants.
    Same `toast.error` call and duration as its neighbours; `setIsSubmitting(false)` and the early return are
    unchanged, so the customer stays on the step and can go Back to pick another time.
@@ -138,7 +151,10 @@ Mark ISS-01–03 in `ISSUES.md` with this plan's progress (status stays Open unt
   The sturdier errcode version is recorded as DF2, not planned.
 - **D2** Also mark the customer's own held slots in the slot pickers? → **No, deferred** (resolved 2026-11-28) —
   the message fixes the reported problem; marking is a UX change on two screens. See DF1.
-- **D3** Wording → **points to Activity** (resolved 2026-11-28) — texts in B1.
+- **D3** Wording → **points to Activity** (resolved 2026-11-28) — texts in B1. **Amended 2026-11-28 (user,
+  gap review):** "See Activity to view or cancel it" → "You can find it in Activity". Cancelling does not
+  let the customer rebook that slot (F5), and they already hold the booking, so the message points only to
+  what works.
 - **D4** Release while staging carries the unreleased affiliate migrations → **yes, booker ships on its own**
   (resolved 2026-11-28). None of the nine affiliate migrations touch the insert path (checked: no redefinition
   of `check_booking_placement`, `check_booking_consistency`, `settle_booking_on_insert`, `get_slot_occupancy`,
@@ -159,6 +175,18 @@ Mark ISS-01–03 in `ISSUES.md` with this plan's progress (status stays Open unt
   trigger message silently returns the generic toast. Mitigated by I3's fixtures and I4's doc note; removed
   only by DF2. ⬜ (accepted risk under D1).
 
+- **F5** Gap review 2026-11-28 (code re-read; trigger messages re-checked at
+  `20260828000001…:378, :393, :422, :433`; no later migration redefines them, only comments mention them):
+  1. D3's "or cancel it" sent the customer into a second dead end → wording amended (user).
+  2. `CreateBookingResult` also has `not_signed_in` / `unreachable` → B1 now says the helper replaces only
+     the `if (error)` mapping.
+  3. Booker is on `feature/error_message_enhancement` → noted in RESUME HERE and at S1.
+  4. L.5 and S4.3 create a real `pending`, unpaid booking when they reach PayMongo, which holds a place like
+     an abandoned checkout → each now ends by cancelling it in Activity.
+  5. The plan went from the agent's local checks straight to staging → stage 3 (U-table) added: the user
+     tries it on their own local before anything is pushed (user request).
+  ✅ (2026-11-28, folded into the plan).
+
 ## DEFERRED / COSMETIC
 - **DF1** Mark slots the customer already holds in the offering page's "Next open times" and the wizard's
   schedule step (`components/booking/steps/Step3Schedule/useStep3Schedule.ts`, `services/schedules.service.ts:387-429`),
@@ -175,8 +203,11 @@ Mark ISS-01–03 in `ISSUES.md` with this plan's progress (status stays Open unt
 1. **Stage 1 — build + machine checks (🤖):** B1 → I3 (write the tests with B1's helper) → I1 → I2 → I4.
    Then the machine checks in Verification. Stop and report.
 2. **Stage 2 — local manual checks (🤖 via `/sim-manual-test`, user's permission per run):** L-table. Stop and report.
-3. **Stage 3 — staging release + staging checks (👤 deploy, 👤 + 🤖 checks):** R1, S1–S5. Stop at the staging gate.
-4. **Stage 4 — production:** ⏸ PARKED (D5).
+3. **Stage 3 — the user's own local check (👤, 🤖 prepares the data):** U-table, on the user's machine with
+   the stage 1 build. ⛔ **Local gate:** the agent suggests pushing to staging only after the user says the
+   U-table is green. Anything wrong goes back to stage 1.
+4. **Stage 4 — staging release + staging checks (👤 deploy, 👤 + 🤖 checks):** R1, S1–S4. Stop at the staging gate.
+5. **Stage 5 — production:** ⏸ PARKED (D5).
 
 ---
 
@@ -190,7 +221,7 @@ state; rollback is promoting (production) or redeploying (staging) the previous 
 | # | Who | Step | Check |
 |---|---|---|---|
 | R1 | 👤 (🤖 can draft) | Read-only on staging: confirm a test booker account (booker portal, `member` role, active) and a test vendor with an active offering exist, or decide to seed (S2) | Accounts named in the plan (no passwords) |
-| S1 | 👤 | Cut `release/version-0.33.1` from booker `develop` (version bump only on top of stage 1's commit) and deploy it to booker staging (Vercel) | Deployment URL + commit noted here for P2; the footer reads `v0.33.1` |
+| S1 | 👤 | Merge `feature/error_message_enhancement` into booker `develop`, then cut `release/version-0.33.1` from `develop` (version bump only on top of stage 1's commit) and deploy it to booker staging (Vercel) | Deployment URL + commit noted here for P2; the footer reads `v0.33.1` |
 | S2 | 👤 | **Seed staging if R1 found nothing usable.** Preferred: through the vendor portal, create a time-based offering at ₱0 and a schedule with capacity ≥ 2 on a future date (this is also what the real vendor did). Optional: a day-based offering, capacity ≥ 2, for S4.4. Test booker: sign up through booker staging (confirmation mail goes to the staging override inbox) or reuse an existing test booker | Offering + schedule visible on booker staging with "2 left" (or more) on a slot |
 | S3 | 👤 | Confirm no migration is part of this release: `supabase migration list --linked` shows nothing new from this plan | ⛔ no migration added by this plan |
 | S4 | 👤 + 🤖 | Staging checks (below) | ⛔ all green |
@@ -201,10 +232,10 @@ customer account. Do not complete a real payment: on the paid check, stop at Pay
 
 | # | Item | Steps | Expected | Status |
 |---|---|---|---|---|
-| S4.1 | B1 | Book slot A on the ₱0 offering → vendor raises the price (vendor portal) → book slot A again, through to **Pay** | Toast "You already have a booking at this time. See Activity to view or cancel it."; stays on Pay; no new row | ⬜ |
+| S4.1 | B1 | Book slot A on the ₱0 offering → vendor raises the price (vendor portal) → book slot A again, through to **Pay** | Toast "You already have a booking at this time. You can find it in Activity."; stays on Pay; no new row | ⬜ |
 | S4.2 | B1 | Still holding slot A, offering free again (or a second free offering): book slot A again, through to **Confirm booking** | Same new toast on the Confirm step | ⬜ |
-| S4.3 | B1 | Book a slot that starts when A ends (adjacent), paid | Redirects to PayMongo checkout — stop there | ⬜ |
-| S4.4 | B1 | (If a day-based offering was seeded) book the same day twice | "You already have a booking on these dates…" | ⬜ |
+| S4.3 | B1 | Book a slot that starts when A ends (adjacent), paid | Redirects to PayMongo checkout — stop there, then cancel that unpaid booking in Activity so it does not hold the place | ⬜ |
+| S4.4 | B1 | (If a day-based offering was seeded) book the same day twice | "You already have a booking on these dates. You can find it in Activity." | ⬜ |
 | S4.5 | B1 / regression | Cancel the slot-A booking in Activity, book slot A again | "You've already booked this slot." (unchanged) | ⬜ |
 | S4.6 | I1 | With devtools open, any refusal from S4.1/S4.2 | **No** `[createBooking]` log (overlap is mapped); see L.6 for the unmapped case | ⬜ |
 | S4.7 | B1 | Phone width (or a real phone) for S4.1 | Toast fits, readable in both themes | ⬜ |
@@ -245,11 +276,27 @@ date where the existing rows would interfere. Test-data changes by SQL on test r
 | L.2 | B1 | Price 0, holding a free slot: book it again to **Confirm booking** | New toast on Confirm (closes the "free-only retry" gap from the investigation) | ⬜ |
 | L.3 | B1 | Day-based offering (seed one, capacity 2): book a day twice | Day wording | ⬜ |
 | L.4 | regression | Cancelled slot rebooked (e.g. the existing cancelled 09:00) | "You've already booked this slot." | ⬜ |
-| L.5 | regression | Paid, non-overlapping adjacent slot | Redirects toward PayMongo checkout (test mode; stop there) | ⬜ |
+| L.5 | regression | Paid, non-overlapping adjacent slot | Redirects toward PayMongo checkout (test mode; stop there), then cancel that unpaid booking in Activity | ⬜ |
 | L.6 | I1 | Provoke an unmapped refusal: open the wizard on a slot, then move the schedule's `start_time` by SQL so the slot is no longer a boundary, then submit | Generic "Booking failed…" toast **and** one `console.error("[createBooking] insert refused", { code, message })` with no row data | ⬜ |
 | L.7 | B1 | Phone width (DevTools device mode) for L.1, both themes | Toast fits and reads well | ⬜ |
 
-**Needs a live environment:** L-table (local), S4 (staging), P3 (production, parked).
+**The user's local check — stage 3 (U)**  ⬜ TODO (none run yet)
+Before anything is pushed to staging, the user tries the change by hand on their own machine. The agent
+prepares it and does not click: booker dev server on `http://localhost:3002` with the stage 1 build, local
+Supabase, the test booker from the L-table (or the user's own local test account), and a fresh free slot on
+`RSTEST` with capacity ≥ 2. The agent lists the slot, date and account to use (no password in chat).
+
+| # | Item | Steps (the user, in their own browser) | Expected | Status |
+|---|---|---|---|---|
+| U.1 | B1 | Book a free slot → set the offering's price (vendor portal on :3001, or ask the agent to set it on the test row) → book the same slot again to **Pay** | "You already have a booking at this time. You can find it in Activity."; stays on Pay | ⬜ |
+| U.2 | B1 | Follow the message: open Activity | The held booking is there and easy to find | ⬜ |
+| U.3 | B1 | Go Back in the wizard and pick a different, non-overlapping time | Books normally (reaches PayMongo test checkout; stop there and cancel that booking in Activity) | ⬜ |
+| U.4 | regression | One ordinary booking on a slot not held | Unchanged flow | ⬜ |
+| U.5 | B1 | Anything else the user wants to try; wording and look on their phone-size window | The user is happy with it | ⬜ |
+
+⛔ **Local gate:** green when the user says so. Only then does the agent suggest the staging push (stage 4).
+
+**Needs a live environment:** L-table and U-table (local), S4 (staging), P3 (production, parked).
 **Not verifiable before release:** whether real customers read and act on the new message.
 
 ## Docs
