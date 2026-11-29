@@ -13,8 +13,8 @@
 
 > **Status legend:** ⬜ TODO · 🔄 IN PROGRESS · ✅ DONE · ⏸ PARKED · ✖ ABORTED.
 > **Numbering legend:** B# = Blocker, I# = Important, D# = Decision, F# = Finding, DF# = Deferred,
-> R# = read-only pre-check, L# = local manual check (agent, `/sim-manual-test`), U# = local manual check
-> by the user (hands-on, before staging), S# = staging release step / staging check,
+> R# = read-only pre-check, L# = local manual check (agent, `/sim-manual-test`), U# = local end-to-end check
+> run by the agent with the seeded accounts, reported to the user for approval (before staging), S# = staging release step / staging check,
 > P# = production release step. Numbers are plan-local — qualify cross-plan refs by app or plan
 > (e.g. "payment-lifecycle B4"). ISS-## refers to the root `ISSUES.md`.
 
@@ -24,7 +24,8 @@
 - **Done so far:** investigation and root cause (see Background); plan drafted with D1–D5 resolved on the
   user's "go with your recommendations" and **approved by the user 2026-11-28**. Gap review 2026-11-28
   (F5): D3 wording amended (user), the user's own local check added as stage 3 (U-table), small fixes;
-  **amended plan approved by the user 2026-11-28**.
+  **amended plan approved by the user 2026-11-28**. Stage 3 changed the same day (user): the agent runs the
+  U-table itself with the seeded local accounts, fixes and re-tests any problem, and the user approves the report.
 - **Live where:** local — nothing of this plan · staging — nothing · production — nothing.
 - **Next:** **stage 1** (build B1, I1, I2, I3, I4 + machine checks) in a fresh session. Nothing blocks it.
 - **Watch out for:**
@@ -184,7 +185,8 @@ Mark ISS-01–03 in `ISSUES.md` with this plan's progress (status stays Open unt
   4. L.5 and S4.3 create a real `pending`, unpaid booking when they reach PayMongo, which holds a place like
      an abandoned checkout → each now ends by cancelling it in Activity.
   5. The plan went from the agent's local checks straight to staging → stage 3 (U-table) added: the user
-     tries it on their own local before anything is pushed (user request).
+     tries it on their own local before anything is pushed (user request). **Changed 2026-11-28 (user):** the
+     agent runs it end to end with the seeded accounts and the user approves the report.
   ✅ (2026-11-28, folded into the plan).
 
 ## DEFERRED / COSMETIC
@@ -203,9 +205,10 @@ Mark ISS-01–03 in `ISSUES.md` with this plan's progress (status stays Open unt
 1. **Stage 1 — build + machine checks (🤖):** B1 → I3 (write the tests with B1's helper) → I1 → I2 → I4.
    Then the machine checks in Verification. Stop and report.
 2. **Stage 2 — local manual checks (🤖 via `/sim-manual-test`, user's permission per run):** L-table. Stop and report.
-3. **Stage 3 — the user's own local check (👤, 🤖 prepares the data):** U-table, on the user's machine with
-   the stage 1 build. ⛔ **Local gate:** the agent suggests pushing to staging only after the user says the
-   U-table is green. Anything wrong goes back to stage 1.
+3. **Stage 3 — local end-to-end check (🤖 runs it, 👤 approves the report):** U-table, run by the agent with the
+   seeded local accounts (changed by the user 2026-11-28). On a problem: fix it, re-run stage 1's machine checks
+   and every L/U row the fix could affect, then re-run the U-table. ⛔ **Local gate:** the agent suggests pushing
+   to staging only after the user approves the stage 3 report.
 4. **Stage 4 — staging release + staging checks (👤 deploy, 👤 + 🤖 checks):** R1, S1–S4. Stop at the staging gate.
 5. **Stage 5 — production:** ⏸ PARKED (D5).
 
@@ -280,21 +283,45 @@ date where the existing rows would interfere. Test-data changes by SQL on test r
 | L.6 | I1 | Provoke an unmapped refusal: open the wizard on a slot, then move the schedule's `start_time` by SQL so the slot is no longer a boundary, then submit | Generic "Booking failed…" toast **and** one `console.error("[createBooking] insert refused", { code, message })` with no row data | ⬜ |
 | L.7 | B1 | Phone width (DevTools device mode) for L.1, both themes | Toast fits and reads well | ⬜ |
 
-**The user's local check — stage 3 (U)**  ⬜ TODO (none run yet)
-Before anything is pushed to staging, the user tries the change by hand on their own machine. The agent
-prepares it and does not click: booker dev server on `http://localhost:3002` with the stage 1 build, local
-Supabase, the test booker from the L-table (or the user's own local test account), and a fresh free slot on
-`RSTEST` with capacity ≥ 2. The agent lists the slot, date and account to use (no password in chat).
+**Local end-to-end check — stage 3 (U)**  ⬜ TODO (none run yet)
+*Changed 2026-11-28 (user): "Test the whole thing by yourself, use my local data to login… If everything works as
+intended, show me a report so I can approve. If there are problems, go ahead and fix it then test again."*
 
-| # | Item | Steps (the user, in their own browser) | Expected | Status |
+The agent drives the whole flow the way the real vendor and customer did, in a visible browser
+(`/sim-manual-test`, web route), with the stage 1 build. Unlike the L-table, nothing is set by SQL: the vendor
+creates and re-prices the offering in the vendor portal.
+
+Setup:
+- Local Supabase; booker on `http://localhost:3002`, vendor on `http://localhost:3001` (start and stop both,
+  recording the listening PIDs).
+- **Accounts from `backbone/supabase/seed.sql`** (header table, lines 7–23; the passwords are there, not copied
+  into this plan or the report):
+  - Vendor: `jose@bookdeck.com`, vendor-admin of Citywide Sports Center (one vendor only, so no vendor picker).
+  - Booker: `carla@bookdeck.com`, active booker (7 active bookings locally on 2026-11-28, so use a date
+    well clear of them; check by read-only SQL before starting).
+  - If a seeded account can't sign in (for example after a local reset changed the data), stop and report;
+    don't reset passwords.
+- Test data is created through the apps only and listed in the report at the end, so it can be removed.
+
+| # | Item | Steps (agent, in the browser) | Expected | Status |
 |---|---|---|---|---|
-| U.1 | B1 | Book a free slot → set the offering's price (vendor portal on :3001, or ask the agent to set it on the test row) → book the same slot again to **Pay** | "You already have a booking at this time. You can find it in Activity."; stays on Pay | ⬜ |
-| U.2 | B1 | Follow the message: open Activity | The held booking is there and easy to find | ⬜ |
-| U.3 | B1 | Go Back in the wizard and pick a different, non-overlapping time | Books normally (reaches PayMongo test checkout; stop there and cancel that booking in Activity) | ⬜ |
-| U.4 | regression | One ordinary booking on a slot not held | Unchanged flow | ⬜ |
-| U.5 | B1 | Anything else the user wants to try; wording and look on their phone-size window | The user is happy with it | ⬜ |
+| U.1 | setup | Vendor (jose): create a time-based offering at **₱0** with a schedule of capacity **≥ 2** on a future date | Offering live; booker sees it with "2 left" (or more) on a slot | ⬜ |
+| U.2 | baseline | Booker (carla): book slot A on it | Free booking confirmed, no PayMongo; shows in Activity | ⬜ |
+| U.3 | B1 | Vendor: raise the price (e.g. ₱10). Booker: open the offering again and book slot A through to **Pay** | "You already have a booking at this time. You can find it in Activity."; stays on Pay; no new row (read-only SQL); no `create-session` request | ⬜ |
+| U.4 | B1 | Follow the message: open Activity | The slot-A booking is there, at the right time | ⬜ |
+| U.5 | B1 / regression | Back in the wizard: pick a non-overlapping slot, paid | Redirects to PayMongo test checkout; stop there, then cancel that unpaid booking in Activity | ⬜ |
+| U.6 | B1 | Free again (vendor sets ₱0), book slot A through to **Confirm booking** | Same new toast on Confirm | ⬜ |
+| U.7 | B1 | Phone width (DevTools device mode), light and dark, for U.3 | Toast fits and reads well | ⬜ |
+| U.8 | I1 | Browser console during U.3 and U.6 | No `[createBooking] insert refused` line (overlap is mapped) | ⬜ |
 
-⛔ **Local gate:** green when the user says so. Only then does the agent suggest the staging push (stage 4).
+**If a row fails:** record it here as a finding (F#) with the screenshot and log evidence, fix it in booker
+(within this plan's scope; anything needing a migration, another app or another approval gate stops and asks
+instead), re-run stage 1's machine checks and every L/U row the fix could affect, then re-run the U-table from U.1
+on fresh data. The report lists every attempt, not just the last green one.
+
+**Report for approval:** every row with its outcome and screenshot path, the SQL and log evidence, the fixes
+made (if any) and their re-test, and the test data left behind. ⛔ **Local gate:** green only when the user
+approves the report. Only then does the agent suggest the staging push (stage 4).
 
 **Needs a live environment:** L-table and U-table (local), S4 (staging), P3 (production, parked).
 **Not verifiable before release:** whether real customers read and act on the new message.
