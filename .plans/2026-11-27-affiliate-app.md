@@ -7,7 +7,7 @@ gate) and **env vars on Command** in the release. ⚠️ **Cross-app:** (1) `bac
 test cases; (2) Command's `PORTAL_URL_AFFILIATE` on staging and production, plus a Command
 redeploy so the value takes effect (F15); (3) **only if D3 = (a)**, one line in
 `backbone/supabase/config.toml` (local Auth allowlist). No Command, vendor or booker **code** changes.
-**Status:** IN PROGRESS — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean); stages 2–3 ✅ (2026-11-28, local: machine + live L2/L3 13/13) — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean); stages 2–3 ✅ (2026-11-28, local: machine + live L2/L3 13/13); stage 4 ✅ (2026-11-29, local: machine + live L4 12/12) — release: staging ⬜ · production ⬜
 
 **TAOCP:** B1 (`lib/money.ts`: money in integer centavos), B6 (`lib/commissionFilters.ts` scans; the vendor-name lookup in `services/commissions.service.ts`). Every other item is UI, schema, RLS or framework work — no TAOCP line (added 2026-11-27, when plan-authoring §3/§6 gained the rule).
 
@@ -37,30 +37,24 @@ user says go.**
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-28 — end of stages 2–3, machine + live local)
+## ▶ RESUME HERE (updated 2026-11-29 — end of stage 4, machine + live local)
 
-- **Done so far:** plan approved 2026-11-27. **Stage 1 ✅** (committed `d47111e`, `8fd1abf`, `1d4817c`).
-  **Stages 2–3 ✅ on local (2026-11-28):** shell, Overview, notifications, Vendors, Commission. Machine:
-  unit **110/110**, `tsc`, lint, build clean, Playwright **38/38**. Live: **L2.1–L2.7 and L3.1–L3.6 13/13 ✅**
-  (`/sim-manual-test`, browser in New York time). Fixed during the run: F30 ("1%of"), F32 (manual-line
-  reasons now shown) — machine-verified, live re-check ⬜, left open for you to close.
-- **Live where:** local — M1 applied; stages 2–3 committed (affiliate `6fd3e1d`, signed, 2026-11-28; root with this plan); local test data from
-  the run (see "Test data left" under the stage 2–3 checks) · staging — nothing · production — nothing.
-- **Open for you:** **F29** (a refused sign-in signs the user out of every app; affects hosted too), F33 (bell
-  count only on open), F35 (cosmetic), F20 (Playwright cold start); close F30/F32 if satisfied.
-- **Next:** **stage 4** (B7 Withdraw, B8 Settings, the
-  local invite + withdrawal loop) in a fresh session; it removes `NotBuiltYet` (F25) and calls `onAccessProblem`
-  from the writes (B2). Stage 4's invite check needs a local Supabase restart (3003 is not yet in the running
-  Auth allow-list) and `command/.env.local` `PORTAL_URL_AFFILIATE=http://localhost:3003` (it says 3002).
+- **Done so far:** plan approved 2026-11-27. **Stages 1–4 ✅ on local.** Stage 1 committed (`d47111e`, `8fd1abf`,
+  `1d4817c`); stages 2–3 committed (`6fd3e1d`, `d8b257a`); stage 4 committed (affiliate `4247f9f`, signed, 2026-11-29; root with this plan). Machine:
+  unit **121/121**, `tsc`, lint, build clean, Playwright **47/47**. Live: L2 7/7, L3 6/6, **L4 12/12** (the whole
+  invite → payout details → request → cancel → process → complete → reject → staff → code-change loop).
+- **Live where:** local — M1 applied, all four stages; local test data from L2–L4 (listed under each check block) ·
+  staging — nothing · production — nothing.
+- **Next:** **stage 5, staging** in a fresh session: S1 `db push
+  --remote` (M1 only), S2–S4 new Vercel project + env + domain + Auth allow-list, S5 Command env + redeploy (F15),
+  S6 test accounts per D7 (TSTREF2 has no portal and no deliverable email, F9/F10), S7 checks.
+- **Open for you:** F29 (refused sign-in signs out everywhere; affects hosted), F33 (bell count only on open), F35,
+  F37 (cosmetic), F20; close F30 (verified live in L4.1) and F32 if satisfied.
 - **Watch out for:**
-  - **One browser profile per app locally** (F31): a shared `localhost` cookie lets one app sign another's user out.
-  - Every service read of an affiliate table carries `.eq(owner, currentUserId())` (F27); a test enforces it.
-  - An affiliate **cannot read `platform_fee_settings` or `vendors`** (F2, F3). Never select `details_enc` or `*` (F4).
-  - Multi-line JSX text after an `{expression}` lost its leading space (F30): build such sentences as one string.
-  - Hooks call data through `useAffiliateApi()` (F17); `onAccessProblem` from `useShell()` is stable (F24).
-  - **TSTREF2 has no `affiliate` portal on staging and `ref@ezzy.oh` gets no mail** (F9, F10): D7 at S6.
-  - Command's `PORTAL_URL_AFFILIATE` needs a **Command redeploy**, which moves plan 2's P4 target (F15).
-  - **Local tax rate stays unset** (plan 1 F23); the local minimum is now ₱5 (from L2.5).
+  - **One browser profile per app locally** (F31). The set-password flow signs out after saving; sign in after.
+  - Every affiliate read carries `.eq(owner, currentUserId())` (F27); never select `details_enc` or `*` (F4).
+  - Command's `PORTAL_URL_AFFILIATE` needs a **Command redeploy** on staging, which moves plan 2's P4 target (F15).
+  - Staging Auth emails go to the real address; notification emails to `cto@ezzy.ph`.
 
 ---
 
@@ -299,7 +293,7 @@ Found by `shell.spec.ts` (429 access re-checks in the `error` fixture): a failed
 `load` re-ran forever. The real app passes a stable `useCallback`, but the hook must not depend on that.
 Fixed in `useSignedInShell.ts`: the callback is held in a ref and pages get one stable function. Re-run 13/13.
 
-### F25 — `NotBuiltYet` stands in for pages of later stages  (stage 2, 2026-11-27)  📝 temporary
+### F25 — `NotBuiltYet` stands in for pages of later stages  (stage 2, 2026-11-27)  ✅ removed 2026-11-28 (stage 4, F36 d)
 `components/shared/NotBuiltYet/` renders a heading for Vendors / Commission (stage 3) and Withdraw /
 Settings (stage 4), so the navigation is complete. Nothing deploys before stage 4; stage 4 deletes it.
 
@@ -337,7 +331,7 @@ or vendor who signs in to the affiliate app by mistake is still signed out of th
 `signOut({ scope: "local" })` for the refusal path (and the session-loss re-check). Command and vendor's gates were not
 checked and may behave the same (cross-app). Not changed.
 
-### F30 — "How you earn" rendered "1%of"  (L2.1, 2026-11-27)  🔄 fixed in code 2026-11-28 — left open for you to close
+### F30 — "How you earn" rendered "1%of"  (L2.1, 2026-11-27)  🔄 fixed in code 2026-11-28, seen live in L4.1 (2026-11-29) — left open for you to close
 The JSX `You earn {rate} of Ezzy's fee …` spanned several lines; the compiled text lost the space after `{rate}`
 (DOM `textContent` "You earn 1%of Ezzy's"). Fixed by building the sentence as one template string in
 `HowYouEarnCard.tsx`; `shell.spec.ts` now asserts "You earn 1% of Ezzy's fee after tax". Live re-check ⬜.
@@ -368,6 +362,35 @@ Because of F31: window 1 Command (root), window 2 affiliate (Nina), window 3 ven
 (b) The balance card says "Withdrawals aren't open yet" twice (sub-line and sentence) when no minimum is set.
 (c) An empty Commission list shows "0 of 0 lines" above "No commission yet".
 (d) A negative manual line is badged "Available" in green (it is, by the database's bucket); the preview's "Adjustment" badge may read better.
+
+### F36 — Stage 4 build notes  (stage 4, 2026-11-28)  📝
+(a) `BalanceCard` gained an `action` slot (Overview passes "Go to Withdraw", Withdraw its button and reason) instead
+of a second balance card. (b) `components/shared/ActionButton/` is the one primary/secondary button (preview `.pvb`),
+used by Overview, Withdraw and Settings. (c) Settings lists codes from `affiliate_referral_codes` (who set each and
+when it was first held), so `getMyCodeChanges()` and the `ReferralCodeChange` type became unused and were removed.
+(d) `NotBuiltYet/` removed (`gio trash`): F25 done. (e) Writes (request, cancel, check, change) call
+`onAccessProblem` on a 42501 (B2's second half).
+
+### F37 — Staff view still says "You have reached the minimum."  (L4.9, 2026-11-29)  ⬜ for you to decide (cosmetic)
+For a staff affiliate the balance card shows the meter and "You have reached the minimum." although there is nothing
+to withdraw (payroll). Option: hide the meter and that sentence when `withdraw_blocker = 'staff'`.
+
+### F38 — L4 automation notes  (2026-11-29)  📝
+Command's withdrawal page's back button reads "Withdrawals", not "All affiliates", and an early fill on a re-rendering
+page was lost once (retried; not app failures). The reset flow signs out after saving the password (inherited design).
+
+---
+
+## Stage 4 log (2026-11-28)
+
+| Item | Files (all under `affiliate/`) | Verified |
+|---|---|---|
+| B7 Withdraw | `components/withdraw/{WithdrawPage,OpenRequestCard,WithdrawalHistory,DestinationCard,HowWithdrawalsWork,MiniLines}/`; `lib/withdrawalDisplay.ts` (+ test); `BalanceCard` action slot; `shared/ActionButton/` | spec: below minimum (reason, waiting lines, receipt with written-off, transfer failed, masked destination), ready → request → cancel, processing (no Cancel), no payout details, withdrawals off, staff (payroll history), 44px |
+| B8 Settings | `components/settings/{SettingsPage,CodeChangeForm,CodeList}/` (+ hooks); `lib/codeDisplay.ts` (+ test); `ReferralCodeCard` `onChangeCode` optional | spec: code + link + code list, every verdict worded, Save only on ok, own old code note, save → banner + locked card with the returned date, too soon with the database's date |
+| B2 writes | `useWithdrawPage`, `useCodeChangeForm` | `isAccessLost` → `onAccessProblem` (unit for the mapping; live L4 for the path) |
+| I2 | `app/ui-gallery/fakeAffiliateApi.ts` (stateful withdrawals and codes; fixtures ready, requested, processing, nodetails, staff, toosoon); `visual-tests/withdraw-settings.spec.ts` (9) | unit **121/121**, tsc, lint, build clean, Playwright **47/47** |
+
+**Not run (needs the live local stack and your go):** L4.1–L4.12.
 
 ---
 
@@ -513,7 +536,7 @@ keys are database UUIDs, not adversarial), replacing a per-line `find` over the 
 empty list, one line, a line dated exactly `from` and exactly `to` (inclusive), no matches.
 
 
-### B7 — Withdraw  ⬜ TODO
+### B7 — Withdraw  ✅ DONE (2026-11-29) — machine (`withdraw-settings.spec.ts`) + live L4.2–L4.9 ✅ (request, cancel, processing, completed receipt, rejected reason, staff; no ciphertext in responses)
 Driven by `affiliate_balance()` and the caller's withdrawals:
 - **Open request:** the three steps (Requested → Processing → Completed), the lines it covers,
   "processed within 5 business days" (Q50c), **Cancel request** only while `requested`.
@@ -530,7 +553,7 @@ Driven by `affiliate_balance()` and the caller's withdrawals:
   withdrawal, so it can no longer be cancelled", then re-read.
 **Verify:** spec for each state and both actions against the fake; L4.3–L4.9; S7.7–S7.10.
 
-### B8 — Settings: the referral code  ⬜ TODO
+### B8 — Settings: the referral code  ✅ DONE (2026-11-29) — machine + live L4.10–L4.12 ✅ (every verdict, save, database next-change date, too soon)
 Current code and share link; "Change your code" with a **debounced live check** through
 `check_my_referral_code()` (normalised preview shown, verdict sentence, Save enabled only on `ok`);
 Save through `change_my_referral_code()`; afterwards "Saved — next change from <date>" from the
@@ -552,7 +575,7 @@ Per D3: the `dev` script pins the port, `affiliate/AGENTS.md` and README say so,
 local Auth allowlist gains it. `command/.env.local`'s `PORTAL_URL_AFFILIATE` is the user's file; the
 plan names the value, the user sets it.
 
-### I2 — Tests  🔄 IN PROGRESS (2026-11-27: unit 110/110 incl. the scope test (F27); Playwright 38/38; stage 4 adds Withdraw/Settings)
+### I2 — Tests  ✅ DONE (2026-11-28, machine) — unit 121/121 (scope + no-ciphertext guards), Playwright 47/47 over all screens and states
 - `node --test` for every `lib/*.ts` added (B1), plus a test that reads `services/*.ts` and fails
   if `details_enc` appears (F4).
 - Playwright **behavioural** specs on :3400 through `/ui-gallery` modes that provide a fake
@@ -818,7 +841,7 @@ tappable control ≥ 44 px (ux-design §5; preview F7).
 2. **Stage 2 — Shell, Overview, notifications (local).** ✅ 2026-11-28 (machine + live L2). B3, B4, B9, I3, I2 (specs for these).
    **Verify:** machine checks + L2.
 3. **Stage 3 — Vendors and Commission (local).** ✅ 2026-11-28 (machine + live L3). B5, B6. **Verify:** machine + L3.
-4. **Stage 4 — Withdraw and Settings, the full local loop (local).** B7, B8; the invite click-through
+4. **Stage 4 — Withdraw and Settings, the full local loop (local).** ✅ 2026-11-29 (machine + live L4). B7, B8; the invite click-through
    from local Command. **Verify:** machine + L4.
 5. **C1 — Commit hand-off (👤), before staging:** drafts per repo (`affiliate`, `backbone`, root) via
    `.claude/skills/commit-drafting/SKILL.md`; the user commits through `/auto-git`.
@@ -913,7 +936,7 @@ Command for the withdrawal loop.
 | L3.4 | 3 | Presets and chips | Counts change; focus stays; total = sum of the rows shown |
 | L3.5 | 3 | A combination with no rows | Names both filters; "Clear filters" restores |
 | L3.6 | 3 | Browser in a UTC−5 zone | Dates match the database's date-only values |
-| L4.1 | 4 | Invite click-through: new local affiliate via Add User; open the mail-catcher link | Lands on the affiliate app's set-password view (not the sign-in form); set it; signed in |
+| L4.1 | 4 | Invite click-through: new local affiliate via Add User; open the mail-catcher link | Lands on the affiliate app's set-password view (not the sign-in form); set it; the app signs out to sign-in (by design, corrected 2026-11-29); sign in → Overview |
 | L4.2 | 4 | Withdraw with no payout details | Warning, disabled with the reason |
 | L4.3 | 4 | After Command saves payout details | "Withdraw ₱X to <masked>" |
 | L4.4 | 4 | Withdraw | Requested view; SQL: one `requested` withdrawal, lines `in_withdrawal`; affiliate "received" notification; one `affiliate_withdrawal_requested` per local Command admin; Command's bell shows it |
@@ -948,6 +971,28 @@ Screenshots: `/tmp/claude-1000/-home-joshua-RS/622201a8-7ae1-4d89-bc95-f80638c1e
 
 **Test data left (local):** Nina (`…0017`) holds the `affiliate` portal (had none); her code is `NINAL2TEST` (`NINA2026` still credits her); manual lines C-10056 (+₱6) and C-10057 (−₱10) on her (append-only); one archived "code changed" notification; local affiliate **minimum ₱5.00** (was unset; clearable in Command → Settings → Platform Fee); vendor **"L3 Test Vendor"** + account `l3-test-1@example.com` (pending activation, referred to Nina). `affiliate/.env.local` gained `NEXT_PUBLIC_VENDOR_URL=http://localhost:3001` (gitignored). Sofia's 7 existing local sessions were ended by F29.
 **Stopped:** affiliate :3003 (pid 9676), Command :3000 (10153), vendor :3001 (10624), the three Chromium windows (:9222/:9223/:9224); all six ports confirmed free.
+
+**Manual local checks — stage 4, run 2026-11-29 (UTC)**  ✅ 12/12 (L4.1–L4.12) — `/sim-manual-test`, visible Chromium on WSLg over CDP, browser in America/New_York. Window 1: Command as Root Admin (existing session). Window 2: a fresh profile (F31) for the new affiliate `l4-test-1@example.com`; after L4.1 the agent signed it in with the password the user chose and gave for this throwaway local account (passed by env var to one step, never written or printed). Local Supabase restarted by the user first (3003 now in the running Auth allow-list); `command/.env.local` `PORTAL_URL_AFFILIATE` 3002 → 3003 (agent, with permission).
+
+| # | Result | Evidence |
+|---|---|---|
+| L4.1 | ✅ | Command Add User (Affiliate chip, `L4TEST01`) → SQL active, portal `affiliate`, `recovery_sent_at` set; mail `redirect_to=http://localhost:3003`; the user clicked it → **affiliate set-password view**; password saved (`PUT /user` 200), then the app signed out and reloaded **by design** (`useLoginPage.ts:88-110`, copied from Command) — the plan's "set it; signed in" was wrong (corrected below); signed in → Overview. F30 fix seen live ("You earn 1% of Ezzy's fee") |
+| L4.2 | ✅ | +₱6 line C-10058 → "Tell Ezzy where to pay you.", Withdraw disabled with the reason, "Not set yet" |
+| L4.3 | ✅ | Command saved payout details (SQL `bank`, AllBank `••••••••6789`, prefix `v2.`) → "Withdraw ₱6.00", "…1 line, sent to AllBank ••••••••6789." |
+| L4.4 | ✅ | W-1038 requested; SQL line `in_withdrawal`; `affiliate_withdrawal_received` ×1 + `affiliate_withdrawal_requested` ×4 (each active Command admin); root's Command bell lists it; affiliate bell refreshed (1 unread). **No `details_enc` / `v2.` in any of 26 Supabase responses** captured during the step |
+| L4.5 | ✅ | Cancel → "W-1038 · cancelled", SQL `cancelled`, C-10058 back to `earned` with no withdrawal |
+| L4.6 | ✅ | W-1039 requested → Command Start processing (SQL `processing`) → affiliate: step "Processing" current, "can no longer be cancelled", no Cancel |
+| L4.7 | ✅ | Command completed with `L4-TEST-0001` (SQL `completed`, line `withdrawn`) → receipt in history; notification "Ezzy sent ₱ 6.00 to AllBank ••••••••6789 (W-1039)" |
+| L4.8 | ✅ | +₱7 line C-10059 → W-1040 → Command rejected with a reason → "W-1040 · rejected — <reason verbatim>. The money is back in your balance."; SQL line `earned`, no withdrawal |
+| L4.9 | ✅ | Staff on (SQL `is_staff t`) → payroll sentence, no Withdraw button; switched back (SQL `f`). F37 |
+| L4.10 | ✅ | `abc` invalid · own code "already your code" · Nina's `NINAL2TEST` taken · Nina's old `NINA2026` taken (reserved) · `l4-mycode` → "Saved as L4MYCODE", Save enabled |
+| L4.11 | ✅ | Saved → "Your code is now L4MYCODE. L4TEST01 still credits you."; locked card "from 29 Dec 2026"; list Current / Still works; SQL `L4TEST01->L4MYCODE affiliate`; 1 code-changed notification |
+| L4.12 | ✅ | Later visit, `l4other1` → "…Your next change is from 29 Dec 2026.", Save disabled |
+
+Screenshots: `/tmp/claude-1000/-home-joshua-RS/622201a8-7ae1-4d89-bc95-f80638c1e299/scratchpad/shots/` (`l4_*`).
+
+**Test data left (local):** user **L4 Test Affiliate One** (`l4-test-1@example.com`, code `L4MYCODE`, old `L4TEST01`); its payout method (AllBank, made-up number); lines C-10058 (+₱6, withdrawn) and C-10059 (+₱7, available); withdrawals W-1038 (cancelled), W-1039 (completed, `L4-TEST-0001`), W-1040 (rejected); their notifications (affiliate and 4 Command admins). `command/.env.local` now `PORTAL_URL_AFFILIATE=http://localhost:3003`.
+**Stopped:** affiliate :3003 (pid 49540), Command :3000 (49553), browsers :9222 (49728) and :9225 (50002); ports confirmed free.
 
 **Staging checks — S7 (with the D7 accounts; the agent reads SQL with `db query --remote --read-only` only):**
 
@@ -1009,7 +1054,7 @@ the business decision to set the tax rate, plan 2 D16); store-style device check
 | [x] | 1 | M1 written + applied locally; B1 types/services/errors; B2 gate; I1 port | Me + You | ✅ 2026-11-27 local: T1 111/111, db lint clean, app checks green; B2's 42501 half → stage 2 (F18) |
 | [x] | 2 | B3 shell, B4 Overview, B9 notifications, I3 share link | Me | ✅ 2026-11-28: machine + live L2.1–L2.7 7/7; F29, F33 for you |
 | [x] | 3 | B5 Vendors, B6 Commission | Me | ✅ 2026-11-28: machine (unit 110/110, Playwright 38/38) + live L3.1–L3.6 6/6; F27, F30, F32 fixed |
-| [ ] | 4 | B7 Withdraw, B8 Settings; local invite + withdrawal loop | Me + You | L4.1–L4.12; needs local Command |
+| [x] | 4 | B7 Withdraw, B8 Settings; local invite + withdrawal loop | Me + You | ✅ 2026-11-29: machine + live L4.1–L4.12 12/12; F37 for you |
 | [ ] | C1 | Commit drafts (affiliate, backbone, root) | You | Through `/auto-git` |
 | [ ] | 5 | Staging: S1 M1 · S2–S4 app + allowlist · S5 Command env + redeploy · S6 accounts · S7 checks | You + Me | Stops at the staging gate |
 | [ ] | 6 | Production P1–P6 | You | ⏸ after plans 1 and 2's P-tables; your go |
