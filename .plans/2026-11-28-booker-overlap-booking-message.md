@@ -1,9 +1,9 @@
 # Booker — say why a booking was refused when the customer already holds that time
 
 **Date:** 2026-11-28
-**App / scope:** booker/ only — `services/bookings.service.ts`, `components/booking/BookingWizard/useBookingWizard.ts`, one new pure helper in `lib/` with its unit test; docs in `architecture/schema.md`. No `backbone/` migration, no vendor/command/affiliate change.
+**App / scope:** booker/ only — `services/bookings.service.ts`, `components/booking/BookingWizard/useBookingWizard.ts` (incl. the B2 date-mode fix found in stage 2), one new pure helper in `lib/` with its unit test; docs in `architecture/schema.md`. No `backbone/` migration, no vendor/command/affiliate change.
 **Owner:** the user (sole owner; not assigned to anyone else)
-**Status:** IN PROGRESS — approved by the user 2026-11-28; stage 1 ⬜ next — release: staging ⬜ · production ⏸ PARKED (user, 2026-11-28)
+**Status:** IN PROGRESS — stages 1–3 done 2026-11-29, local gate passed (user approved, 2026-11-29) — release: staging ⬜ · production ⏸ PARKED (user, 2026-11-28)
 **TAOCP:** none applicable — error classification and message copy only; no sort, search, hash or numeric routine. (The deferred held-slot marking, DF1, would be a short sequential scan; see DF1.)
 
 > Fixes ISS-01, ISS-02 and ISS-03 (`ISSUES.md`). A customer who tries to book a time they already hold
@@ -20,27 +20,27 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-28, plan reviewed for gaps — no stage run yet)
-- **Done so far:** investigation and root cause (see Background); plan drafted with D1–D5 resolved on the
-  user's "go with your recommendations" and **approved by the user 2026-11-28**. Gap review 2026-11-28
-  (F5): D3 wording amended (user), the user's own local check added as stage 3 (U-table), small fixes;
-  **amended plan approved by the user 2026-11-28**. Stage 3 changed the same day (user): the agent runs the
-  U-table itself with the seeded local accounts, fixes and re-tests any problem, and the user approves the report.
-- **Live where:** local — nothing of this plan · staging — nothing · production — nothing.
-- **Next:** **stage 1** (build B1, I1, I2, I3, I4 + machine checks) in a fresh session. Nothing blocks it.
+## ▶ RESUME HERE (updated 2026-11-29, stage 3 approved by the user)
+- **Done so far:** stage 1 built B1, I1–I4 (all machine checks green). Stage 2 ran L.1–L.7 green, and L.3 found
+  **F6**, a pre-existing bug: no day/week/month booking could be submitted in booker v0.33.0. The user's standing
+  instruction ("If there are problems, go ahead and fix it then test again") covered fixing it, as **B2**. It was
+  re-tested, then all machine checks were re-run green. Stage 3 ran U.1–U.8 green end to end with the seeded
+  accounts (jose = vendor portal, carla = booker).
+- **Live where:** local — built on booker `feature/error_message_enhancement`, **uncommitted** (4 files) ·
+  staging — nothing · production — nothing.
+- **Next:** local gate passed — the user approved the stage 3 report 2026-11-29 ("approved, stage 3"; tsc and
+  `npm test` 362/362 re-run green the same day). The user commits booker (draft in the stage 3 report), merges into
+  `develop`, and stage 4 (R1 → S1…) starts. S4 gains a day-based check for B2 (S4.4 is now required, not optional).
 - **Watch out for:**
-  - Booker is checked out on `feature/error_message_enhancement`, at the same commit as `develop` (`3104b3a`).
-    Stage 1 works on that branch; the user merges it into `develop` before S1 cuts the release.
-  - `CreateBookingResult` has six members, not four: `not_signed_in` and `unreachable` come from the auth
-    check **before** the insert and must stay as they are. `classifyInsertError` only replaces the three
-    lines inside `if (error)` (F5).
-  - A parallel session is working the affiliate plans in `affiliate/`, `command/` and `backbone/`. This plan
-    touches only `booker/` (plus root docs). **Do not add a migration** (D1) — it would collide with that
-    session's migration numbering and couple this release to the affiliate production batch.
-  - Booker `develop` = released v0.33.0 (`3104b3a`), so the release carries only this plan's change.
-  - Local test data from the 2026-11-28 repro already exists (see L-table setup) and can be reused.
-  - `bookings_no_duplicate` keeps cancelled bookings — a cancelled slot can never be rebooked by the same
-    customer. That is a recorded decision (payment-lifecycle plan D3(b)), not something to "fix" here.
+  - **B2 matters for production**: every date-granular offering is unbookable in released booker. Staging S4.4 must
+    run, and the user may want this release sooner because of it.
+  - **Testing trap (F7):** booker's service worker serves JS cache-first, so a browser that already loaded the app can
+    keep running OLD code after an edit or a deploy. Clear it (unregister the SW + delete caches) before trusting a
+    re-test, on staging too.
+  - Booker and vendor share the `localhost` auth cookie, so drive them from **two** browser profiles.
+  - The booker offering page only lists times in the next two weeks; a schedule further out shows "No times available".
+  - Booker `develop` = released v0.33.0 (`3104b3a`). No migration in this plan (D1); a parallel session owns `backbone/`.
+  - `bookings_no_duplicate` keeps cancelled bookings (payment-lifecycle D3(b)) — not something to "fix" here.
 
 ---
 
@@ -67,7 +67,8 @@ Root cause **confirmed 2026-11-28** (ISS-01 in `ISSUES.md` carries the full evid
 
 ## BLOCKERS
 
-### B1 — Recognise the overlap refusal and say what happened (ISS-01)  ⬜ TODO
+### B1 — Recognise the overlap refusal and say what happened (ISS-01)  ✅ DONE (local)
+✅ built (2026-11-29, stage 1) — tsc clean; `npm test` 362/362 incl. 8 new; lint 18 problems before and after, none new; build ok; `test:visual` 216/216. Runtime ✅ (2026-11-29) — runtime-verified locally: L.1–L.3, L.7, U.3, U.6, U.7 (both wordings, Pay and Confirm, phone width, both themes). Staging S4 still to run.
 **Files:** `booker/services/bookings.service.ts:32` (result type), `:68-71` (error mapping);
 `booker/components/booking/BookingWizard/useBookingWizard.ts:219-232` (toasts); new
 `booker/lib/bookingInsertError.ts` + `booker/lib/bookingInsertError.test.ts`.
@@ -104,9 +105,24 @@ The overlap refusal currently falls through to `"error"` → "Booking failed. Pl
 no blame, Canadian English, fits the existing toast width (check at phone width in L-checks).
 **Not changed:** the database refusal itself (deliberate), the other toasts, PayMongo handling.
 
+### B2 — Date-granular bookings could not be submitted (F6)  ✅ DONE (local)
+**File:** `booker/components/booking/BookingWizard/useBookingWizard.ts` `handleSelectTime` (now :164-171), caller
+`components/booking/steps/Step3Schedule/Step3Schedule.tsx:51-55` (`pickDay` calls `onSelectDate(d)` then `onSelectTime("")`).
+`handleSelectDate` resolves the day's schedule; the `onSelectTime("")` straight after it overwrote `selectedSchedule`
+with `resolveScheduleForTime(…, "")` = null, so `confirmBooking()` returned early: **Confirm/Pay did nothing, no
+request, no message**, for every day/week/month offering. Pre-existing since the 2026-10-03 K1 fix (both lines older).
+**Fix (2026-11-29, under the user's stage 3 instruction):** `if (dateGranular) return` at the top of `handleSelectTime`, with a
+comment. Smallest change: the date mode has no time, `handleSelectDate` already resets quantity, and the time
+mode is untouched. Not changed: `Step3Schedule` (its reset is right for the time mode).
+✅ DONE (2026-11-29) — controlled proof on local: with the line removed (service-worker caches cleared), booking
+2026-12-16 on the day offering made **no row**; with it restored, the same booking was created. L.3 then green.
+Machine checks re-run after it: tsc clean, `npm test` 362/362, lint 18 (unchanged), `test:visual` 216/216. No unit test:
+the hook has no test harness in this repo (unit tests are `lib/` only); covered by L.3 and staging S4.4.
+
 ## IMPORTANT
 
-### I1 — Log unmapped insert refusals (ISS-02)  ⬜ TODO
+### I1 — Log unmapped insert refusals (ISS-02)  ✅ DONE (local)
+✅ built (2026-11-29, stage 1) — tsc clean; `npm test` 362/362 incl. 8 new; lint 18 problems before and after, none new; build ok; `test:visual` 216/216. Runtime ✅ (2026-11-29) — runtime-verified locally: L.6 logged `{code: P0001, message: "Start time 12:00:00 is not one of this schedule's slots"}` only; U.8 no log for mapped refusals.
 **File:** `booker/services/bookings.service.ts:68-71`
 An unrecognised refusal leaves no trace on the client; diagnosing one needs hosted Postgres logs.
 **Fix approach:** when `classifyInsertError` returns `"error"`, `console.error("[createBooking] insert refused",
@@ -116,14 +132,14 @@ the log free of row data). Booker has no client telemetry, so this only helps wh
 open (a tester, a reproduction); production diagnosis still relies on Supabase logs. Stated as a limit, not
 a gap to fill here.
 
-### I2 — Correct the wizard comment about same-slot retries (ISS-03)  ⬜ TODO
+### I2 — Correct the wizard comment about same-slot retries (ISS-03)  ✅ DONE (2026-11-29, stage 1) — tsc clean; `npm test` 362/362 incl. 8 new; lint 18 problems before and after, none new; build ok; `test:visual` 216/216.
 **File:** `booker/components/booking/BookingWizard/useBookingWizard.ts:318-320`
 The comment says a retry from the Pay step "would hit the slot's unique constraint and report 'You've
 already booked this slot'". For an **active** booking the overlap trigger fires first (now B1's message);
 only a **cancelled** booking on the same slot reaches `bookings_no_duplicate`.
 **Fix approach:** reword those lines to state both cases. Comment only.
 
-### I3 — Unit tests for the classification  ⬜ TODO
+### I3 — Unit tests for the classification  ✅ DONE (2026-11-29, stage 1) — tsc clean; `npm test` 362/362 incl. 8 new; lint 18 problems before and after, none new; build ok; `test:visual` 216/216. All 8 listed cases, by name in the run.
 **File:** new `booker/lib/bookingInsertError.test.ts` (style: `node:test` + `node:assert/strict`, as `lib/payments.test.ts`).
 Cases, using the **exact** database wording (fixtures must be shapes the DB really returns — the K6 lesson in
 `bookings.service.ts:154-156`):
@@ -136,7 +152,7 @@ Cases, using the **exact** database wording (fixtures must be shapes the DB real
 - `{}` (no code, no message) → `error`
 - precedence: a 23505 whose message happened to contain "overlaps" → `already_booked`
 
-### I4 — Docs  ⬜ TODO
+### I4 — Docs  ✅ DONE (2026-11-29) — `architecture/schema.md` placement-trigger paragraph names both wordings and the helper; `ISSUES.md` ISS-01–03 carry a Progress line (still Open).
 `architecture/schema.md:759` — extend "the exact 'Schedule is fully booked' wording, which
 `booker/services/bookings.service.ts` string-matches" to name the overlap wording too and the helper that now
 holds both matches, so a future edit of either trigger message knows booker depends on it.
@@ -189,6 +205,16 @@ Mark ISS-01–03 in `ISSUES.md` with this plan's progress (status stays Open unt
      agent runs it end to end with the seeded accounts and the user approves the report.
   ✅ (2026-11-28, folded into the plan).
 
+- **F6** Date-granular booking silently impossible in booker v0.33.0 — found by L.3 on 2026-11-29; fixed as B2.
+  Logged as ISS-06. ✅ fixed locally; release with this plan.
+- **F7** Stage 2–3 testing notes (2026-11-29): (1) booker's `public/sw.js` serves same-origin JS **cache-first**, so after
+  the B2 edit the browser kept running old code until the SW was unregistered and its cache deleted. That cost one false
+  "fix doesn't work" round. Re-tests and staging checks must start from a cleared SW. (2) Booker and vendor share the `localhost`
+  Supabase auth cookie, so one browser profile per app. (3) The offering page shows only the next two weeks of times,
+  so U.1's first schedule (2026-12-21) showed "No times available"; the vendor added a 2026-12-08 schedule. Not defects. ✅ noted.
+- **F8** Seen again in stage 3, still out of scope: Activity showed carla's 2026-12-08 booking as "Dec 7" (ISS-04,
+  browser in EST), and the failed attempt left a "Resume… You reached Pay" card (ISS-05). ⬜ for the user.
+
 ## DEFERRED / COSMETIC
 - **DF1** Mark slots the customer already holds in the offering page's "Next open times" and the wizard's
   schedule step (`components/booking/steps/Step3Schedule/useStep3Schedule.ts`, `services/schedules.service.ts:387-429`),
@@ -238,7 +264,7 @@ customer account. Do not complete a real payment: on the paid check, stop at Pay
 | S4.1 | B1 | Book slot A on the ₱0 offering → vendor raises the price (vendor portal) → book slot A again, through to **Pay** | Toast "You already have a booking at this time. You can find it in Activity."; stays on Pay; no new row | ⬜ |
 | S4.2 | B1 | Still holding slot A, offering free again (or a second free offering): book slot A again, through to **Confirm booking** | Same new toast on the Confirm step | ⬜ |
 | S4.3 | B1 | Book a slot that starts when A ends (adjacent), paid | Redirects to PayMongo checkout — stop there, then cancel that unpaid booking in Activity so it does not hold the place | ⬜ |
-| S4.4 | B1 | (If a day-based offering was seeded) book the same day twice | "You already have a booking on these dates. You can find it in Activity." | ⬜ |
+| S4.4 | B1 + B2 | **Required (B2):** a day-based offering (seed one if needed, capacity ≥ 2); clear the service worker first (F7); book a day (must succeed), then the same day again | "You already have a booking on these dates. You can find it in Activity." | ⬜ |
 | S4.5 | B1 / regression | Cancel the slot-A booking in Activity, book slot A again | "You've already booked this slot." (unchanged) | ⬜ |
 | S4.6 | I1 | With devtools open, any refusal from S4.1/S4.2 | **No** `[createBooking]` log (overlap is mapped); see L.6 for the unmapped case | ⬜ |
 | S4.7 | B1 | Phone width (or a real phone) for S4.1 | Toast fits, readable in both themes | ⬜ |
@@ -266,7 +292,7 @@ Test data left on staging after S4 is listed here when the run ends.
 - `grep -n "Booking failed" booker/components/booking/BookingWizard/useBookingWizard.ts` — still present, now
   only for unmapped refusals.
 
-**Local manual checks — stage 2 (L)**  ⬜ TODO (none run yet)
+**Local manual checks — stage 2 (L)**  ✅ DONE 2026-11-29 (booker :3002 with the stage 1 build, visible Chromium over CDP; screenshots in that session's scratchpad `shots/`)
 Setup: booker on `http://localhost:3002`; local Supabase. Reuse the 2026-11-28 repro data where it fits —
 test booker `rs-test-booker-1@example.com` (password in that session's scratchpad, or reset locally),
 offering `RSTEST` (`a0000000-…f101`, Citywide Sports Center), schedule `a0000000-…f201` (now capacity 1 —
@@ -275,15 +301,15 @@ date where the existing rows would interfere. Test-data changes by SQL on test r
 
 | # | Item | Steps | Expected | Status |
 |---|---|---|---|---|
-| L.1 | B1 | Capacity 2, price 0: book 11:00 free → price ₱10 → book 11:00 again to **Pay** | New toast (time wording) on Pay; Postgres log shows the overlap error; no new row | ⬜ |
-| L.2 | B1 | Price 0, holding a free slot: book it again to **Confirm booking** | New toast on Confirm (closes the "free-only retry" gap from the investigation) | ⬜ |
-| L.3 | B1 | Day-based offering (seed one, capacity 2): book a day twice | Day wording | ⬜ |
-| L.4 | regression | Cancelled slot rebooked (e.g. the existing cancelled 09:00) | "You've already booked this slot." | ⬜ |
-| L.5 | regression | Paid, non-overlapping adjacent slot | Redirects toward PayMongo checkout (test mode; stop there), then cancel that unpaid booking in Activity | ⬜ |
-| L.6 | I1 | Provoke an unmapped refusal: open the wizard on a slot, then move the schedule's `start_time` by SQL so the slot is no longer a boundary, then submit | Generic "Booking failed…" toast **and** one `console.error("[createBooking] insert refused", { code, message })` with no row data | ⬜ |
-| L.7 | B1 | Phone width (DevTools device mode) for L.1, both themes | Toast fits and reads well | ⬜ |
+| L.1 | B1 | Capacity 2, price 0: book 11:00 free → price ₱10 → book 11:00 again to **Pay** | New toast (time wording) on Pay; Postgres log shows the overlap error; no new row | ✅ toast on Pay; Postgres `ERROR: You already have a booking that overlaps this time`; row count unchanged; 0 `create-session` |
+| L.2 | B1 | Price 0, holding a free slot: book it again to **Confirm booking** | New toast on Confirm (closes the "free-only retry" gap from the investigation) | ✅ same toast on Confirm (10:00, free); no new row |
+| L.3 | B1 | Day-based offering (seed one, capacity 2): book a day twice | Day wording | ✅ after B2: first booking 2026-12-14 created; second → "You already have a booking on these dates. You can find it in Activity."; Postgres `…overlaps those dates`. Before B2 the first booking silently did nothing (F6) |
+| L.4 | regression | Cancelled slot rebooked (e.g. the existing cancelled 09:00) | "You've already booked this slot." | ✅ "You've already booked this slot."; Postgres 23505 `bookings_no_duplicate` |
+| L.5 | regression | Paid, non-overlapping adjacent slot | Redirects toward PayMongo checkout (test mode; stop there), then cancel that unpaid booking in Activity | ✅ redirected to `checkout.paymongo.com` (test); unpaid 12:00 booking then cancelled in Activity |
+| L.6 | I1 | Provoke an unmapped refusal: open the wizard on a slot, then move the schedule's `start_time` by SQL so the slot is no longer a boundary, then submit | Generic "Booking failed…" toast **and** one `console.error("[createBooking] insert refused", { code, message })` with no row data | ✅ generic toast + one `[createBooking] insert refused {code: P0001, message: …}` (no row data); start_time restored |
+| L.7 | B1 | Phone width (DevTools device mode) for L.1, both themes | Toast fits and reads well | ✅ 390 px, dark and light: toast fits on two lines, readable |
 
-**Local end-to-end check — stage 3 (U)**  ⬜ TODO (none run yet)
+**Local end-to-end check — stage 3 (U)**  ✅ DONE 2026-11-29 — all rows green; report approved by the user 2026-11-29 ("approved, stage 3"); tsc clean and `npm test` 362/362 re-run before sign-off
 *Changed 2026-11-28 (user): "Test the whole thing by yourself, use my local data to login… If everything works as
 intended, show me a report so I can approve. If there are problems, go ahead and fix it then test again."*
 
@@ -305,19 +331,27 @@ Setup:
 
 | # | Item | Steps (agent, in the browser) | Expected | Status |
 |---|---|---|---|---|
-| U.1 | setup | Vendor (jose): create a time-based offering at **₱0** with a schedule of capacity **≥ 2** on a future date | Offering live; booker sees it with "2 left" (or more) on a slot | ⬜ |
-| U.2 | baseline | Booker (carla): book slot A on it | Free booking confirmed, no PayMongo; shows in Activity | ⬜ |
-| U.3 | B1 | Vendor: raise the price (e.g. ₱10). Booker: open the offering again and book slot A through to **Pay** | "You already have a booking at this time. You can find it in Activity."; stays on Pay; no new row (read-only SQL); no `create-session` request | ⬜ |
-| U.4 | B1 | Follow the message: open Activity | The slot-A booking is there, at the right time | ⬜ |
-| U.5 | B1 / regression | Back in the wizard: pick a non-overlapping slot, paid | Redirects to PayMongo test checkout; stop there, then cancel that unpaid booking in Activity | ⬜ |
-| U.6 | B1 | Free again (vendor sets ₱0), book slot A through to **Confirm booking** | Same new toast on Confirm | ⬜ |
-| U.7 | B1 | Phone width (DevTools device mode), light and dark, for U.3 | Toast fits and reads well | ⬜ |
-| U.8 | I1 | Browser console during U.3 and U.6 | No `[createBooking] insert refused` line (overlap is mapped) | ⬜ |
+| U.1 | setup | Vendor (jose): create a time-based offering at **₱0** with a schedule of capacity **≥ 2** on a future date | Offering live; booker sees it with "2 left" (or more) on a slot | ✅ jose created **U3TEST** "U3 Test Free Session" (₱0, 1 hour) and schedules for 2026-12-21 and 2026-12-08 (09:00–12:00, 2 per slot) in the vendor portal; booker showed "2 left" on 9, 10, 11 AM (2026-12-08; see F7(3)) |
+| U.2 | baseline | Booker (carla): book slot A on it | Free booking confirmed, no PayMongo; shows in Activity | ✅ carla booked 2026-12-08 09:00: "Booking submitted… nothing to pay"; row `pending`, ₱0, `is_paid`; 0 `create-session` |
+| U.3 | B1 | Vendor: raise the price (e.g. ₱10). Booker: open the offering again and book slot A through to **Pay** | "You already have a booking at this time. You can find it in Activity."; stays on Pay; no new row (read-only SQL); no `create-session` request | ✅ jose set ₱10 (Edit → Save Changes); carla 09:00 → Pay ₱10.00 → new toast, stayed on Pay; row count unchanged; Postgres overlap error; 0 `create-session` |
+| U.4 | B1 | Follow the message: open Activity | The slot-A booking is there, at the right time | ✅ Activity "Up next": U3 Test Free Session, 9:00–10:00 AM, "Awaiting confirmation · Free", View booking. Date shown as Dec 7: ISS-04 (F8), not this change |
+| U.5 | B1 / regression | Back in the wizard: pick a non-overlapping slot, paid | Redirects to PayMongo test checkout; stop there, then cancel that unpaid booking in Activity | ✅ 10:00 paid → `checkout.paymongo.com` (test); then cancelled in Activity (row `cancelled`, unpaid) |
+| U.6 | B1 | Free again (vendor sets ₱0), book slot A through to **Confirm booking** | Same new toast on Confirm | ✅ jose set ₱0; carla 09:00 → Confirm booking → same toast; no new row |
+| U.7 | B1 | Phone width (DevTools device mode), light and dark, for U.3 | Toast fits and reads well | ✅ jose set ₱10 again; 390 px light and dark: toast fits, readable |
+| U.8 | I1 | Browser console during U.3 and U.6 | No `[createBooking] insert refused` line (overlap is mapped) | ✅ U.3, U.6, U.7: console shows only the browser's own 400 line, no `[createBooking]` log |
 
 **If a row fails:** record it here as a finding (F#) with the screenshot and log evidence, fix it in booker
 (within this plan's scope; anything needing a migration, another app or another approval gate stops and asks
 instead), re-run stage 1's machine checks and every L/U row the fix could affect, then re-run the U-table from U.1
 on fresh data. The report lists every attempt, not just the last green one.
+
+**Test data left on local (2026-11-29)** — all test rows, none seeded:
+- RS test booker `a0000000-…f001`: RSTEST bookings 09:00 cancelled, 10:00 pending, 11:00 pending, 12:00 cancelled
+  (2026-12-07); RSTEST now ₱10, schedule `…f201` capacity 2, window 240 min. New day offering **RSTDAY** `…f102`
+  (₱0) + schedule `…f202` (2026-12-14…20, capacity 2), bookings 2026-12-14 and 2026-12-16 pending.
+- carla: U3TEST 2026-12-08 09:00 pending (free), 10:00 cancelled. Offering **U3TEST** (Citywide, now ₱10) with two
+  schedules (2026-12-08, 2026-12-21), created through the vendor portal.
+- A `local db reset` removes all of it.
 
 **Report for approval:** every row with its outcome and screenshot path, the SQL and log evidence, the fixes
 made (if any) and their re-test, and the test data left behind. ⛔ **Local gate:** green only when the user

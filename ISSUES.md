@@ -12,6 +12,7 @@ reverse-engineering skill ([code] / [run] / [doc] / [inferred]).
 ## ISS-01 — Booker shows "Booking failed. Please try again." when the customer already holds an overlapping booking
 
 - **Severity:** medium · **Status:** Open · **Owner:** the user · **Plan:** `.plans/2026-11-28-booker-overlap-booking-message.md` (B1)
+- **Progress:** fix built on booker `feature/error_message_enhancement` 2026-11-29 (plan stage 1) and verified locally (plan stages 2–3, green); not committed or released. Status stays Open until the user closes it.
 - **Found:** 2026-11-28, investigating a customer report (free offering made paid, then "payment failed",
   no PayMongo redirect). Screenshot: booker.ezzy.ph v0.33.0, Pay step, toast "Booking failed. Please try again."
 - **What happens** [code]:
@@ -56,6 +57,7 @@ reverse-engineering skill ([code] / [run] / [doc] / [inferred]).
 ## ISS-02 — Unmapped booking-insert errors are not logged anywhere on the client
 
 - **Severity:** low · **Status:** Open · **Owner:** the user · **Plan:** `.plans/2026-11-28-booker-overlap-booking-message.md` (I1)
+- **Progress:** fix built on booker `feature/error_message_enhancement` 2026-11-29 (plan stage 1) and verified locally (plan stages 2–3, green); not committed or released. Status stays Open until the user closes it.
 - **Found:** 2026-11-28, same investigation.
 - **What happens** [code]: `booker/services/bookings.service.ts:68-71` discards `error.code` and
   `error.message` when returning `"error"`. No `console.error`, no telemetry. The only trace of which check
@@ -66,6 +68,7 @@ reverse-engineering skill ([code] / [run] / [doc] / [inferred]).
 ## ISS-03 — Wizard comment wrongly says a same-slot retry reports "already booked"
 
 - **Severity:** low (documentation) · **Status:** Open · **Owner:** the user · **Plan:** `.plans/2026-11-28-booker-overlap-booking-message.md` (I2)
+- **Progress:** fix built on booker `feature/error_message_enhancement` 2026-11-29 (plan stage 1) and verified locally (plan stages 2–3, green); not committed or released. Status stays Open until the user closes it.
 - **Found:** 2026-11-28, same investigation.
 - **What happens** [code]: `booker/components/booking/BookingWizard/useBookingWizard.ts:318-320` says
   retrying from the Pay step "would hit the slot's unique constraint and report 'You've already booked
@@ -92,3 +95,17 @@ reverse-engineering skill ([code] / [run] / [doc] / [inferred]).
   booking — You reached Pay". [code] The draft is cleared only on success
   (`booker/components/booking/BookingWizard/useBookingWizard.ts:235`), so resuming leads the customer back
   into the same failing attempt.
+
+## ISS-06 — Booker cannot submit a day/week/month booking: Confirm/Pay does nothing
+
+- **Severity:** high · **Status:** Open · **Owner:** the user · **Plan:** `.plans/2026-11-28-booker-overlap-booking-message.md` (B2, F6)
+- **Found:** 2026-11-29, plan stage 2 check L.3, on local booker v0.33.0 code.
+- **What happens** [run]: on a date-granular offering, the customer picks a date, reaches Confirm (or Pay) and presses it;
+  nothing happens, with no request, no message and no row. Proven by removing and restoring the fix on local.
+- **Cause** [code]: `Step3Schedule.tsx:51-55` `pickDay` calls `onSelectDate(d)` then `onSelectTime("")`; the wizard's
+  `handleSelectTime` reset `selectedSchedule` to null (`resolveScheduleForTime(…, "")`), and `confirmBooking()` returns early
+  without a schedule (`useBookingWizard.ts`).
+- **Impact** [inferred]: every day/week/month offering is unbookable from booker web wherever v0.33.0 runs, including
+  production. Not checked against production data.
+- **Progress:** fixed on booker `feature/error_message_enhancement` 2026-11-29 (one guard in `handleSelectTime`), verified
+  locally; not committed or released. Ships with the overlap-message release (staging check S4.4).
