@@ -3,7 +3,7 @@
 **Date:** 2026-11-28
 **App / scope:** booker/ only — `services/bookings.service.ts`, `components/booking/BookingWizard/useBookingWizard.ts` (incl. the B2 date-mode fix found in stage 2), the three booking summaries for I5 (F9), one new pure helper in `lib/` with its unit test; docs in `architecture/schema.md`. No `backbone/` migration, no vendor/command/affiliate change.
 **Owner:** the user (sole owner; not assigned to anyone else)
-**Status:** IN PROGRESS — stages 1–4 done 2026-11-29; staging S4 8/8 green (S4.1–S4.7 on v0.33.1, S4.8 + S4.4 re-run on v0.33.2), ⛔ staging gate: awaiting the user — release: staging ✅ · production ⏸ PARKED (user, 2026-11-28)
+**Status:** IN PROGRESS — stages 1–4 done 2026-11-29; staging S4 8/8 green (S4.1–S4.7 on v0.33.1, S4.8 + S4.4 re-run on v0.33.2), staging gate passed (user promoted, 2026-11-29) — release: staging ✅ · production 🔄 (v0.33.2 promoted by the user 2026-11-29; P3 checks not run)
 **TAOCP:** none applicable — error classification and message copy only; no sort, search, hash or numeric routine. (The deferred held-slot marking, DF1, would be a short sequential scan; see DF1.)
 
 > Fixes ISS-01, ISS-02 and ISS-03 (`ISSUES.md`). A customer who tries to book a time they already hold
@@ -26,10 +26,12 @@
   **F9**; the user asked for it to be patched here → **I5** (booker `207a510`), released as **v0.33.2** (`0154d80`,
   tag `v0.33.2`, on `release/version-0.33.1`); **S4.8** and a quick S4.4 re-run ✅ on v0.33.2.
   Root commits: `58906b1`, `32fa77b`, `2f2df63`.
-- **Live where:** local — committed · staging — booker **v0.33.2** ✅ checked · production — v0.33.0 (still has the B2 bug).
-- **Next:** ⛔ **staging gate** — the user confirms staging is green and decides when to un-park production (D5).
-  Then stage 5: P1 (no migration; promote exactly the staging deployment of **`0154d80` / v0.33.2**) → P2 Vercel
-  **Promote** (footer `v0.33.2`) → P3 production checks.
+- **Live where:** local — committed · staging — booker v0.33.2 ✅ checked · production — **v0.33.2** (the user
+  promoted and redeployed 2026-11-29; the agent confirmed booker.ezzy.ph serves the same JS chunk as staging, with
+  the B1 toast and the I5 date-only summary in it). The B2 bug is gone from production.
+- **Next:** P3 production checks, the user's (production access needs the user's explicit approval): the user's
+  test account repeats S4.1 on a test offering and stops at the toast, and one normal booking still reaches PayMongo
+  (stop there). Then close the plan (Docs line, status COMPLETE, index).
 - **Watch out for:**
   - **B2 matters for production**: every date-granular offering is unbookable on booker.ezzy.ph until P2.
   - **Testing trap (F7):** booker's service worker serves JS cache-first; clear it before trusting a re-test, on
@@ -197,6 +199,8 @@ still shows "Date & Time 2026-12-08 · 11:00 AM" (not submitted). Committed as b
   release: staging DB = production DB + the affiliate migrations, a known and accepted difference.
 - **D5** Production stage → **⏸ PARKED** (user, 2026-11-28: "Leave all the production testing and
   verification later"). Unblock: the user says go after staging is green.
+  → **Un-parked 2026-11-29**: after staging S4 went 8/8 green, the user promoted and redeployed booker to production
+  ("I've deployed and redeployed both staging and production").
 
 ## FINDINGS
 - **F1** Root cause confirmed — see Background and ISS-01. ✅ (2026-11-28, local repro + production read-only query run by the user + the user's confirmation of a single tester account).
@@ -261,7 +265,7 @@ still shows "Date & Time 2026-12-08 · 11:00 AM" (not submitted). Committed as b
 4. **Stage 4 — staging release + staging checks (👤 deploy, 👤 + 🤖 checks):** R1, S1–S4. Stop at the staging gate.
    *Amended 2026-11-29:* I5 (F9) was added after S4.1–S4.7 passed on v0.33.1. It needs its own staging release, then
    S4.8 (and a quick S4.4 re-run), before the staging gate.
-5. **Stage 5 — production:** ⏸ PARKED (D5).
+5. **Stage 5 — production:** 🔄 (D5 un-parked 2026-11-29) — P1 ✅, P2 ✅, P3 ⬜.
 
 ---
 
@@ -308,12 +312,12 @@ custody) with dates 2026-12-01..10, 2 at a time, now ₱0; carla's bookings 2026
 emails from these went to the staging override inbox (cto@ezzy.ph). Nothing restored; deactivate or delete at the user's
 discretion.
 
-### Production (last stage) — ⏸ PARKED (D5, user 2026-11-28)
+### Production (last stage) — 🔄 IN PROGRESS (D5 un-parked by the user, 2026-11-29)
 | # | Who | Step | Check |
 |---|---|---|---|
-| P1 | 👤 | Parity (app-only, D4): no migration in this plan; production `migration list` unchanged by it; the deployment to promote is S1's | ⛔ promoting exactly the S1 deployment (commit noted at S1) |
-| P2 | 👤 | Vercel **Promote** the tested booker staging deployment (S1) | footer reads `v0.33.1` on booker.ezzy.ph |
-| P3 | 👤 + 🤖 | Production checks: the user's test account repeats S4.1 on a test offering and stops at the toast; and one normal booking flow still reaches PayMongo (stop there) | ⛔ all green |
+| P1 | 👤 | Parity (app-only, D4): no migration in this plan; production `migration list` unchanged by it; the deployment to promote is S1's | ⛔ promoting exactly the S1 deployment (commit noted at S1) — ✅ 2026-11-29: no migration in this plan; the deployment is v0.33.2 (`0154d80`), the one S4.8 tested (amended from S1's `dc08a11` by I5) |
+| P2 | 👤 | Vercel **Promote** the tested booker staging deployment (S1) | footer reads `v0.33.1` on booker.ezzy.ph — *amended 2026-11-29: the footer badge is now hidden (`NEXT_SHOW_VERSION=0`, set by the user), so the check is the served code* — ✅ 2026-11-29 (agent, read-only HTTP): booker.ezzy.ph serves the same JS chunk as staging v0.33.2 (`0bahzkvqkgcx0.js`), containing the B1 overlap toast and the I5 date-only summary; badge absent |
+| P3 | 👤 + 🤖 | Production checks: the user's test account repeats S4.1 on a test offering and stops at the toast; and one normal booking flow still reaches PayMongo (stop there) | ⛔ all green — ⬜ not run |
 
 ---
 
