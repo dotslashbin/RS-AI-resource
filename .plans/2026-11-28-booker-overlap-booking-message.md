@@ -1,9 +1,9 @@
 # Booker — say why a booking was refused when the customer already holds that time
 
 **Date:** 2026-11-28
-**App / scope:** booker/ only — `services/bookings.service.ts`, `components/booking/BookingWizard/useBookingWizard.ts` (incl. the B2 date-mode fix found in stage 2), one new pure helper in `lib/` with its unit test; docs in `architecture/schema.md`. No `backbone/` migration, no vendor/command/affiliate change.
+**App / scope:** booker/ only — `services/bookings.service.ts`, `components/booking/BookingWizard/useBookingWizard.ts` (incl. the B2 date-mode fix found in stage 2), the three booking summaries for I5 (F9), one new pure helper in `lib/` with its unit test; docs in `architecture/schema.md`. No `backbone/` migration, no vendor/command/affiliate change.
 **Owner:** the user (sole owner; not assigned to anyone else)
-**Status:** IN PROGRESS — stages 1–4 done 2026-11-29; staging S4 7/7 green, ⛔ staging gate: awaiting the user — release: staging ✅ · production ⏸ PARKED (user, 2026-11-28)
+**Status:** IN PROGRESS — stages 1–4 done 2026-11-29 (staging S4 7/7 green on v0.33.1); I5 (F9 patch) built and verified locally 2026-11-29, needs a staging release + S4.8 — release: staging 🔄 · production ⏸ PARKED (user, 2026-11-28)
 **TAOCP:** none applicable — error classification and message copy only; no sort, search, hash or numeric routine. (The deferred held-slot marking, DF1, would be a short sequential scan; see DF1.)
 
 > Fixes ISS-01, ISS-02 and ISS-03 (`ISSUES.md`). A customer who tries to book a time they already hold
@@ -20,16 +20,17 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-29, end of stage 4)
+## ▶ RESUME HERE (updated 2026-11-29, I5 / F9 patch built after stage 4)
 - **Done so far:** stage 1 built B1, I1–I4; stage 2 ran L.1–L.7 green and found **F6** (no day/week/month booking
   could be submitted in v0.33.0), fixed as **B2**; stage 3 ran U.1–U.8 green (user approved 2026-11-29). Commits:
-  booker `f5c9f0a`, root `58906b1`. The user merged and released booker **v0.33.1** (`dc08a11`, tag `v0.33.1`) to
-  staging. Stage 4 (run by the agent with the user's permission to use staging, 2026-11-29): R1, S1–S3 ✅ and
-  S4.1–S4.7 all ✅ on `https://staging-booker.ezzy.ph`, with jose (vendor) and carla (booker).
-- **Live where:** local — committed · staging — booker v0.33.1 ✅ checked · production — v0.33.0 (still has the B2 bug).
-- **Next:** ⛔ **staging gate** — the user confirms staging is green and decides when to un-park production (D5).
-  Then stage 5: P1 (no migration; promote exactly the staging deployment of `dc08a11`) → P2 Vercel **Promote** →
-  P3 production checks.
+  booker `f5c9f0a`, root `58906b1`, `32fa77b`. The user released booker **v0.33.1** (`dc08a11`) to staging, and
+  stage 4 ran R1, S1–S3 and S4.1–S4.7 all ✅ there. S4.4 surfaced **F9** (date-granular summaries still print a
+  time); the user asked for it to be patched here (2026-11-29) → **I5**, built and verified locally, committed as booker `207a510`.
+- **Live where:** local — I5 committed as booker `207a510` on `release/version-0.33.1`, after the `v0.33.1` tag (user's choice, 2026-11-29; bump to 0.33.2 on that branch before releasing) · staging — booker v0.33.1 (without I5) ·
+  production — v0.33.0 (still has the B2 bug).
+- **Next:** the user commits I5 (draft in the report), releases it to staging (e.g. `release/version-0.33.2`), then
+  **S4.8** runs on staging (and S4.4 again, quickly). Then ⛔ the staging gate; production (D5, parked) would promote
+  the staging deployment **that carries I5**, not `dc08a11`.
 - **Watch out for:**
   - **B2 matters for production**: every date-granular offering is unbookable on booker.ezzy.ph until P2.
   - **Testing trap (F7):** booker's service worker serves JS cache-first; clear it before trusting a re-test, on
@@ -156,6 +157,25 @@ Cases, using the **exact** database wording (fixtures must be shapes the DB real
 holds both matches, so a future edit of either trigger message knows booker depends on it.
 Mark ISS-01–03 in `ISSUES.md` with this plan's progress (status stays Open until the user closes them).
 
+### I5 — Date-granular summaries print an empty time (F9)  🔄 IN PROGRESS — built and verified locally 2026-11-29; staging S4.8 to run
+*Added 2026-11-29 at the user's request ("is F9 doable here? if so, yes lets do that here, patch it in").*
+**Files:** `booker/components/booking/steps/Step6Confirm/Step6Confirm.tsx:26`,
+`booker/components/booking/steps/StepPayment/StepPayment.tsx:21`,
+`booker/components/booking/BookingConfirmation/BookingConfirmation.tsx:30`.
+The wizard passes `timeLabel = ""` for a date-granular offering (`useBookingWizard.ts:389`); these three pure display
+components printed it anyway: an empty "Time" row on Review, and "2026-12-04 ·" under "Date & Time" on Pay and on the
+success screen.
+**Fix approach:** no Time row when `time` is empty (Review); "Date" + the date alone instead of "Date & Time" +
+`date · time` when `time` is empty (Pay, success). Hour-based bookings unchanged. Pure display components with no
+state, effects or handlers, so no hook and no CSS module is needed (component-separation exception). Out of scope:
+showing a multi-day end date (a week or month booking still shows its start date only, as before).
+✅ built (2026-11-29) — tsc clean; `npm test` 362/362; lint 18 problems before and after, none new (the two `quantity`
+warnings in these files were there before); build ok; `test:visual` 216/216 (the gallery's timed Review, Pay and
+success baselines unchanged, so hour-based rendering is pixel-identical). Runtime ✅ local (2026-11-29, booker :3002,
+carla): RSTDAY 2026-12-18 free → Review shows "Date 2026-12-18" with no Time row, success shows "Date 2026-12-18";
+RSTDAY at ₱10 (temporary, restored to ₱0) → Pay shows "Date 2026-12-19" (not submitted); U3TEST 11:00 at ₱10 → Pay
+still shows "Date & Time 2026-12-08 · 11:00 AM" (not submitted). Staging: S4.8 ⬜.
+
 ## DECISIONS
 <!-- No item may execute while any OPEN: line remains (§7). None remain. -->
 - **D1** How booker recognises the overlap refusal → **match the message text, no migration** (resolved
@@ -217,7 +237,7 @@ Mark ISS-01–03 in `ISSUES.md` with this plan's progress (status stays Open unt
   and "2026-12-04 ·" with a trailing separator on the success screen
   (`booker/components/booking/BookingConfirmation/BookingConfirmation.tsx:30`; same pattern on Pay,
   `steps/StepPayment/StepPayment.tsx:21`). Not caused by this plan (the success screen was simply unreachable
-  before B2). Not fixed: out of scope, would need its own release. ⬜ for the user.
+  before B2). → patched here as **I5** at the user's request (2026-11-29); 🔄 until staging S4.8.
 
 ## DEFERRED / COSMETIC
 - **DF1** Mark slots the customer already holds in the offering page's "Next open times" and the wizard's
@@ -240,6 +260,8 @@ Mark ISS-01–03 in `ISSUES.md` with this plan's progress (status stays Open unt
    and every L/U row the fix could affect, then re-run the U-table. ⛔ **Local gate:** the agent suggests pushing
    to staging only after the user approves the stage 3 report.
 4. **Stage 4 — staging release + staging checks (👤 deploy, 👤 + 🤖 checks):** R1, S1–S4. Stop at the staging gate.
+   *Amended 2026-11-29:* I5 (F9) was added after S4.1–S4.7 passed on v0.33.1. It needs its own staging release, then
+   S4.8 (and a quick S4.4 re-run), before the staging gate.
 5. **Stage 5 — production:** ⏸ PARKED (D5).
 
 ---
@@ -272,6 +294,7 @@ customer account. Do not complete a real payment: on the paid check, stop at Pay
 | S4.5 | B1 / regression | Cancel the slot-A booking in Activity, book slot A again | "You've already booked this slot." (unchanged) | ✅ 2026-11-29 — cancelled 09:00 in Activity; rebook → "You've already booked this slot." (409) |
 | S4.6 | I1 | With devtools open, any refusal from S4.1/S4.2 | **No** `[createBooking]` log (overlap is mapped); see L.6 for the unmapped case | ✅ 2026-11-29 — S4.1, S4.2, S4.4: no `[createBooking]` log; console only the browser's 400 line and Vercel's blocked `vercel.live` feedback script (CSP, not booker) |
 | S4.7 | B1 | Phone width (or a real phone) for S4.1 | Toast fits, readable in both themes | ✅ 2026-11-29 — 390 px, light and dark: toast fits on two lines, readable |
+| S4.8 | I5 | *Added 2026-11-29, after the I5 release reaches staging.* Clear the service worker; S4DAY: Review, then book a free day (success screen); set S4DAY to ₱10 and open Pay for another day (do not pay), then set it back to ₱0; S4TEST at ₱10: open Pay for a slot (do not pay) | Day-based: "Date <date>" only, no Time row, no trailing "·"; hour-based Pay still "Date & Time <date> · <time>" | ⬜ |
 
 ⛔ **Staging fully green before anything touches production.**
 **Release steps run 2026-11-29:** R1 ✅ (read-only: jose@bookdeck.com = Citywide Sports Center, active; carla@bookdeck.com
