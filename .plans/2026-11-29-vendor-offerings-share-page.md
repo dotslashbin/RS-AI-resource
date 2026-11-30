@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29
 **App / scope:** `booker/`, `vendor/`, `backbone/` (one additive RPC). ⚠️ **Cross-app** (approval gate). No `command/`, `affiliate/` or mobile change.
-**Status:** IN PROGRESS — stage 1 done 2026-11-29 (machine-verified; migration written, not applied); approved by the user 2026-11-29 (D1–D10 resolved; plan approval also covers the B1 migration gate and the cross-app scope). Branches: `feature/share_offering_list` in backbone, booker and vendor (verified 2026-11-29) — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — stages 1–4 done 2026-11-29; stage 5 (M1) 17/17 ✅, signed off by the user 2026-11-29; next is stage 6 (staging); approved by the user 2026-11-29 (D1–D10 resolved; plan approval also covers the B1 migration gate and the cross-app scope). Branches: `feature/share_offering_list` in backbone, booker and vendor (verified 2026-11-29) — release: staging ⬜ · production ⬜
 **TAOCP:** none applicable. UI, RPC and routing work only. The one ordering choice (offerings by `code, id`, matching the signed-in catalogue) is a single SQL `order by`.
 
 > One-line framing: a vendor shares one link, `/?vendor=<uuid>`, that opens a public Booker page listing their offerings. Tapping an offering reuses the existing shared-offering flow (`?offering=`), so sign-up, log-in and the return to booking are already built and tested.
@@ -14,11 +14,11 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-29, end of stage 1)
-- **Done so far:** investigation, decisions D1–D10, gap review, approval (2026-11-29). **Stage 1 ✅ (2026-11-29):** B1's migration and SQL test written (not applied); vendor `vendorShareUrl` / `bookerVendorUrl` and booker `parseSharedVendorId`, with node tests. booker 368/368, vendor 615/616 (F21, pre-existing), `tsc` clean in both.
-- **Branches (2026-11-29, made by the user):** backbone, booker and vendor are on `feature/share_offering_list`, all cut from `develop` (`c680dda`, `83aa736`, `e41f828`). Command also has one, but this plan doesn't change Command. The root repo is on `master`, where plans are committed.
-- **Live where:** local: only files on disk; `20261129000001` NOT applied. Staging has every migration up to `20261127000001`. Production lacks the 9 affiliate migrations (F6).
-- **Next:** stage 2. 👤 Apply `20261129000001` locally (`npx supabase migration up`, local stack). 🤖 Then run `supabase/tests/public_vendor_offerings_rpc_test.sql` and re-run `public_offering_rpc_test.sql` (commands in each file's header).
+## ▶ RESUME HERE (updated 2026-11-29, end of stage 5 — M1 run)
+- **Done so far:** stages 1–4 ✅ (helpers; migration applied locally and tested 7/7 + 6/6; Booker page; Vendor card). Stage 5: M1 17/17 ✅ (2026-11-29; M1.4 rerun live), signed off by the user 2026-11-29.
+- **Branches:** backbone, booker and vendor on `feature/share_offering_list`. Committed: stage 1 (backbone `9da1b31`, vendor `ef09725`, booker `f2eb016`, root `1c7544f` + `65d27d8`); stage 3 booker `53abbd6`; stage 4 vendor `60ffd33`. Uncommitted: this plan's updates since `1c7544f` (root).
+- **Live where:** local: `20261129000001` applied; code on the feature branches. Staging: untouched. Production: untouched (lacks the 9 affiliate migrations + this one).
+- **Next:** stage 6. M1 signed off by the user 2026-11-29 (S0 ✅). 👤 S1: `npx supabase migration list --remote`, then `db push --remote --dry-run`, then `db push --remote`; only `20261129000001` should be pending. Then S2 (deploy Booker, then Vendor), then M2.
 - **Gates:** M1, the local manual test, must pass before anything is pushed to staging. M2, the staging manual test, must pass, and you must say "staging is green", before any production step.
 - **Watch out for:**
   - Vendor `develop` already contains 0.63.0 (affiliate plan V1, the referral lookup). Any new vendor build ships it, which D10 accepts. Record in the affiliate plan that its P4 is done by this plan's P3.
@@ -32,7 +32,8 @@
 
 ## BLOCKERS
 
-### B1 — Public list RPC `get_public_vendor_offerings`  🔄 IN PROGRESS  (approval gate: schema — approved 2026-11-29)
+### B1 — Public list RPC `get_public_vendor_offerings`  ✅ DONE (local) 2026-11-29  (approval gate: schema — approved 2026-11-29)
+<!-- ✅ (2026-11-29, stage 2) Applied locally by the user (schema_migrations has 20261129000001; function present). `public_vendor_offerings_rpc_test.sql` 7/7 PASS; `public_offering_rpc_test.sql` 6/6 PASS after the affiliate set (closes share plan F15); nothing persisted (SQL check). Staging and production: S1 / P2. -->
 <!-- 🔄 (2026-11-29, stage 1) Written, NOT applied anywhere: `backbone/supabase/migrations/20261129000001_public_vendor_offerings_rpc.sql` (the SQL drafted below, plus a header comment) and `backbone/supabase/tests/public_vendor_offerings_rpc_test.sql` (7 cases: the 8 listed below, with "non-active" and "inactive vendor" merged into one pending_activation case, because vendors.status is guarded by a trigger; the empty case switches the seed vendor's offerings off inside the rolled-back transaction). Not run: neither file has touched a database. Not ✅ until you apply it locally and the test passes (stage 2). -->
 **File:** new `backbone/supabase/migrations/20261129000001_public_vendor_offerings_rpc.sql`. Its version sorts after `20261127000001`, the newest migration on staging (F6).
 **Gap:** signed-out visitors (`anon`) have no table grants (`20260620000001_api_role_grants.sql`). `get_public_offering` (`20261117000001_public_offering_rpc.sql`) returns one offering by id, and a visitor has no way to get the ids. No public function lists a vendor's offerings (`get_popular_offerings` and `get_unbookable_offerings` are `authenticated` only: `20261016000001:190`, `20261004000002:87`).
@@ -105,7 +106,10 @@ grant execute on function public.get_public_vendor_offerings(uuid) to anon, auth
 - an active vendor with no active offerings returns `offerings: []`;
 - `authenticated` can call it.
 
-### B2 — Booker: public vendor page before the sign-in gate  🔄 IN PROGRESS
+### B2 — Booker: public vendor page before the sign-in gate  ✅ DONE (local) 2026-11-29 — machine (stage 3) + M1.5–M1.10, M1.12–M1.16 ✅
+<!-- 🔄 (2026-11-29, stage 3) Built: `PublicVendorOfferings` type (`lib/types.ts`); `getPublicVendorOfferings` (`services/offerings.service.ts`); `components/explore/PublicVendorPage/` (render-only `.tsx`; `usePublicVendorPage.ts` with keyed-result loading as in usePublicOfferingPage; `.module.css` holds one rule, `.invite`; the frame comes from PublicOfferingPage.module.css and the header, grid and empty line from VendorPage.module.css, F20 precedent; the bar has "Log in", which keeps `?vendor=` so login opens the vendor page); `OfferingResultCard` props narrowed with `Pick<>` (offering 5 fields, vendor 4, photo `url`); `useAppShell.ts`: one `search` snapshot feeds both parsers, `authView` is keyed to its URL (F11), `openPublicOffering` pushes `?offering=`; `AppShell.tsx`: offering branch, then vendor branch, then LoginPage.
+  Deviation from the plan text (F22): after `pushState` the hook dispatches a custom `booker:locationchange` event that `subscribeToHistory` also listens to, not a synthetic `popstate`, because Next's App Router has its own `popstate` handler.
+  Verified (machine): `tsc` exit 0; `npm run lint` 18 problems = baseline (F17 of the share plan), none new; `npm test` 368/368; Playwright full suite 224/224, exit 0 (216 before + 6 in new `public-vendor.spec.ts` + 2 in `photo-aspect.spec.ts`). Not yet verified: the live flows (M1). -->
 <!-- 🔄 (2026-11-29, stage 1) Parser done: `booker/lib/sharedVendor.ts` (`parseSharedVendorId`, `SHARED_VENDOR_UNAVAILABLE`; uuid regex copied, `sharedOffering.ts` untouched) + `sharedVendor.test.ts` (6 cases incl. both parameters present). Verified (machine): booker `npm test` 368/368, exit 0; `npx tsc --noEmit` exit 0; eslint on both new files exit 0. The rest of B2 is stage 3. -->
 **Files:**
 - New `booker/lib/sharedVendor.ts` and `sharedVendor.test.ts`.
@@ -135,7 +139,8 @@ grant execute on function public.get_public_vendor_offerings(uuid) to anon, auth
 **Signed-out journey (D5):** vendor page → tap an offering → `/?offering=<id>`, the existing `PublicOfferingPage` → "Sign up to book" or "Log in", both of which keep `?offering=` (share plan B2) → after auth, the existing `openSharedOffering` (`useAppShell.ts:679`) opens the offering's booking page. The vendor is preserved because the catalogue offering carries its `vendorId`.
 **Component split:** `PublicVendorPage.tsx` renders only (no hooks or state); `usePublicVendorPage.ts` holds state, effects and handlers; styles live in `.module.css`. The `.tsx` has no inline `style`, apart from what `OfferingResultCard` already does.
 
-### B3 — Booker: signed-in open of `/?vendor=`  ⬜ TODO
+### B3 — Booker: signed-in open of `/?vendor=`  ✅ DONE (local) 2026-11-29 — machine (stage 3) + M1.11, M1.12 ✅
+<!-- 🔄 (2026-11-29) `openSharedVendor` in `useAppShell.ts` as specified (strip first; RPC and catalogue in parallel; error → toast; null → toast with SHARED_VENDOR_UNAVAILABLE; else select the vendor, go to "vendor", covers from the RPC ids); called from `afterLogin` after the `?offering=` check. Machine checks as B2. -->
 **File:** `booker/components/layout/AppShell/useAppShell.ts`. In `afterLogin` (`:322-325`), add `else if (sharedVendorId) void openSharedVendor(id)` after the offering check, reading the id from `window.location.search` for the same closure reason the existing comment gives.
 **`openSharedVendor(id)`:**
 1. `replaceState` to `/` first, so the link is consumed once (share plan F6).
@@ -147,7 +152,9 @@ grant execute on function public.get_public_vendor_offerings(uuid) to anon, auth
 **Edge:** if the vendor is active but missing from the signed-in catalogue (RLS disagreement), AppShell's existing fallback renders Explore. That's acceptable and matches the offering path.
 **Access gate:** a signed-in non-booker is signed out by the existing gate (share plan F7) and then sees the public vendor page. Add this to verification.
 
-### B4 — Vendor: "Share your offerings" card on Overview  🔄 IN PROGRESS
+### B4 — Vendor: "Share your offerings" card on Overview  ✅ DONE (local) 2026-11-29 — machine (stage 4) + M1.1–M1.4 ✅
+<!-- 🔄 (2026-11-29, stage 4) Built: `components/dashboard/ShareOfferingsCard/` (render-only `.tsx`, which returns null when the hook gives no URL; `useShareOfferingsCard.ts` builds the URL with `bookerVendorUrl` (null for an empty vendorId) and shares via `shareLink` with the offering card's toasts; Tailwind only, `sp-card` + `btn-primary`, both buttons min 44px, stacked full-width below `sm`); rendered first in `DashboardPage.tsx`; gallery mode `shareofferings`; new `visual-tests/share-offerings.spec.ts` (light/dark × 1280/390: link, View target, 44px, no overflow; Share → clipboard → "Link copied").
+  Verified (machine): `tsc` exit 0; `npm run lint` exit 0 (0/0); `npm test` 615/616 (F21 only); Playwright 224/225 with the new spec 5/5. The 1 failure is an artefact of the port (F23): pilot B3 counts any host other than `localhost:3100` as offsite, and all 14 requests it flagged were to the local server on :3110; none went to Supabase. The `dashboard` pilot baselines still pass, because that fixture passes an empty vendorId, so the card renders nothing. -->
 <!-- 🔄 (2026-11-29, stage 1) Helpers done: `vendorShareUrl` in `vendor/lib/shareLink.ts` (vendor-only; the header now says so) and `bookerVendorUrl` in `vendor/lib/bookerLink.ts`, with 4 + 3 new test cases. Verified (machine): `npx tsc --noEmit` exit 0; `npm run lint` exit 0 (0/0 kept); `npm test` 615/616. The 1 failure is F21, pre-existing and date-dependent; it is in a file this plan doesn't touch. The card is stage 4. -->
 **Files:**
 - `vendor/lib/shareLink.ts:14`: add `vendorShareUrl(origin, vendorId)` → `${origin}/?vendor=<id>`, beside `offeringShareUrl`, plus cases in `vendor/lib/shareLink.test.ts`.
@@ -165,7 +172,7 @@ grant execute on function public.get_public_vendor_offerings(uuid) to anon, auth
 
 ## IMPORTANT
 
-### I1 — Visual and theme coverage  ⬜ TODO
+### I1 — Visual and theme coverage  ✅ DONE 2026-11-29 — booker `publicvendor` mode + `public-vendor.spec.ts` (6) + 2 photo-aspect cases; vendor `shareofferings` mode + `share-offerings.spec.ts` (5); all pass (see B2, B4)
 - `booker/app/ui-gallery/page.tsx`: add a `publicvendor` mode next to `publicoffering` (`:781`) with ready, empty, unavailable and error fixtures.
 - New `booker/visual-tests/public-vendor.spec.ts` covering:
   - ready, empty, unavailable, and error → retry recovers;
@@ -230,6 +237,12 @@ All resolved 2026-11-29 by the user ("Accept all recommendations").
 - **F19 Checked, not a gap: enumeration.** The RPC returns nothing a signed-in booker can't already see, the offering ids it returns are already public through offering links, and vendor uuids can't be guessed.
 - **F20 Checked, not a gap:** `getCoverPhotos(offeringIds)` exists (`booker/services/offeringPhotos.service.ts:64`) for B3. Booker's service worker never caches RPC calls or navigations stale (share plan F24b).
 - **F21 Pre-existing, reported only: vendor `lib/dashboardRange.test.ts` fails on the last day of a 30-day month.** [run 2026-11-29, 2026-11-30 05:37 in Manila] `✖ recognises each preset's own range` — `last30 did not round-trip`, actual `'month'`. On Nov 30, "last 30 days" (Nov 1–30) is the same range as "This month", so the range is recognised as `month`. The test imports only `dashboardRange.ts` and `utils.ts`, not anything this plan changed. It should pass again on Dec 1. Fixing it is out of scope; the status is left to you.
+- **F22 Build-time choice (stage 3): custom event, not a synthetic `popstate`.** [code] Next 16's App Router listens to `popstate` itself, so firing a fake one could make the router act. `subscribeToHistory` (`useAppShell.ts`) now also listens to `booker:locationchange`, which only `openPublicOffering` dispatches. Real Back/Forward still arrive as native `popstate`, which both Next and the store hear.
+- **F23 Test environment, 2026-11-29: :3100 was held by an unrelated process** (`pixel-agents`, started from another project). I didn't stop it. Vendor's Playwright ran through a temporary wrapper config in the session scratchpad (`vendor-pw.config.ts`: same config, port 3110, absolute `testDir` and `stylePath`); nothing in `vendor/` changed. Pilot B3 hardcodes `localhost:3100`, so it fails under the wrapper only. Re-run the vendor suite on :3100 once the port is free, to see B3 pass there.
+- **F24 Local `.env.local` points vendor at `http://localhost:3001` for Booker** (the card showed that origin in the gallery). Booker's dev port is 3200. M1 starts vendor with `NEXT_PUBLIC_BOOKER_URL=http://localhost:3200` on the command line, as the share plan did; the file was not edited.
+- **F25 Local only, not a bug: on `localhost`, opening Booker signs a vendor-only user out of Vendor.** [run, M1.2/M1.15] All local apps share `localhost` cookies, so Booker's access gate (share plan F7) clears the same Supabase session Vendor uses. In production, Vendor and Booker are on different hosts with separate cookies, so it can't happen there. Worth knowing when testing locally: use separate browser profiles per app.
+- **F26 Local tooling, corrected 2026-11-29: Vendor's service worker serves dev JS cache-first.** [code `vendor/public/sw.js:44-62`, run M1.4] It caches every `/_next/static/` request cache-first, on the assumption that the names are fingerprinted. That holds in production builds, where file names carry a content hash, so a deploy loads new files. It doesn't hold in `next dev` (`chunks/app/page.js` keeps its name), so a browser profile that visited before keeps old JS across rebuilds and env changes. My first guess, the webpack cache, was wrong: the fresh build already had the empty value. Local workaround: unregister the service worker or use a fresh browser profile. Not a production bug, and not caused by this plan.
+- **F27 Pre-existing, cosmetic, reported only: at 390px the Vendor top bar squeezes the page title** when the "1 pending" pill shows (`m1_2a-phone-final.png`: "Dashboard" is cut to "I"). Not caused by this plan.
 - **F10** The skill `/grill-me` is a redirect stub (`.claude/skills/grill-me/SKILL.md`) that says to call `grilling`, which ran. `taocp-engineering` found no algorithmic core.
 
 ## Read-only pre-checks
@@ -243,7 +256,7 @@ The type must be off, or code edits paused, before P2 completes. Re-enable it wh
 
 ## MANUAL TESTS
 
-### M1 — Local manual test, before anything goes to staging  ⬜ TODO 🤝
+### M1 — Local manual test, before anything goes to staging  ✅ DONE 2026-11-29 — 17/17 (M1.4 rerun the same day); signed off by the user 2026-11-29. The staging gate is open
 **When:** after stages 3–4 pass their machine checks. ⛔ **Nothing is pushed to staging until every M1 check passes, or you accept a failure in writing here with a date.**
 **How:**
 - 🤖 I drive a visible browser on the WSLg desktop with `/sim-manual-test` (plan mode, this plan, stage M1). I screenshot each step and back the results with read-only SQL.
@@ -278,6 +291,32 @@ The type must be off, or code edits paused, before P2 completes. Re-enable it wh
 | M1.17 | Clean-up | Offerings restored to their starting state (SQL check); throwaway account noted for deletion |
 
 **Record:** pass/fail per row with date and screenshot paths, written into this item.
+
+**M1 results — 2026-11-29.** Run by 🤖 with `/sim-manual-test`: a visible Chromium on WSLg over CDP (:9222), Booker dev :3200, Vendor dev :3110 (F23) with `NEXT_PUBLIC_BOOKER_URL=http://localhost:3200` on the command line, local Supabase. Signed in with local seed accounts, at your choice. Screenshots in `/tmp/claude-1000/-home-joshua-RS/c9c60f40-e638-4340-92c7-33735fcacaee/scratchpad/shots/`.
+
+| # | Result | Evidence |
+|---|---|---|
+| M1.1 | ✅ | dante → Overview: card above the period filter; link `http://localhost:3200/?vendor=…0003` (`m1_1-desktop.png`). An existing "Complete your account" modal had to be closed first (pre-existing, seed has no payout details) |
+| M1.2 | ✅ | 390px: card at y=157 (first block), View and Share both 44px high, no horizontal overflow (`m1_2a-phone-final.png`); no `navigator.share` on Linux, so Share copied the link; toast "Link copied…", clipboard = the link (`m1_2b-copied.png`); View opened a new tab on the public page, 11 services (`m1_2c-view-tab.png`) |
+| M1.3 | ✅ | maria (3 vendors): picker → Citywide `…0001`; picker again → Harbor `…0002` (`m1_3b-citywide.png`, `m1_3c-harbor.png`) |
+| M1.4 | ✅ | Rerun 2026-11-29 at your request. Moved `vendor/.next` into the scratchpad (no `trash` command here), restarted Vendor on :3110 with `NEXT_PUBLIC_BOOKER_URL=` (empty; the fresh build inlines `parseBookerOrigin("")`). The first attempts still showed the card because the test browser's **service worker** served the old JS chunk (F26, corrected). After unregistering it and clearing its `offline-v2` cache: no card; Period, Operations, Earnings and Pending Approvals unchanged (`m1_4d-unset.png`) |
+| M1.5 | ✅ | Signed out: "10 services", 10 cards = 10 active in SQL; PL90M (switched off by SQL for the run, see note) absent; no directions/call/back controls; RPC 200 ×6; dark and light, 1280 and 390, no overflow (`m1_5a`…`m1_5d`) |
+| M1.6 | ✅ | Reloads during M1.5 kept the page each time |
+| M1.7 | ✅ | Tap Court Rental → `/?offering=2c00…`, public offering page with "Sign up to book"; Back → `/?vendor=…0003`, vendor page (`m1_7a`, `m1_7b`) |
+| M1.8 | ✅ | Offering → Sign up → form; Back → `/?vendor=`, vendor page shown, form gone (F11 fix) (`m1_8a`, `m1_8b`) |
+| M1.9 | ✅ | Registered `m1-test-1@example.com` → landed on Court Rental's booking page (open times, address) at `/` (`m1_9b-after-register.png`); SQL: booker portal, 3 legal acceptances. One Back → URL `/?vendor=…`, screen unchanged (F12, as expected) |
+| M1.10 | ✅ | Signed out → vendor page → Court Rental → "Already have an account? Log in" → liza → Court Rental booking page at `/`; refresh → Home (`m1_10a`, `m1_10b`) |
+| M1.11 | ✅ | liza opens `/?vendor=…0003` → signed-in VendorPage (Get directions shown), URL stripped to `/`; tap → Court Rental with open times (`m1_11a`, `m1_11b`) |
+| M1.12 | ✅ | Signed in, unknown uuid → toast "This page is no longer available." on Home (`m1_12a`); signed out: unknown uuid and the pending "L3 Test Vendor" → unavailable page (`m1_12b-…`); "Go to Ezzy booker" → login (`m1_12c`) |
+| M1.13 | ✅ | `/?vendor=abc` → login page; 0 RPC requests (`m1_13-malformed.png`) |
+| M1.14 | ✅ | Loop Mobility's 2 offerings switched off by SQL → header, "0 services", "This vendor has nothing bookable right now." (`m1_14-empty.png`); restored, SQL 2 active |
+| M1.15 | ✅ | jose (vendor only) signed in on Vendor; opening the link on Booker: the access gate cleared the shared session (sb- cookies 1 → 0) and the public vendor page showed (`m1_15-vendor-only.png`). The same thing happened incidentally to dante in M1.2 (F25) |
+| M1.16 | ✅ | `?offering=` link signed out → public page; signed in → offering page; Explore → Court Rental → "All 9 services" → Citywide → Court Rental → "Book this slot" → wizard step 1 (`m1_16d-booking.png`). Stopped there; SQL: 0 bookings created in the last hour |
+| M1.17 | ✅ | PL90M restored (Summit 11 active), Loop 2 active; servers :3110 (pid 84541), :3200 (80318) and browser :9222 (80744) stopped, ports free; :3100 (`pixel-agents`, not mine) left running; dev logs have no 5xx |
+
+**Deviations from the written setup:** the inactive-offering and empty-vendor states were made with a reversible SQL `update offerings set is_active` (snapshot taken; offerings' only trigger is `updated_at`), not through the Vendor UI. The empty case used Loop Mobility (2 offerings), not dante (11). Vendor ran on :3110, not :3100 (F23).
+**Cache:** the original `vendor/.next` (639 MB) is at `/tmp/claude-1000/-home-joshua-RS/c9c60f40-e638-4340-92c7-33735fcacaee/scratchpad/vendor-next-backup`; a fresh `vendor/.next` (113 MB, rebuilt by the M1.4 rerun) is in its place. Both are regenerable; delete the backup when you like.
+**Test data left:** auth user `m1-test-1@example.com` (id `fbbb02a3-2ea1-4eb2-9051-415ca2600ab1`, booker portal, 3 legal acceptances). Delete it when convenient; I didn't. `updated_at` moved on the 3 offerings that were toggled and restored (PL90M, SCOOT, VAN8). Nothing else changed.
 
 ### M2 — Staging manual test, before production  ⬜ TODO 👤 (🤖 read-only support)
 **When:** after S1–S2. ⛔ **No production step (P1–P4) starts until every M2 check passes and you write "staging is green", or you make a dated decision here to go ahead with a named check parked.**
@@ -332,7 +371,7 @@ The type must be off, or code edits paused, before P2 completes. Re-enable it wh
 |---|---|---|---|
 | S1 | 👤 | `npx supabase migration list --remote` → `npx supabase db push --remote --dry-run` → `db push --remote` | ⛔ only `20261129000001` pending |
 | S2 | 👤 | Deploy booker to staging, then vendor | — |
-| S0 | 👤 | Confirm M1 passed (recorded in M1) | ⛔ M1 green |
+| S0 | 👤 | Confirm M1 passed (recorded in M1) | ✅ 2026-11-29: M1 17/17, signed off by the user |
 | S3 | 👤 + 🤖 | **Staging manual test M2** | ⛔ every M2 row passes; you write "staging is green" |
 
 ⛔ **Staging fully green before anything touches production.**
