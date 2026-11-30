@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29
 **App / scope:** `booker/`, `vendor/`, `backbone/` (one additive RPC). ⚠️ **Cross-app** (approval gate). No `command/`, `affiliate/` or mobile change.
-**Status:** IN PROGRESS — stages 1–4 done 2026-11-29; stage 5 (M1) 17/17 ✅, signed off by the user 2026-11-29; next is stage 6 (staging); approved by the user 2026-11-29 (D1–D10 resolved; plan approval also covers the B1 migration gate and the cross-app scope). Branches: `feature/share_offering_list` in backbone, booker and vendor (verified 2026-11-29) — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — stages 1–4 done 2026-11-29; stage 5 (M1) 17/17 ✅, signed off 2026-11-29; stage 6 under way: S1 ✅ migration, S2 ✅ apps deployed (2026-11-29), M2 1/13 (M2.10 ✅); approved by the user 2026-11-29 (D1–D10 resolved; plan approval also covers the B1 migration gate and the cross-app scope). Branches: `feature/share_offering_list` in backbone, booker and vendor (verified 2026-11-29) — release: staging 🔄 (S0–S2 ✅; M2 1/13) · production ⬜
 **TAOCP:** none applicable. UI, RPC and routing work only. The one ordering choice (offerings by `code, id`, matching the signed-in catalogue) is a single SQL `order by`.
 
 > One-line framing: a vendor shares one link, `/?vendor=<uuid>`, that opens a public Booker page listing their offerings. Tapping an offering reuses the existing shared-offering flow (`?offering=`), so sign-up, log-in and the return to booking are already built and tested.
@@ -16,9 +16,9 @@
 
 ## ▶ RESUME HERE (updated 2026-11-29, end of stage 5 — M1 run)
 - **Done so far:** stages 1–4 ✅ (helpers; migration applied locally and tested 7/7 + 6/6; Booker page; Vendor card). Stage 5: M1 17/17 ✅ (2026-11-29; M1.4 rerun live), signed off by the user 2026-11-29.
-- **Branches:** backbone, booker and vendor on `feature/share_offering_list`. Committed: stage 1 (backbone `9da1b31`, vendor `ef09725`, booker `f2eb016`, root `1c7544f` + `65d27d8`); stage 3 booker `53abbd6`; stage 4 vendor `60ffd33`. Uncommitted: this plan's updates since `1c7544f` (root).
-- **Live where:** local: `20261129000001` applied; code on the feature branches. Staging: untouched. Production: untouched (lacks the 9 affiliate migrations + this one).
-- **Next:** stage 6. M1 signed off by the user 2026-11-29 (S0 ✅). 👤 S1: `npx supabase migration list --remote`, then `db push --remote --dry-run`, then `db push --remote`; only `20261129000001` should be pending. Then S2 (deploy Booker, then Vendor), then M2.
+- **Branches:** backbone, booker and vendor on `feature/share_offering_list`. Committed: stage 1 (backbone `9da1b31`, vendor `ef09725`, booker `f2eb016`, root `1c7544f` + `65d27d8`); stage 3 booker `53abbd6`; stage 4 vendor `60ffd33`. Root: `1c7544f`, `65d27d8`, `6adbefa`. Uncommitted: the S1, S2 and M2.10 updates (root).
+- **Live where:** local: applied, code on the feature branches. Staging: `20261129000001` applied, Booker and Vendor deployed (2026-11-29). Production: untouched (lacks the 9 affiliate migrations + this one).
+- **Next:** M2 (👤 you, on a phone and a desktop): rows M2.1–M2.9 and M2.11–M2.13. M2.10 ✅. When every row passes, write "staging is green"; then stage 7 (production) starts with P1.
 - **Gates:** M1, the local manual test, must pass before anything is pushed to staging. M2, the staging manual test, must pass, and you must say "staging is green", before any production step.
 - **Watch out for:**
   - Vendor `develop` already contains 0.63.0 (affiliate plan V1, the referral lookup). Any new vendor build ships it, which D10 accepts. Record in the affiliate plan that its P4 is done by this plan's P3.
@@ -318,7 +318,7 @@ The type must be off, or code edits paused, before P2 completes. Re-enable it wh
 **Cache:** the original `vendor/.next` (639 MB) is at `/tmp/claude-1000/-home-joshua-RS/c9c60f40-e638-4340-92c7-33735fcacaee/scratchpad/vendor-next-backup`; a fresh `vendor/.next` (113 MB, rebuilt by the M1.4 rerun) is in its place. Both are regenerable; delete the backup when you like.
 **Test data left:** auth user `m1-test-1@example.com` (id `fbbb02a3-2ea1-4eb2-9051-415ca2600ab1`, booker portal, 3 legal acceptances). Delete it when convenient; I didn't. `updated_at` moved on the 3 offerings that were toggled and restored (PL90M, SCOOT, VAN8). Nothing else changed.
 
-### M2 — Staging manual test, before production  ⬜ TODO 👤 (🤖 read-only support)
+### M2 — Staging manual test, before production  🔄 1/13 (M2.10 ✅ 2026-11-29) — the other 12 are yours 👤
 **When:** after S1–S2. ⛔ **No production step (P1–P4) starts until every M2 check passes and you write "staging is green", or you make a dated decision here to go ahead with a named check parked.**
 **How:**
 - 👤 You run it: staging can't be driven by `/sim-manual-test`, which is local only.
@@ -341,7 +341,7 @@ The type must be off, or code edits paused, before P2 completes. Re-enable it wh
 | M2.7 | Phone or desktop: offering → "Log in" with the existing booker | Lands on that offering's booking page |
 | M2.8 | Signed in, open the vendor link | `VendorPage` → offering → booking page. Don't pay; stop at the payment step |
 | M2.9 | Unknown uuid; vendor with no active offerings | Unavailable page; empty line |
-| M2.10 | 🤖 Read-only SQL | As anon, the RPC's keys match the B1 whitelist; offerings count equals the test vendor's active count; anon still refused on the four tables |
+| M2.10 | 🤖 Read-only SQL | As anon, the RPC's keys match the B1 whitelist; offerings count equals the test vendor's active count; anon still refused on the four tables | ✅ 2026-11-29 (🤖, read-only, by equivalent checks): `has_table_privilege('anon', …, 'SELECT')` is false for offerings, vendors, offering_attachments and schedules; `md5(prosrc)` of `get_public_vendor_offerings` on staging = local (`07b355d3…`), so the whitelist is the one the local test passed 7/7. Calling it as anon wasn't possible: `--read-only` refuses `SET ROLE`, and the read-only login role has no EXECUTE (the grant working). The live key check is M2.4 in the browser. Staging vendor `8ad55bfa…` has 8 active offerings, a usable M2 subject |
 | M2.11 | Regression | An existing `?offering=` link and normal Explore booking still work; vendor dashboard widgets unchanged |
 | M2.12 | Vendor referral signup (because of D10) | Sign up a test vendor with a current affiliate code → credited (the affiliate plan's S4 already proved this on 0.63.0; re-check once on this build) |
 | M2.13 | Clean-up | Test accounts and vendors listed for you to remove; offerings restored |
@@ -369,8 +369,8 @@ The type must be off, or code edits paused, before P2 completes. Re-enable it wh
 ### Staging (production untouched throughout)
 | # | Who | Step | Check |
 |---|---|---|---|
-| S1 | 👤 | `npx supabase migration list --remote` → `npx supabase db push --remote --dry-run` → `db push --remote` | ⛔ only `20261129000001` pending |
-| S2 | 👤 | Deploy booker to staging, then vendor | — |
+| S1 | 👤 | `npx supabase migration list --remote` → `npx supabase db push --remote --dry-run` → `db push --remote` | ✅ 2026-11-29: applied by the user. Verified read-only: `backbone/scripts/migration-status.sh staging` → in sync, 101/101; the function exists, `security definer`, `search_path=public`; EXECUTE for anon, authenticated and service_role, not PUBLIC (`has_function_privilege`) |
+| S2 | 👤 | Deploy booker to staging, then vendor | ✅ 2026-11-29: the user reports both deployed to staging (Booker, then Vendor). Not machine-verified here; M2.1–M2.5 confirm it |
 | S0 | 👤 | Confirm M1 passed (recorded in M1) | ✅ 2026-11-29: M1 17/17, signed off by the user |
 | S3 | 👤 + 🤖 | **Staging manual test M2** | ⛔ every M2 row passes; you write "staging is green" |
 
