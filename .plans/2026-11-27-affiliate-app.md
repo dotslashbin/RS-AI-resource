@@ -37,7 +37,22 @@ user says go.**
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-29 — stage 5 paused after S1; docs synced)
+## ▶ RESUME HERE (updated 2026-11-30 — stage 5 paused at S5/S6; the user moved to other work)
+
+- **Stage 5 so far:** S1 ✅ (M1 on staging) · S2 ✅ (Vercel env, all Config, attached to "staging") · S3 ✅ (host check;
+  F39 Vercel login and F40 placeholder domain fixed, both left for you to close; **affiliate deployment id still to
+  record for P3**) · S4 🔄 (allowlist entry added by you; proven by the first link) · S5 🔄 (`PORTAL_URL_AFFILIATE` set,
+  Command redeployed; **new Command deployment id still to record in plan 2's P4**).
+- **Pick up with the invitation test:** in **`https://staging-command.ezzy.ph`** (check the address bar) → Affiliates →
+  Import a one-row CSV with an address you can read → **Confirm import** → **Send invitation** → note the row's text. The
+  agent then checks read-only (new affiliate row, `recovery_sent_at` set). The link must open `staging-affiliate.ezzy.ph`.
+  2026-11-30: a first attempt never reached staging (no new affiliate, no `recovery_sent_at` in 24 h) — probably done
+  in another Command or not confirmed; if it was production Command, check that first.
+- **Then:** S6 accounts (partner invited at their own address; optionally REF one with the portal + Set password), S7
+  with `/sim-manual-test`. S7.15's Summit booking auto-completes ≈ 2026-12-01 01:00 UTC.
+- **How to use staging:** `architecture/affiliate-staging-guide.md` (no seed data, by plan 1's L1).
+
+## (history) Earlier RESUME notes (2026-11-29)
 
 - **Done so far:** stages 1–4 ✅ on local and committed (affiliate `d47111e`, `6fd3e1d`, `4247f9f`; backbone
   `8fd1abf`; root `1d4817c`, `d8b257a`, `a5bcfd8`). Machine: unit 121/121, Playwright 47/47. Live local: L2 7/7,
@@ -45,6 +60,10 @@ user says go.**
   for the two new migrations (I4, partly).
 - **Live where:** local — everything · **staging — M1 only** (no affiliate app yet; Command's
   `PORTAL_URL_AFFILIATE` still blank) · production — nothing.
+- **2026-11-29 (later):** pushed `release/version-0.2.0` (`ea6fccd` = `4247f9f` + version bump); first Vercel build failed
+  on missing Supabase vars (fixed by the user: names + Config type), now deployed at `staging-affiliate.ezzy.ph`, but
+  **behind Vercel Authentication (F39)** — fix that, then the agent runs S3's check. No staging seed (plan 1 L1); how
+  to use staging: `architecture/affiliate-staging-guide.md`.
 - **Paused here by the user (2026-11-29)** to work on another issue. Pick up with:
   1. 👤 push `affiliate` `feature/build_app` (`4247f9f`, or a `release/version-x.y.z` cut from it) to
      `thumbtaper/affiliate` — GitHub has only the setup app (`master` `523cd02`);
@@ -193,7 +212,7 @@ S4.3). Affiliates:
 | `S4IMP01` (`s4-import-1@example.com`) | yes | no | **1.5** | 0 | 0 | — | 0 |
 | `S4IMP02` (Marites Bautista, `demo.booker1@example.invalid`) | yes | no | default | 0 | 0 | — | 0 |
 Booking `30000000-…0003` (Summit, attributed to TSTREF2) is `returned` since 2026-11-28 00:21 UTC;
-the cron should complete it around 2026-11-30 01:00 UTC (plan 2 S4.12).
+the cron should complete it around 2026-12-01 01:00 UTC (plan 2 S4.12).
 
 ### F10 — None of the staging affiliates can receive a set-password email
 `ref@ezzy.oh` is not deliverable (the user), and the other three are `example.com` /
@@ -378,6 +397,39 @@ when it was first held), so `getMyCodeChanges()` and the `ReferralCodeChange` ty
 ### F37 — Staff view still says "You have reached the minimum."  (L4.9, 2026-11-29)  ⬜ for you to decide (cosmetic)
 For a staff affiliate the balance card shows the meter and "You have reached the minimum." although there is nothing
 to withdraw (payroll). Option: hide the meter and that sentence when `withdraw_blocker = 'staff'`.
+
+### F39 — Staging affiliate is behind Vercel Authentication  (S3, 2026-11-29)  🔄 the user turned Deployment Protection off (2026-11-29); re-check: `200`, no redirect — left open for you to close
+`curl -sIL https://staging-affiliate.ezzy.ph/` → `302` to `vercel.com/sso-api?…` → Vercel's login page, while
+staging-command, staging-vendor and staging-booker each answer `200` with `x-robots-tag: noindex, nofollow, noarchive`.
+So the project has Vercel **Deployment Protection** on this domain (new projects default to it). Affiliates and the
+set-password link would hit a Vercel login. Fix: Vercel → affiliate project → Settings → Deployment Protection, set
+as the other three staging projects are; then the agent re-runs S3's check. The build itself is fine: commit
+`ea6fccd` ("Version 0.2.0", pushed as `release/version-0.2.0`) = `4247f9f` + the version bump in `package.json` /
+`package-lock.json` only (`git diff --stat`). Deployment id: ⬜ to record for P3.
+
+### F40 — The staging sign-in page shows the placeholder domain  (S3, 2026-11-29)  🔄 fixed 2026-11-30 by the user's redeploy of a staging deployment without the build cache — verified by the agent (below); left open for you to close
+S3's check, agent-run: `curl -sI https://staging-affiliate.ezzy.ph/` → `200`, `x-robots-tag: noindex, nofollow, noarchive`,
+`robots.txt` `Disallow: /`; CSP `connect-src 'self' https://fbxbwnfeimzhgxpshdpa.supabase.co wss://…` (staging only);
+the 14 first-load chunks contain the staging ref twice, the production ref 0 times, no `service_role`, no
+`PAYOUT_ENCRYPTION_KEY`; a headless Chromium loads the sign-in page ("Affiliate sign in", Sign In button,
+v0.2.0 badge). **But** the line under "Affiliate sign in" reads `ang.demo.app.ni.josh`, `lib/constants.ts:7`'s dev
+fallback, so `NEXT_PUBLIC_APP_DOMAIN` was not set (or was set after the build) for this deployment. Fix: set
+`NEXT_PUBLIC_APP_DOMAIN=staging-affiliate.ezzy.ph` (Config) and redeploy with the build cache off. Also seen: the
+name is `Staging Affiliate` (the user's value; the plan's S2 said `Ezzy Affiliate`), and one console error, Vercel's
+toolbar script (`vercel.live/…/feedback.js`) blocked by the app's CSP: harmless, and it goes away if the Vercel
+Toolbar is turned off for the project.
+**Re-checks (agent):** after the user added the variable for staging and redeployed without the build cache
+(2026-11-29), the domain still served the same `0s2-imrje8qhv.js` with the placeholder: watched 15 min, then again on
+2026-11-30 14:07 UTC (cached page ~20.5 h old, so the domain has not switched to any newer build). Next: the user checks
+the newest deployment is Ready and in "staging", and sends its own `…vercel.app` URL for a direct check.
+2026-11-30 14:12 UTC, after the user reported S3 done: still the placeholder. A freshly rendered page (a 404, cache MISS)
+loads 11 files, all among the home page's 14 and with the same content-hashed names, so the build answering the domain was
+made from the same inputs as the first one. The host check itself stays ✅; F40 is display text only, so S5 may go ahead.
+**Fixed, 2026-11-30 (agent):** after the user redeployed a staging deployment from Deployments with the build cache off,
+the home page was 64 s old; no first-load file holds the placeholder and one (`14a78o9zl7m-..js`) holds
+`staging-affiliate.ezzy.ph`; headless Chromium: status 200, the sign-in page shows `staging-affiliate.ezzy.ph`, no page
+errors; still staging-only `connect-src`, noindex, no production ref, no `service_role`. Lesson: the env var was missing
+from the custom "staging" environment, and only a redeploy of a deployment **in that environment** picks it up.
 
 ### F38 — L4 automation notes  (2026-11-29)  📝
 Command's withdrawal page's back button reads "Withdrawals", not "All affiliates", and an early fill on a re-rendering
@@ -884,9 +936,9 @@ Inviting before the app is confirmed mints set-password tokens that validate now
 |---|---|---|---|
 | S1 ✅ 2026-11-29 | 👤 | `cd backbone && npx supabase migration list --remote` → `npx supabase db push --remote --dry-run` → `npx supabase db push --remote` | ⛔ only this plan's M1 pending; target line names `fbxbwnfeimzhgxpshdpa`; 🤖 read-only: `select proname from pg_proc where proname = 'affiliate_my_terms'` |
 | S2 | 👤 | New Vercel project per D8, root `affiliate/`. Staging env: `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` (staging's **publishable** key), `NEXT_PUBLIC_APP_NAME=Ezzy Affiliate`, `NEXT_PUBLIC_APP_DOMAIN=staging-affiliate.ezzy.ph` (setup F26: `.env.local` holds vendor's), `NEXT_PUBLIC_APP_URL=https://staging-affiliate.ezzy.ph`, `NEXT_PUBLIC_VENDOR_URL=https://staging-vendor.ezzy.ph`. **Not set:** `ALLOW_INDEXING`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYOUT_ENCRYPTION_KEY` (the app must never hold the last two) | ⛔ no server secret in the project |
-| S3 | 👤 | Deploy `affiliate` to staging; DNS for `staging-affiliate.ezzy.ph`; note the deployment id for P3 | 🤖 `curl -sI https://staging-affiliate.ezzy.ph/ \| grep -io "connect-src[^;]*"` names `fbxbwnfeimzhgxpshdpa`; `x-robots-tag: noindex`; sign-in page loads |
-| S4 | 👤 | Staging Supabase → Auth → URL Configuration: add exactly `https://staging-affiliate.ezzy.ph` (bare origin) | ⛔ entry exact, no trailing slash |
-| S5 | 👤 | **Only after S3's check:** staging Command `PORTAL_URL_AFFILIATE=https://staging-affiliate.ezzy.ph` → redeploy Command staging from the same commit `9ed912e`; record the new deployment id and write it into plan 2's P4 (F15) | ⛔ value is scheme + host only; Import → "Send invitation" no longer says "not configured" |
+| S3 ✅ 2026-11-30 (host check ✅; F40 fixed by a staging redeploy; deployment id still to record for P3) | 👤 | Deploy `affiliate` to staging; DNS for `staging-affiliate.ezzy.ph`; note the deployment id for P3 | 🤖 `curl -sI https://staging-affiliate.ezzy.ph/ \| grep -io "connect-src[^;]*"` names `fbxbwnfeimzhgxpshdpa`; `x-robots-tag: noindex`; sign-in page loads |
+| S4 🔄 2026-11-30 (done by the user; the agent can't read Auth settings without a management token, so it is confirmed by behaviour at S7.2) | 👤 | Staging Supabase → Auth → URL Configuration: add exactly `https://staging-affiliate.ezzy.ph` (bare origin) | ⛔ entry exact, no trailing slash |
+| S5 🔄 2026-11-30 (set + Command redeployed, per the user; read-only: no invitation sent yet in the last 6 h, so unproven until a "Send invitation" shows "Sent"; new Command deployment id still to record in plan 2's P4) | 👤 | **Only after S3's check:** staging Command `PORTAL_URL_AFFILIATE=https://staging-affiliate.ezzy.ph` → redeploy Command staging from the same commit `9ed912e`; record the new deployment id and write it into plan 2's P4 (F15) | ⛔ value is scheme + host only; Import → "Send invitation" no longer says "not configured" |
 | S6 | 👤 | Test accounts per D7 (re-address TSTREF2 / grant its portal / create the new affiliate) | 🤖 read-only: portals and emails as intended |
 | S7 | 👤 + 🤖 | Staging checks (Verification → staging, S7.1–S7.17) | ⛔ all green |
 
@@ -1033,7 +1085,7 @@ Screenshots: `/tmp/claude-1000/-home-joshua-RS/622201a8-7ae1-4d89-bc95-f80638c1e
 | S7.12 | Staff flag on the new account (Command) | No Withdraw button; toggle back |
 | S7.13 | Remove the new account's Affiliate portal in Command while signed in | Signed out to the "no access" view on the next action |
 | S7.14 | Notifications panel (TSTREF2's 7 + new) | Only affiliate-portal rows; read / archive work |
-| S7.15 | **S4.12's earned line**, if booking `30000000-…0003` has auto-completed (≈ 2026-11-30 01:00 UTC) | SQL: an earned line for TSTREF2 ≈ ₱0.90 (₱102 × 0.88 × 1 %), `available_at` = completion + 7 days; the app shows it "Earned · not yet available" with that date and it leaves Upcoming. If not completed yet: ⏸ with a dated decision |
+| S7.15 | **S4.12's earned line**, if booking `30000000-…0003` has auto-completed (≈ 2026-12-01 01:00 UTC) | SQL: an earned line for TSTREF2 ≈ ₱0.90 (₱102 × 0.88 × 1 %), `available_at` = completion + 7 days; the app shows it "Earned · not yet available" with that date and it leaves Upcoming. If not completed yet: ⏸ with a dated decision |
 | S7.16 | No ciphertext leaves the API | Every network response captured during S7.4–S7.10 is searched for `details_enc` / `v2.` — none; a direct `vendors` select as the affiliate returns no rows |
 | S7.17 | Phone width + dark theme spot check | As L2.3 |
 
