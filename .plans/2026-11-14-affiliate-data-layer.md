@@ -30,6 +30,7 @@ Predecessors: `2026-09-17-affiliate-referral-codes-interim.md` (attribution, liv
 ---
 
 ## ▶ RESUME HERE (updated 2026-11-24 — staging done, production parked, docs synced)
+- **⚠️ Production changed under another plan (2026-12-01, recorded by `.plans/2026-11-29-vendor-offerings-share-page.md` D1/D10/F32):** its P2 pushed **all** pending migrations to production, so production now has M1–M7 **and** plans 2–3's `20261121000001`, `20261123000001`, `20261127000001`, plus `20261130000001_affiliate_self_signup` (102/102, verified read-only). Its P3 promoted **vendor 0.64.0, which includes V1** (`resolve_referral_code`), the step this plan calls P4. In production "Affiliate Code Changed" is switched **off** (that plan's R1) and must go back on at the affiliate launch. The tax rate, `live_from`, affiliate-portal users and commission lines are all unset/zero (checked 2026-12-01). This plan's P-row markers are left for the user to update. The email function (P3 here) was **not** redeployed to production.
 
 - **Done so far:** planning and approval (2026-11-14/15). Stage 1 ✅ M1–M7 + T1 (105/105, `db lint`
   clean; M7 fixed an M2 bug, F19). Stage 2 ✅ E1, the receipt email (`deno test` 42/42; local live

@@ -373,6 +373,19 @@ Plan `.plans/2026-11-19-offering-share-links.md`; design preview `.plans/preview
 - Limits: a pasted link previews as the generic Booker app in chat apps (no per-offering metadata,
   plan D12). The sign-up/log-in screens have no "back to the offering" link (plan F19).
 
+#### Shared vendor page (2026-11-29)
+Plan `.plans/2026-11-29-vendor-offerings-share-page.md`. Live in production 2026-12-01 (booker 0.34.0).
+- `/?vendor=<uuid>` opens a **public vendor page** for a signed-out visitor
+  (`components/explore/PublicVendorPage/`): the vendor page's header (name, division, city,
+  province) and a grid of its active offerings as the usual result cards. No address, phone, hours or
+  tagline. Data from the anon-callable `get_public_vendor_offerings` (see `auth-and-roles.md`).
+- Tapping a service **pushes** `?offering=<uuid>` and shows the public offering page above, so
+  sign-up and log-in return to that service's booking page; browser Back returns to the vendor page.
+- Signed in, the link opens the normal vendor page; an unknown or inactive vendor gives a toast.
+  Unknown or inactive vendor signed out → one "This page is no longer available" page; a vendor with
+  no active offerings → its header and "This vendor has nothing bookable right now."
+- ⚠️ Booker now reads **two** URL parameters, `?offering=` (wins when both are present) and `?vendor=`.
+
 ### What Is Live vs. Mock
 
 | Feature | Status |
@@ -605,6 +618,13 @@ builds a link to **Booker's** public offering page — `NEXT_PUBLIC_BOOKER_URL` 
 never to vendor, and shares or copies it. Hidden for an inactive offering (its link would only say
 "no longer available") and when `NEXT_PUBLIC_BOOKER_URL` is unset. Plan
 `.plans/2026-11-19-offering-share-links.md` B4.
+
+#### Share your offerings (2026-11-29)
+A card at the top of **Overview** (the first tab on phones) shows the vendor's public Booker page link,
+`NEXT_PUBLIC_BOOKER_URL` + `/?vendor=<vendor id>`, with **View** (opens it in a new tab) and **Share**
+(share sheet, or copy with a toast). It follows the selected vendor and renders nothing when
+`NEXT_PUBLIC_BOOKER_URL` is unset. `components/dashboard/ShareOfferingsCard/`. Plan
+`.plans/2026-11-29-vendor-offerings-share-page.md` B4; live in production 2026-12-01 (vendor 0.64.0).
 
 #### Schedules Page (fully wired)
 - Calendar/list view of active schedules, **week starting Sunday** (2026-08)
@@ -1328,7 +1348,7 @@ Some features need to be built in multiple portals to be complete end-to-end:
 | Document upload | ⚠️ In-memory | ❌ (view only) | — |
 | Transactions / payouts | ✅ Live as **Payments** (renamed 2026-09-26) — booker's own spend, from bookings; filters, CSV, print, pagination. The overstated total is **fixed**: totals count money received over the filtered set | ✅ Live — payout ledger + fee split + print/PDF, from `booking_transactions` | ⚠️ Fee % setting and the **Payouts** page live; the separate platform-wide *Transactions* page is still mock (unblocked) |
 | Platform fee configuration | — | Read-only (shown per transaction) | ✅ Live — sets the global rate |
-| Shared offering links | ✅ Share + public page for signed-out visitors (2026-11-19) | ✅ Share on the offering card, links to Booker (2026-11-19) | — |
+| Shared offering links | ✅ Share + public page for signed-out visitors (2026-11-19); public vendor page `?vendor=` (2026-11-29) | ✅ Share on the offering card, links to Booker (2026-11-19); "Share your offerings" card on Overview (2026-11-29) | — |
 | Notifications | ✅ Live | ✅ Live | ✅ Live + Type Settings admin |
 | Map / coordinates | ❌ Removed 2026-09-22 (Leaflet uninstalled). No `lat`/`lng` on `vendors`. ⚠️ Web gained **city-level** proximity 2026-10-15 (tiered ranking, no distances); mobile has not — parity item | — | — |
 | Installable PWA | ✅ Live (real-device verification pending, incl. PayMongo round-trip) | ✅ Live (real-device verification pending) | ✅ Live since 2026-08-18 (real-device install pending) |

@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29
 **App / scope:** `booker/`, `vendor/`, `backbone/` (one additive RPC). ⚠️ **Cross-app** (approval gate). No `command/`, `affiliate/` or mobile change.
-**Status:** IN PROGRESS — stages 1–4 done 2026-11-29; stage 5 (M1) 17/17 ✅, signed off 2026-11-29; stage 6 under way: S1 ✅ migration, S2 ✅ apps deployed (2026-11-29), M2 1/13 (M2.10 ✅); approved by the user 2026-11-29 (D1–D10 resolved; plan approval also covers the B1 migration gate and the cross-app scope). Branches: `feature/share_offering_list` in backbone, booker and vendor (verified 2026-11-29) — release: staging 🔄 (S0–S2 ✅; M2 1/13) · production ⬜
+**Status:** COMPLETE (2026-12-01) — built, tested locally (M1 17/17), on staging (M2 11/13 + re-check 9/9) and in production (P4 ✅). Parked with reasons: M2.3 (D11). Reported only, left open: F17, F21, F25–F27 — release: staging ✅ · production ✅ (2026-12-01)
 **TAOCP:** none applicable. UI, RPC and routing work only. The one ordering choice (offerings by `code, id`, matching the signed-in catalogue) is a single SQL `order by`.
 
 > One-line framing: a vendor shares one link, `/?vendor=<uuid>`, that opens a public Booker page listing their offerings. Tapping an offering reuses the existing shared-offering flow (`?offering=`), so sign-up, log-in and the return to booking are already built and tested.
@@ -14,19 +14,12 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-29, end of stage 5 — M1 run)
-- **Done so far:** stages 1–4 ✅ (helpers; migration applied locally and tested 7/7 + 6/6; Booker page; Vendor card). Stage 5: M1 17/17 ✅ (2026-11-29; M1.4 rerun live), signed off by the user 2026-11-29.
-- **Branches:** backbone, booker and vendor on `feature/share_offering_list`. Committed: stage 1 (backbone `9da1b31`, vendor `ef09725`, booker `f2eb016`, root `1c7544f` + `65d27d8`); stage 3 booker `53abbd6`; stage 4 vendor `60ffd33`. Root: `1c7544f`, `65d27d8`, `6adbefa`. Uncommitted: the S1, S2 and M2.10 updates (root).
-- **Live where:** local: applied, code on the feature branches. Staging: `20261129000001` applied, Booker and Vendor deployed (2026-11-29). Production: untouched (lacks the 9 affiliate migrations + this one).
-- **Next:** M2 (👤 you, on a phone and a desktop): rows M2.1–M2.9 and M2.11–M2.13. M2.10 ✅. When every row passes, write "staging is green"; then stage 7 (production) starts with P1.
-- **Gates:** M1, the local manual test, must pass before anything is pushed to staging. M2, the staging manual test, must pass, and you must say "staging is green", before any production step.
-- **Watch out for:**
-  - Vendor `develop` already contains 0.63.0 (affiliate plan V1, the referral lookup). Any new vendor build ships it, which D10 accepts. Record in the affiliate plan that its P4 is done by this plan's P3.
-  - R1 must happen straight after P2 (the notification row only exists after the push).
-  - Production `db push` carries the 9 affiliate migrations with B1 (D1). See F8 and R1.
-  - Booker must deploy before Vendor (the vendor card links to a page booker must already serve).
-  - `NEXT_PUBLIC_BOOKER_URL` must name the same environment's booker (share plan F11).
-  - Never merge `backbone` into `master`.
+## ▶ RESUME HERE (closed 2026-12-01)
+- **Shipped:** production 2026-12-01: 11 migrations (the 9 affiliate ones, `20261129000001`, `20261130000001`; 102/102), Booker 0.34.0 (public vendor page), Vendor 0.64.0 ("Share your offerings" card + D10's referral lookup). R1 done ("Affiliate Code Changed" off in production).
+- **Commits:** backbone `9da1b31`; booker `f2eb016`, `53abbd6` (release `2f22203`); vendor `ef09725`, `60ffd33` (release `7836e47`); root `1c7544f`, `65d27d8`, `6adbefa`, `7525832`, plus the uncommitted close-out (plan, index, architecture docs).
+- **Parked:** M2.3 (vendor-switch check on staging: no account with two KYC-approved vendors; passed locally, D11).
+- **Left with the user:** re-enable "Affiliate Code Changed" at the affiliate launch; remove the staging test data (M2.13, F31); update the affiliate data-layer plan's P-row markers (note added there); commit the root close-out and the `booker/AGENTS.md` / `vendor/AGENTS.md` edits.
+- **Reported, not fixed:** F17 (booker lint baseline 18), F21 (vendor date test fails on the 30th of 30-day months), F25 (local shared cookies), F26 (dev service worker serves stale JS), F27 (vendor top bar squeezes the title at 390px).
 
 ---
 
@@ -182,7 +175,7 @@ grant execute on function public.get_public_vendor_offerings(uuid) to anon, auth
 - Vendor: one spec, or a case in an existing one, showing the card renders when the variable is set and is absent when unset, in light and dark (vendor defaults to the system theme).
 - Read `.claude/skills/ux-design/SKILL.md` before stage 3. Read `.claude/skills/component-separation/SKILL.md` before creating each component.
 
-### I2 — Docs  ⬜ TODO (at close)
+### I2 — Docs  ✅ DONE 2026-12-01 — written; verified by re-reading each edit (docs only, nothing to run)
 - `architecture/auth-and-roles.md`: the second anon RPC and its whitelist.
 - `architecture/schema.md`: a migration history row.
 - `architecture/portals.md`: Booker's public vendor page and Vendor's share card, plus the parity row.
@@ -204,6 +197,7 @@ All resolved 2026-11-29 by the user ("Accept all recommendations").
 - **D10 → (a) ship it** (resolved 2026-11-29, the user). The vendor release carries vendor 0.63.0's referral lookup (F13).** Vendor `develop` (`e41f828`) contains 0.63.0, whose only change is `lib/referralLookup.ts` calling `resolve_referral_code()` (affiliate plan V1). Production vendor hasn't had it (affiliate plan P4 is parked). Options:
   - **(a) Ship it with this release (recommended).** The DB push (P2) comes first and creates `resolve_referral_code`, so the affiliate plan's ⛔ state ("new vendor, no M2") can't happen. Old referral codes start crediting the right affiliate, which also makes F8's email text true once P3 is done. It's backend attribution for the referral feature that's already live, not an affiliate-facing screen. Effect on the affiliate plan: its P4 (vendor Promote) is done by this plan; record that there.
   - (b) Build the vendor release from a branch with V1 reverted. More work, and it only defers the same change.
+- **D11 Staging gate → "staging is green" with M2.1 and M2.3 parked** (the user, 2026-11-29). M2.1 (the native share sheet on a real phone) was covered by the copy path on staging and locally. M2.3 (vendor switch) can't run on staging (no account with two KYC-approved vendors) and passed locally (M1.3). Production may proceed.
 - **D9 No separate design preview** (an implementation choice, made under D3): the page is the existing `VendorPage` header and `OfferingResultCard` grid with its private block removed, so the stage 3 screenshots in both themes stand in for a preview. If you want a static preview first (`.claude/skills/design-preview/SKILL.md`), say so before stage 3.
 
 ## FINDINGS
@@ -243,10 +237,27 @@ All resolved 2026-11-29 by the user ("Accept all recommendations").
 - **F25 Local only, not a bug: on `localhost`, opening Booker signs a vendor-only user out of Vendor.** [run, M1.2/M1.15] All local apps share `localhost` cookies, so Booker's access gate (share plan F7) clears the same Supabase session Vendor uses. In production, Vendor and Booker are on different hosts with separate cookies, so it can't happen there. Worth knowing when testing locally: use separate browser profiles per app.
 - **F26 Local tooling, corrected 2026-11-29: Vendor's service worker serves dev JS cache-first.** [code `vendor/public/sw.js:44-62`, run M1.4] It caches every `/_next/static/` request cache-first, on the assumption that the names are fingerprinted. That holds in production builds, where file names carry a content hash, so a deploy loads new files. It doesn't hold in `next dev` (`chunks/app/page.js` keeps its name), so a browser profile that visited before keeps old JS across rebuilds and env changes. My first guess, the webpack cache, was wrong: the fresh build already had the empty value. Local workaround: unregister the service worker or use a fresh browser profile. Not a production bug, and not caused by this plan.
 - **F27 Pre-existing, cosmetic, reported only: at 390px the Vendor top bar squeezes the page title** when the "1 pending" pill shows (`m1_2a-phone-final.png`: "Dashboard" is cut to "I"). Not caused by this plan.
+- **F28 Staging run, 2026-11-29: sign-in blocked, then allowed.** The first attempt to sign in to staging as the seed users was refused by Claude Code's permission check. At your request I added `Bash(node .claude/skills/sim-manual-test/scripts/cdp-step.cjs:*)` to `.claude/settings.local.json` (gitignored), and the run continued. Also: dante's vendor (Summit) has no KYC on staging, so jose (Citywide, KYC-approved) was used for the Vendor rows. Screenshots now live in `.sim-manual-test/shots-m2/` (ignored via `.git/info/exclude`); the session scratchpad that held the M1 and first M2 screenshots was cleared.
+- **F29 ⚠️ An untested affiliate migration now sits in the folder P2 pushes from (checked 2026-12-01, read-only).** `backbone/supabase/migrations/20261130000001_affiliate_self_signup.sql` is untracked on `feature/share_offering_list` (plan `.plans/2026-11-30-affiliate-signup-and-guides.md`). It is **not on staging** (`migration-status.sh staging` lists it as missing), and its §5 replaces a trigger function body. `db push` applies every pending file in the folder, so a plain `db push --remote=<prod-ref>` would send **11** migrations to production, one of them never tested on staging. Before P2, take that file out of the folder (or push from a checkout without it), confirm that the dry run lists **exactly 10**, push, then put the file back. Its version is newer than `20261129000001`, so it can follow in its own plan later with no `--include-all`. The tested app builds are unaffected: Booker `release/version-0.34.0` and Vendor `release/version-0.64.0` were deployed to staging before it existed.
+- **D12 Production go-ahead** (the user, 2026-12-01): "All the staging tests are good, we are good to push things into production." Production proceeds under D11's parking of M2.1 and M2.3, with F29's exclusion.
+- **F30 P2 on hold (the user, 2026-12-01):** `20261130000001_affiliate_self_signup.sql` goes to staging first, under the affiliate sign-up plan, and gets tested there. Open: does production then take 10 migrations (F29's exclusion) or all 11? Taking 11 means production also gets the self-sign-up change, so it must be shown safe while affiliates stay unreleased (its §5 replaces a trigger function body). That's for the affiliate plan to settle. This plan's builds don't depend on it.
+- **F31 Staging re-check before production, 2026-12-01: 9/9 ✅** (🤖, `/sim-manual-test` in instructions mode, staging approved by the user for this run; screenshots in `.sim-manual-test/shots-m3/`). Staging at 102/102 migrations (incl. `20261130000001`), Booker v0.34.0, Vendor v0.64.0.
+  T.1 Vendor card as jose: link and clipboard = staging Booker `?vendor=…0001`, 44px buttons at 390px, View opens the public page (17 services).
+  T.2 Signed-out page for two vendors: 17 and 8 services = active rows in SQL; dark and light, 1280 and 390; nothing private; no overflow.
+  T.3 Tap → `?offering=`; Back → vendor page; Back from the sign-up form → vendor page.
+  T.4 Sign-up `m3-test-1@example.com` → the same offering's booking page; SQL: 3 `booker_signup` legal acceptances, so the widened constraint from `20261130000001` §2 accepts booker sign-ups.
+  T.5 liza: log in from the public offering → same offering; refresh → Home.
+  T.6 Signed in: vendor link → VendorPage → offering.
+  T.7 Unknown id → unavailable; empty vendor → "nothing bookable"; malformed → login page.
+  T.8 Existing `?offering=` link signed out; Explore → slot → wizard step 1 (stopped; 0 bookings in the hour).
+  T.9 SQL: anon has no SELECT on the four tables; EXECUTE on the function; function source unchanged (`07b355d3…`).
+  Test data left: booker `m3-test-1@example.com` (plus M2.13's list).
+- **F32 `20261130000001_affiliate_self_signup` reviewed for production, 2026-12-01: safe while affiliates are unreleased.** [code, read in full] It's now committed on this branch (`2f02dda`) and applied and tested on staging, so P2 pushes **11** migrations, superseding F29's exclusion. §1 and §2 replace three CHECK constraints with strict supersets: the revalidation can't fail, and it scans `affiliate_referral_codes`, `affiliate_referral_code_changes` and `legal_acceptances` under a brief lock (all small). §3 adds an unused notification type. §4 `affiliate_signup_create()` is service-role only, called only by the unreleased affiliate app's route. §5 `affiliate_referral_code_record()` behaves exactly as before unless a code has source 'signup', which can't exist in production until the affiliate app ships. Order: it needs `20261118000002`, which runs earlier in the same push.
 - **F10** The skill `/grill-me` is a redirect stub (`.claude/skills/grill-me/SKILL.md`) that says to call `grilling`, which ran. `taocp-engineering` found no algorithmic core.
 
 ## Read-only pre-checks
-### R1 — Silence the code-change notification in production, straight after P2  ⬜ TODO 👤
+### R1 — Silence the code-change notification in production, straight after P2  ✅ DONE 2026-12-01 👤 — switched off by the user; verified read-only (`is_enabled` false)
+**Where (verified 2026-12-01 [code]):** production Command → **Settings → Notifications** tab → "Notification Settings" list → **Affiliate Code Changed** → switch off. The list reads every row of `notification_type_settings` (`services/notifications-admin.service.ts`, `select *`), so the pre-affiliate Command builds (e.g. v0.34.0) show the row the migration added. No affiliate release of Command is needed. Optional extra: the same page's "Email Delivery" list shows a raw `affiliate` row, the affiliate portal's email master switch. Switching it off stops every affiliate email, so it must be switched back on when affiliates launch.
 In production Command → notification settings, switch off **"Affiliate Code Changed"** (`affiliate_referral_code_changed`). The row only exists after the push, so the order is:
 - either push and switch it off immediately, before anyone edits an affiliate code;
 - or agree not to edit affiliate codes in production Command until vendor 0.63 ships.
@@ -318,7 +329,7 @@ The type must be off, or code edits paused, before P2 completes. Re-enable it wh
 **Cache:** the original `vendor/.next` (639 MB) is at `/tmp/claude-1000/-home-joshua-RS/c9c60f40-e638-4340-92c7-33735fcacaee/scratchpad/vendor-next-backup`; a fresh `vendor/.next` (113 MB, rebuilt by the M1.4 rerun) is in its place. Both are regenerable; delete the backup when you like.
 **Test data left:** auth user `m1-test-1@example.com` (id `fbbb02a3-2ea1-4eb2-9051-415ca2600ab1`, booker portal, 3 legal acceptances). Delete it when convenient; I didn't. `updated_at` moved on the 3 offerings that were toggled and restored (PL90M, SCOOT, VAN8). Nothing else changed.
 
-### M2 — Staging manual test, before production  🔄 1/13 (M2.10 ✅ 2026-11-29) — the other 12 are yours 👤
+### M2 — Staging manual test, before production  ✅ DONE 2026-11-29 — 11/13 ✅; M2.1 (real phone share sheet) and M2.3 (vendor switch) ⏸ PARKED by the user's dated decision (D11). "Staging is green": the user, 2026-11-29
 **When:** after S1–S2. ⛔ **No production step (P1–P4) starts until every M2 check passes and you write "staging is green", or you make a dated decision here to go ahead with a named check parked.**
 **How:**
 - 👤 You run it: staging can't be driven by `/sim-manual-test`, which is local only.
@@ -332,19 +343,19 @@ The type must be off, or code edits paused, before P2 completes. Re-enable it wh
 
 | # | Check | Pass when |
 |---|---|---|
-| M2.1 | Staging vendor Overview on the phone | Card visible; **Share opens the phone's share sheet**; sending the link to yourself (Messenger/Viber) works |
-| M2.2 | The link host | It is **staging** booker, not production or localhost |
-| M2.3 | Vendor switch (if any account has two vendors) | Link follows the vendor |
-| M2.4 | Open the shared link on the phone, signed out, dark and light (phone theme setting) | Page as in M1.5; no horizontal scrolling; photos load; tap targets comfortable |
-| M2.5 | Desktop, signed out | Same content; grid lays out cleanly at full width |
-| M2.6 | Phone: offering → "Sign up to book" → register with the fresh email | Lands on that offering's booking page |
-| M2.7 | Phone or desktop: offering → "Log in" with the existing booker | Lands on that offering's booking page |
-| M2.8 | Signed in, open the vendor link | `VendorPage` → offering → booking page. Don't pay; stop at the payment step |
-| M2.9 | Unknown uuid; vendor with no active offerings | Unavailable page; empty line |
+| M2.1 | Staging vendor Overview on the phone | Card visible; **Share opens the phone's share sheet**; sending the link to yourself (Messenger/Viber) works | 🔄 2026-11-29 (🤖, signed in as jose, after the permission rule): Vendor v0.64.0, 390px emulated: card is the first block (y=157), View and Share 44px, no overflow; Share copied the link + toast (`m2_1a`, `m2_1b`). ⏸ **Real phone share sheet still yours**: headless Chromium has no `navigator.share` ⏸ PARKED 2026-11-29 (D11): native share sheet unchecked on a real device; the copy path passed on staging and locally. Unblock: open Share on a phone against production at P4, or any time Unblock met 2026-12-01: the user checked the share sheet on a phone in production (P4.9) |
+| M2.2 | The link host | It is **staging** booker, not production or localhost | ✅ 2026-11-29: link and clipboard = `https://staging-booker.ezzy.ph/?vendor=10000000-…-0001` (staging Booker, not production or localhost) |
+| M2.3 | Vendor switch (if any account has two vendors) | Link follows the vendor | ⏸ 2026-11-29: not runnable on staging. maria belongs to 3 vendors, but only Citywide is KYC-approved, so her picker offers one; no seed account has two usable vendors. Covered locally (M1.3). Unblock: a staging account with two active, KYC-approved vendors ⏸ PARKED 2026-11-29 (D11): staging has no account with two usable vendors; passed locally (M1.3) |
+| M2.4 | Open the shared link on the phone, signed out, dark and light (phone theme setting) | Page as in M1.5; no horizontal scrolling; photos load; tap targets comfortable | ✅ 2026-11-29 (🤖, signed out, visible Chromium): Booker v0.34.0, vendor `8ad55bfa…`: "8 services", 8 cards = 8 active in the staging DB, 7 photos loaded; no address, phone or hours; dark and light at 390px, no overflow; RPC 200 ×4 (`m2_4-phone-*.png`). Real-phone look still yours (M2.1) |
+| M2.5 | Desktop, signed out | Same content; grid lays out cleanly at full width | ✅ 2026-11-29 (🤖): same at 1280px, dark and light (`m2_4-desktop-*.png`). Also checked: tap → `?offering=` public page; Back → vendor page; Back from the sign-up form → vendor page, form gone (F11 fix on staging) (`m2_7a`, `m2_8a`) |
+| M2.6 | Phone: offering → "Sign up to book" → register with the fresh email | Lands on that offering's booking page | ✅ 2026-11-29: signed out, Citywide link (390px) → Bowling Shoe Rental → Sign up → `m2-test-1@example.com` → landed on that offering's booking page, same offering (`m2_6-after-signup.png`) |
+| M2.7 | Phone or desktop: offering → "Log in" with the existing booker | Lands on that offering's booking page | ✅ 2026-11-29: signed out → Citywide link → offering → "Already have an account? Log in" → liza → same offering's booking page (`m2_7b-after-login.png`) |
+| M2.8 | Signed in, open the vendor link | `VendorPage` → offering → booking page. Don't pay; stop at the payment step | ✅ 2026-11-29: signed in (the new account) → Citywide link → signed-in VendorPage, URL stripped → the offering's booking page (`m2_8a`, `m2_8b`); no booking made |
+| M2.9 | Unknown uuid; vendor with no active offerings | Unavailable page; empty line | ✅ 2026-11-29 (🤖): unknown uuid → "This page is no longer available"; active vendor with 0 offerings (`2590a687…`) → header + "This vendor has nothing bookable right now." (`m2_9-*.png`) |
 | M2.10 | 🤖 Read-only SQL | As anon, the RPC's keys match the B1 whitelist; offerings count equals the test vendor's active count; anon still refused on the four tables | ✅ 2026-11-29 (🤖, read-only, by equivalent checks): `has_table_privilege('anon', …, 'SELECT')` is false for offerings, vendors, offering_attachments and schedules; `md5(prosrc)` of `get_public_vendor_offerings` on staging = local (`07b355d3…`), so the whitelist is the one the local test passed 7/7. Calling it as anon wasn't possible: `--read-only` refuses `SET ROLE`, and the read-only login role has no EXECUTE (the grant working). The live key check is M2.4 in the browser. Staging vendor `8ad55bfa…` has 8 active offerings, a usable M2 subject |
-| M2.11 | Regression | An existing `?offering=` link and normal Explore booking still work; vendor dashboard widgets unchanged |
-| M2.12 | Vendor referral signup (because of D10) | Sign up a test vendor with a current affiliate code → credited (the affiliate plan's S4 already proved this on 0.63.0; re-check once on this build) |
-| M2.13 | Clean-up | Test accounts and vendors listed for you to remove; offerings restored |
+| M2.11 | Regression | An existing `?offering=` link and normal Explore booking still work; vendor dashboard widgets unchanged | 🔄 2026-11-29: signed-out half ✅ (an existing `?offering=` link opens the public page). Signed-in half (Explore booking) not run: needs a sign-in ✅ 2026-11-29: signed-in half done as liza: Explore → offering → slot → Book this slot → wizard step 1 "Pick a Schedule" (`m2_11c.png`); stopped there. SQL: 0 bookings created on staging in the 2 hours covering the run |
+| M2.12 | Vendor referral signup (because of D10) | Sign up a test vendor with a current affiliate code → credited (the affiliate plan's S4 already proved this on 0.63.0; re-check once on this build) | ✅ 2026-11-29: `staging-vendor.ezzy.ph/?ref=TSTREF2&division=ezzy-well` → registration (hidden referral field = TSTREF2) → "M2 Test Vendor One", `m2-test-vendor-1@example.com` → created; SQL: vendor `fde0fca7…` pending_activation, `vendor_referrals.referral_code` TSTREF2, holder's current code TSTREF2 (credited) |
+| M2.13 | Clean-up | Test accounts and vendors listed for you to remove; offerings restored ✅ 2026-11-29: test data left on staging, for you to remove: booker `m2-test-1@example.com`; vendor user `m2-test-vendor-1@example.com` + vendor "M2 Test Vendor One" (`fde0fca7…`, pending) + its `vendor_referrals` row under TSTREF2. No offering was toggled; no booking made |
 
 ---
 
@@ -372,17 +383,17 @@ The type must be off, or code edits paused, before P2 completes. Re-enable it wh
 | S1 | 👤 | `npx supabase migration list --remote` → `npx supabase db push --remote --dry-run` → `db push --remote` | ✅ 2026-11-29: applied by the user. Verified read-only: `backbone/scripts/migration-status.sh staging` → in sync, 101/101; the function exists, `security definer`, `search_path=public`; EXECUTE for anon, authenticated and service_role, not PUBLIC (`has_function_privilege`) |
 | S2 | 👤 | Deploy booker to staging, then vendor | ✅ 2026-11-29: the user reports both deployed to staging (Booker, then Vendor). Not machine-verified here; M2.1–M2.5 confirm it |
 | S0 | 👤 | Confirm M1 passed (recorded in M1) | ✅ 2026-11-29: M1 17/17, signed off by the user |
-| S3 | 👤 + 🤖 | **Staging manual test M2** | ⛔ every M2 row passes; you write "staging is green" |
+| S3 | 👤 + 🤖 | **Staging manual test M2** | ✅ 2026-11-29: M2 11/13 ✅ + M2.1, M2.3 parked (D11); the user wrote "staging is green" |
 
 ⛔ **Staging fully green before anything touches production.**
 
 ### Production (last stage)
 | # | Who | Step | Check |
 |---|---|---|---|
-| P1 | 👤 | Confirm M2 is green. Parity: `backbone/scripts/migration-status.sh prod` and `migration list --remote`. Write down the booker and vendor deployments live in production now (F18) | ⛔ M2 green; production missing exactly the 9 affiliate migrations + `20261129000001`, and nothing else |
-| P2 | 👤 | Outside a busy hour (F9): `npx supabase db push --remote=<prod-ref> --dry-run` → `db push --remote=<prod-ref>`, then R1 immediately | ⛔ status script shows in sync; "Affiliate Code Changed" off |
-| P3 | 👤 | Vercel **Promote** the exact tested staging deployments: booker first, then vendor | — |
-| P4 | 👤 + 🤖 | Production checks: vendor card link points at **production** booker (share plan F11); signed-out open on a phone; one **log-in** return with an existing test booker (no new accounts in production, F14); affiliate stays dark (`platform_fee_settings.affiliate_tax_percent` is null, no `user_portals` row for `affiliate`) | ⛔ all green |
+| P1 | 👤 | Confirm M2 is green. Parity: `backbone/scripts/migration-status.sh prod` and `migration list --remote`. Write down the booker and vendor deployments live in production now (F18) | 🔄 2026-11-29: migration parity ✅ (🤖, read-only): `migration-status.sh prod` → missing exactly the 9 affiliate migrations + `20261129000001`, no drift; staging in sync 101/101. Still yours: note the Booker and Vendor deployments currently live on production (F18) |
+| P2 | 👤 | Outside a busy hour (F9). `npx supabase db push --remote=<prod-ref> --dry-run` → **exactly 11 pending** (the 9 affiliate migrations + `20261129000001` + `20261130000001`; F32) → `db push --remote=<prod-ref>`. Then R1 immediately | ✅ 2026-12-01: pushed by the user. Verified read-only: `migration-status.sh prod` → in sync, 102/102. Production state read the same day: affiliate tax rate NULL, 0 users with the affiliate portal, 1 affiliates row (the September referral feature), "Affiliate Code Changed" enabled (R1 pending) |
+| P3 | 👤 | Vercel **Promote** the exact tested staging deployments: Booker `release/version-0.34.0` first, then Vendor `release/version-0.64.0`. Not a newer staging build: the affiliate work may redeploy staging | ✅ 2026-12-01: promoted by the user (Booker, then Vendor). Booker confirmed live by P4 (the public vendor page works in production). Vendor's build can't be read signed out (no version badge in production); P4.7 confirms it |
+| P4 | 👤 + 🤖 | Production checks: vendor card link points at **production** booker (share plan F11); signed-out open on a phone; one **log-in** return with an existing test booker (no new accounts in production, F14); affiliate stays dark (`platform_fee_settings.affiliate_tax_percent` is null, no `user_portals` row for `affiliate`) | ✅ 2026-12-01. 🤖 part ✅ 6/6 (read-only + signed out; production approved by the user for this run; no sign-ins, no writes; screenshots `.sim-manual-test/shots-p4/`): P4.1 SQL: 102/102 in sync; "Affiliate Code Changed" off (R1 ✅); tax rate and live_from NULL; 0 affiliate-portal users; 0 commission lines; anon no SELECT on the 4 tables, EXECUTE on the function; source = staging (`07b355d3…`). P4.2 two vendors, 18 and 12 services = active rows, dark and light, 1280 and 390, nothing private, no overflow, RPC 200 ×13. P4.3 tap → `?offering=` public page → Back; sign-up form shown (not submitted) → Back → vendor page. P4.4 unknown → unavailable; empty vendor → "nothing bookable"; malformed → login. P4.5 existing `?offering=` link OK. 👤 part ✅ 2026-12-01 (user-reported: "Production deployed and tested. Everything checks out"): P4.7 Vendor card link = `https://booker.ezzy.ph`, which also confirms Vendor 0.64.0 is live; P4.8 one log-in return with an existing booker; P4.9 phone share sheet |
 
 ## Verification
 **Machine (local):**
@@ -414,4 +425,4 @@ The type must be off, or code edits paused, before P2 completes. Re-enable it wh
 **Needs staging or a phone:** the native share sheet, real-device layout, and the production link origin (P4).
 
 ## Docs
-<!-- filled in at close (I2) -->
+**Docs:** `architecture/auth-and-roles.md` (anon grant line, new "Public shared-vendor read" section, the signed-out row, Security Notes anon bullet); `architecture/schema.md` (migration row `20261129000001`); `architecture/portals.md` (Booker "Shared vendor page", Vendor "Share your offerings", parity row); `booker/AGENTS.md` (Routing: `?vendor=`, `booker:locationchange`, `authView` tied to the URL, shared stylesheets and specs); `vendor/AGENTS.md` (Routing: shared vendor links); `.plans/2026-11-14-affiliate-data-layer.md` (dated note: production now has its migrations and V1)
