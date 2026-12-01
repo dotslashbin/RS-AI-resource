@@ -59,6 +59,12 @@ publishable one gives `42501 permission denied for table bookings` — and booke
 would answer `200` regardless, leaving a **paid booking silently unpaid**.
 Sanity check: a service-role JWT decodes with `"role":"service_role"`.
 
+**The affiliate app** (not a column above) needs it too since its sign-up routes
+(`.plans/2026-11-30-affiliate-signup-and-guides.md`): `SUPABASE_SERVICE_ROLE_KEY` as a server-only
+secret, plus `NEXT_PUBLIC_SUPABASE_URL`, `_ANON_KEY`, `NEXT_PUBLIC_APP_URL` (the confirm link's origin),
+`NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_DOMAIN` and `NEXT_PUBLIC_VENDOR_URL`. **Never**
+`PAYOUT_ENCRYPTION_KEY` on the affiliate project.
+
 ### `PAYMONGO_SECRET_KEY` — same account on BOTH apps
 `vendor` and `booker` each create Checkout Sessions. **PayMongo scopes webhooks to the
 account**, so a session created with vendor's key emits on vendor's account. If the two

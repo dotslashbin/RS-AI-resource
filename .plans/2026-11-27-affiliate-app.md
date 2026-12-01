@@ -7,7 +7,7 @@ gate) and **env vars on Command** in the release. ⚠️ **Cross-app:** (1) `bac
 test cases; (2) Command's `PORTAL_URL_AFFILIATE` on staging and production, plus a Command
 redeploy so the value takes effect (F15); (3) **only if D3 = (a)**, one line in
 `backbone/supabase/config.toml` (local Auth allowlist). No Command, vendor or booker **code** changes.
-**Status:** IN PROGRESS — stage 5 (staging) started 2026-11-29 — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean); stages 2–3 ✅ (2026-11-28, local: machine + live L2/L3 13/13); stage 4 ✅ (2026-11-29, local: machine + live L4 12/12) — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — stage 5 (staging) started 2026-11-29 — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean); stages 2–3 ✅ (2026-11-28, local: machine + live L2/L3 13/13); stage 4 ✅ (2026-11-29, local: machine + live L4 12/12) — release: staging 🔄 (S1–S3 ✅, S4–S5 🔄, S6–S7 ⬜; sign-up and guides join this release: `2026-11-30-affiliate-signup-and-guides.md`, S7 waits for it) · production ⬜
 
 **TAOCP:** B1 (`lib/money.ts`: money in integer centavos), B6 (`lib/commissionFilters.ts` scans; the vendor-name lookup in `services/commissions.service.ts`). Every other item is UI, schema, RLS or framework work — no TAOCP line (added 2026-11-27, when plan-authoring §3/§6 gained the rule).
 
@@ -38,6 +38,14 @@ user says go.**
 ---
 
 ## ▶ RESUME HERE (updated 2026-11-30 — stage 5 paused at S5/S6; the user moved to other work)
+
+> **2026-11-30: sign-up and the Getting Started guide join this release.** Plan
+> `.plans/2026-11-30-affiliate-signup-and-guides.md` (DRAFT, awaiting approval) builds them and slots its staging
+> steps into this stage 5 **before S6/S7**: its migration `20261130000001`, `SUPABASE_SERVICE_ROLE_KEY` on the affiliate
+> staging env (reverses S2's "Not set"), the Auth "Confirm signup" email, a **new affiliate deployment** (replaces the one
+> P3 promotes) and a **Command redeploy** (moves plan 2's P4 target again). **S7 waits** until that plan's S6 checks pass,
+> so S7 runs on the app with both features. Production stays parked until plans 1–3 and that plan are green on staging,
+> the user has updated ezzy.ph (its P0), and the user says go. No status in this plan changed.
 
 - **Stage 5 so far:** S1 ✅ (M1 on staging) · S2 ✅ (Vercel env, all Config, attached to "staging") · S3 ✅ (host check;
   F39 Vercel login and F40 placeholder domain fixed, both left for you to close; **affiliate deployment id still to
@@ -935,12 +943,17 @@ Inviting before the app is confirmed mints set-password tokens that validate now
 | # | Who | Step | Check |
 |---|---|---|---|
 | S1 ✅ 2026-11-29 | 👤 | `cd backbone && npx supabase migration list --remote` → `npx supabase db push --remote --dry-run` → `npx supabase db push --remote` | ⛔ only this plan's M1 pending; target line names `fbxbwnfeimzhgxpshdpa`; 🤖 read-only: `select proname from pg_proc where proname = 'affiliate_my_terms'` |
-| S2 | 👤 | New Vercel project per D8, root `affiliate/`. Staging env: `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` (staging's **publishable** key), `NEXT_PUBLIC_APP_NAME=Ezzy Affiliate`, `NEXT_PUBLIC_APP_DOMAIN=staging-affiliate.ezzy.ph` (setup F26: `.env.local` holds vendor's), `NEXT_PUBLIC_APP_URL=https://staging-affiliate.ezzy.ph`, `NEXT_PUBLIC_VENDOR_URL=https://staging-vendor.ezzy.ph`. **Not set:** `ALLOW_INDEXING`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYOUT_ENCRYPTION_KEY` (the app must never hold the last two) | ⛔ no server secret in the project |
+| S2 ✅ 2026-11-30 (six vars as Config, attached to "staging"; `NEXT_PUBLIC_APP_DOMAIN` added late, F40) | 👤 | New Vercel project per D8, root `affiliate/`. Staging env: `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` (staging's **publishable** key), `NEXT_PUBLIC_APP_NAME=Ezzy Affiliate`, `NEXT_PUBLIC_APP_DOMAIN=staging-affiliate.ezzy.ph` (setup F26: `.env.local` holds vendor's), `NEXT_PUBLIC_APP_URL=https://staging-affiliate.ezzy.ph`, `NEXT_PUBLIC_VENDOR_URL=https://staging-vendor.ezzy.ph`. **Not set:** `ALLOW_INDEXING`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYOUT_ENCRYPTION_KEY` (the app must never hold the last two) | ⛔ no server secret in the project |
 | S3 ✅ 2026-11-30 (host check ✅; F40 fixed by a staging redeploy; deployment id still to record for P3) | 👤 | Deploy `affiliate` to staging; DNS for `staging-affiliate.ezzy.ph`; note the deployment id for P3 | 🤖 `curl -sI https://staging-affiliate.ezzy.ph/ \| grep -io "connect-src[^;]*"` names `fbxbwnfeimzhgxpshdpa`; `x-robots-tag: noindex`; sign-in page loads |
 | S4 🔄 2026-11-30 (done by the user; the agent can't read Auth settings without a management token, so it is confirmed by behaviour at S7.2) | 👤 | Staging Supabase → Auth → URL Configuration: add exactly `https://staging-affiliate.ezzy.ph` (bare origin) | ⛔ entry exact, no trailing slash |
 | S5 🔄 2026-11-30 (set + Command redeployed, per the user; read-only: no invitation sent yet in the last 6 h, so unproven until a "Send invitation" shows "Sent"; new Command deployment id still to record in plan 2's P4) | 👤 | **Only after S3's check:** staging Command `PORTAL_URL_AFFILIATE=https://staging-affiliate.ezzy.ph` → redeploy Command staging from the same commit `9ed912e`; record the new deployment id and write it into plan 2's P4 (F15) | ⛔ value is scheme + host only; Import → "Send invitation" no longer says "not configured" |
 | S6 | 👤 | Test accounts per D7 (re-address TSTREF2 / grant its portal / create the new affiliate) | 🤖 read-only: portals and emails as intended |
 | S7 | 👤 + 🤖 | Staging checks (Verification → staging, S7.1–S7.17) | ⛔ all green |
+
+> **2026-11-30 — joined by `2026-11-30-affiliate-signup-and-guides.md`:** its S1–S6 run before S6/S7 here. S2's
+> "Not set: `SUPABASE_SERVICE_ROLE_KEY`" no longer holds once its S2 runs (the key is server-only; `PAYOUT_ENCRYPTION_KEY`
+> stays absent). S3's deployment id is superseded by its S4's, which is what P3 promotes. S5's Command id is
+> superseded by its S5's, for plan 2's P4. **S7 waits for its S6.**
 
 ⛔ **Staging fully green before anything touches production.** A parked staging check needs a dated
 user decision here before P1. **The run stops here.**
@@ -966,6 +979,10 @@ user decision here before P1. **The run stops here.**
 
 Runs **after** plan 1's P1–P5 and plan 2's P1, P2, P4; plan 2's P3 (`PORTAL_URL_AFFILIATE`) is this
 table's P5, because it needs this plan's app confirmed first.
+
+> **2026-11-30:** `2026-11-30-affiliate-signup-and-guides.md` adds to this table: its P0 (the user updates ezzy.ph) before
+> P1; P1's parity also expects `20261130000001`; P2 pushes it if pending; P3 adds production's `SUPABASE_SERVICE_ROLE_KEY`
+> and promotes **that plan's S4 deployment**; production Auth's "Confirm signup" template is checked before P6.
 
 | # | Who | Step | Check |
 |---|---|---|---|

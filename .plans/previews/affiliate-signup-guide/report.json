@@ -1,0 +1,59 @@
+{
+  "topic": "affiliate-signup-guide",
+  "app": "affiliate",
+  "date": "2026-11-30T22:58:43.719Z",
+  "cells": 44,
+  "screens": [
+    {
+      "id": "signin",
+      "label": "1 · Sign in · new “Create an account” link"
+    },
+    {
+      "id": "signup",
+      "label": "2 · Sign up · terms not yet agreed"
+    },
+    {
+      "id": "signup-agreed",
+      "label": "3 · Sign up · filled in, terms agreed"
+    },
+    {
+      "id": "signup-sent",
+      "label": "4 · Sign up · confirm your email"
+    },
+    {
+      "id": "guide-first",
+      "label": "5 · First sign-in · guide opens on “Create your code”"
+    },
+    {
+      "id": "guide-typing",
+      "label": "6 · First sign-in · code typed, checks pass"
+    },
+    {
+      "id": "guide-taken",
+      "label": "7 · First sign-in · code already taken"
+    },
+    {
+      "id": "guide-created",
+      "label": "8 · Code created · copy and share"
+    },
+    {
+      "id": "guide-tour",
+      "label": "9 · Guide reopened from the compass · Withdraw tab"
+    },
+    {
+      "id": "overview-nocode",
+      "label": "10 · Guide closed without a code · Overview nudge"
+    },
+    {
+      "id": "overview-done",
+      "label": "11 · Overview once a code exists (no nudge)"
+    }
+  ],
+  "sheets": [
+    "contact-desktop-light.png",
+    "contact-desktop-dark.png",
+    "contact-mobile-light.png",
+    "contact-mobile-dark.png"
+  ],
+  "failures": []
+}

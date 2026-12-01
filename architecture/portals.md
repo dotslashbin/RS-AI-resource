@@ -1299,6 +1299,24 @@ modules, so the Expo apps keep the render/hook split but override the `.module.c
 
 ---
 
+## Ezzy Affiliate (`./affiliate`)
+
+The affiliate dashboard (plan 3, `.plans/2026-11-27-affiliate-app.md`; its full inventory is that plan's
+I4). Added by `.plans/2026-11-30-affiliate-signup-and-guides.md` (local ✅ 2026-11-30, staging and
+production with plans 1–3):
+
+- **Sign-up** on the sign-in page ("Create an account"): name, email, password, one required agreement to
+  the referral terms (Deals & Rewards Policy), Terms of Use and Privacy Policy; then a confirm-your-email
+  link. Existing Ezzy accounts are told to ask Command for affiliate access. Details in
+  `auth-and-roles.md` → "Affiliate self-registration path".
+- **"No code yet":** a self sign-up holds a hidden starter code; Overview and Vendors show "Create your
+  referral code to start earning", Settings shows "Create your code".
+- **Getting Started guide** (the header's compass): opens on "Create your referral code" while there is no
+  code, otherwise once per user; tabs for Your code, Overview, Vendors, Commission, Withdraw, Settings.
+  Copied from vendor's guide, on a native `<dialog>`.
+
+---
+
 ## Cross-Portal Feature Parity Notes
 
 Some features need to be built in multiple portals to be complete end-to-end:

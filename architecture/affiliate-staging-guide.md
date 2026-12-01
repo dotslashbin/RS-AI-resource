@@ -95,13 +95,14 @@ Everything below goes through the apps, so it is tested as it would run in produ
 | A referred vendor | Register a vendor through `https://staging-vendor.ezzy.ph/?ref=<CODE>`, or Command → affiliate → **Credit a vendor** (only vendors under 30 days old with no referrer) |
 | A real earned line | A paid booking at a referred vendor reaches `completed` (booker confirms, or the 3-day auto-confirm). Only its **first** completion earns |
 | A held line | The booker raises **Something's wrong** on a completed booking: its earned line is held |
+| A new affiliate, the self-service way | Once `.plans/2026-11-30-affiliate-signup-and-guides.md` is on staging: affiliate app → **Create an account**, tick the agreement. The confirm link arrives at **`cto@ezzy.ph`** (it is a notification, see below), not the address you typed. Open it, then create the code in the guide. Use a `+tag` address so each test account is distinct |
 
 ## 7. Where emails go on staging
 
 | Email | Goes to |
 |---|---|
 | Set-password links, Forgot password (Supabase Auth) | The **real** address on the account |
-| Notifications (withdrawal received / completed / rejected, code changed, admins' request alert) | The override inbox **`cto@ezzy.ph`**. The log (`notification_emails`) still shows who it was meant for |
+| Notifications (withdrawal received / completed / rejected, code changed, admins' request alert, **the sign-up confirm link** `affiliate_signup_confirm`) | The override inbox **`cto@ezzy.ph`**. The log (`notification_emails`) still shows who it was meant for |
 
 ## 8. When something looks wrong
 

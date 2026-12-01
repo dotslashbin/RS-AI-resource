@@ -473,6 +473,41 @@ format `v2`) and `20261127000001` (plan 3, `affiliate_my_terms()`). Discovery de
 - **The vendor app's lookup** calls `resolve_referral_code()`, executable by `service_role`
   only, so old codes keep crediting their holder.
 
+### Affiliate self-registration path (2026-11-30)
+
+Plan of record: `.plans/2026-11-30-affiliate-signup-and-guides.md` (backbone `20261130000001`; local ✅,
+staging and production with plans 1–3). It **reverses discovery Q10** ("Command-invited only"): anyone may
+now become an affiliate from the affiliate app's sign-in page. Command's import and invite still work.
+
+The affiliate app's `POST /api/auth/register` (service role, read only in `affiliate/lib/supabase/admin.ts`):
+
+1. Refuses without `acceptedLegal: true`, server-side, whatever the form did.
+2. Creates an **unconfirmed** auth user (`email_confirm: false`, unlike booker and vendor, D3). An email
+   that already has an account is refused with "ask the Ezzy team to add affiliate access" (sign-up only
+   creates new accounts; Command's import grants the capability to existing ones).
+3. Sets the profile `active`, grants the `affiliate` portal, and calls **`affiliate_signup_create(uuid)`**
+   (service role only), which inserts the `affiliates` row with a random **starter code** `NEW` + 12 hex,
+   recorded as source **`signup`**. The app reads "no code yet" from that registry row and never shows the
+   starter; the first pick goes through `change_my_referral_code` (source `affiliate`), which does not
+   count against the 30-day limit, and replacing a starter sends no "code changed" notification.
+4. Writes three `legal_acceptances` rows **last** (source `affiliate_signup`; `rewards` = the Deals &
+   Rewards Policy, `terms`, `privacy`).
+5. Rolls back by deleting the auth user (cascades profile, portal grant, affiliates row).
+6. Sends the confirmation: `admin.generateLink({ type: "magiclink" })` → a one-time link
+   `/?confirm=<hashed_token>` in an **`affiliate_signup_confirm` notification** (generic email template;
+   on staging it goes to the `NOTIFICATION_EMAIL_OVERRIDE_TO` inbox, not the person). The bell never lists
+   that type. `POST /api/auth/resend-confirmation` re-sends for an unconfirmed affiliate, at most once per
+   5 minutes, and answers the same whatever the address.
+
+Until confirmed, password sign-in is refused (`email_not_confirmed`) and the app offers "Send it again".
+⚠️ The confirmation path was measured on **local** only; staging and production have
+`disable_signup: true` (booker pre-release F6), and the plan's parked probe B1 checks `generateLink` there
+before staging.
+
+- ⚠️ **Self-referral is now easier** (plan I6): anyone can sign up as an affiliate and register a vendor
+  with their own code. The money control that remains is Command's review of every withdrawal (Q21) and
+  payout details that only Command enters (Q46).
+
 ## RLS Helper Functions
 
 All RLS policies use these `SECURITY DEFINER` functions defined in `20260504000002_schema.sql`. They are `SECURITY DEFINER` to avoid recursion (RLS on `profiles` would otherwise trigger when checking `profiles` inside a policy).
