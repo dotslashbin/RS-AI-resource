@@ -18,7 +18,7 @@
 - **Shipped:** production 2026-12-01: 11 migrations (the 9 affiliate ones, `20261129000001`, `20261130000001`; 102/102), Booker 0.34.0 (public vendor page), Vendor 0.64.0 ("Share your offerings" card + D10's referral lookup). R1 done ("Affiliate Code Changed" off in production).
 - **Commits:** backbone `9da1b31`; booker `f2eb016`, `53abbd6` (release `2f22203`); vendor `ef09725`, `60ffd33` (release `7836e47`); root `1c7544f`, `65d27d8`, `6adbefa`, `7525832`, plus the uncommitted close-out (plan, index, architecture docs).
 - **Parked:** M2.3 (vendor-switch check on staging: no account with two KYC-approved vendors; passed locally, D11).
-- **Left with the user:** re-enable "Affiliate Code Changed" at the affiliate launch; remove the staging test data (M2.13, F31); update the affiliate data-layer plan's P-row markers (note added there); commit the root close-out and the `booker/AGENTS.md` / `vendor/AGENTS.md` edits.
+- **Handed off / decided (2026-12-01, the user):** re-enabling "Affiliate Code Changed" belongs to the affiliate launch plan, not this one (the reminder is in `.plans/2026-11-14-affiliate-data-layer.md`'s dated note). Staging test data (M2.13, F31) is **kept** on purpose; no clean-up planned. Also left to the user: the affiliate data-layer plan's P-row markers.
 - **Reported, not fixed:** F17 (booker lint baseline 18), F21 (vendor date test fails on the 30th of 30-day months), F25 (local shared cookies), F26 (dev service worker serves stale JS), F27 (vendor top bar squeezes the title at 390px).
 
 ---
