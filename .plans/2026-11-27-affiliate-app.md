@@ -1102,7 +1102,7 @@ Screenshots: `/tmp/claude-1000/-home-joshua-RS/622201a8-7ae1-4d89-bc95-f80638c1e
 | S7.12 | Staff flag on the new account (Command) | No Withdraw button; toggle back |
 | S7.13 | Remove the new account's Affiliate portal in Command while signed in | Signed out to the "no access" view on the next action |
 | S7.14 | Notifications panel (TSTREF2's 7 + new) | Only affiliate-portal rows; read / archive work |
-| S7.15 | **S4.12's earned line**, if booking `30000000-…0003` has auto-completed (≈ 2026-12-01 01:00 UTC) | SQL: an earned line for TSTREF2 ≈ ₱0.90 (₱102 × 0.88 × 1 %), `available_at` = completion + 7 days; the app shows it "Earned · not yet available" with that date and it leaves Upcoming. If not completed yet: ⏸ with a dated decision |
+| S7.15 | **S4.12's earned line** — *SQL half already seen 2026-12-04:* booking `30000000-…0003` completed 2026-12-01 01:00:00 UTC; TSTREF2 line `earned` ₱0.90, `available_at` 2026-12-08 01:00 UTC. In S7, check the app shows it (and, after 12-08, as available) | SQL: an earned line for TSTREF2 ≈ ₱0.90 (₱102 × 0.88 × 1 %), `available_at` = completion + 7 days; the app shows it "Earned · not yet available" with that date and it leaves Upcoming. If not completed yet: ⏸ with a dated decision |
 | S7.16 | No ciphertext leaves the API | Every network response captured during S7.4–S7.10 is searched for `details_enc` / `v2.` — none; a direct `vendors` select as the affiliate returns no rows |
 | S7.17 | Phone width + dark theme spot check | As L2.3 |
 
