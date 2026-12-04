@@ -1330,7 +1330,7 @@ user decision here before P1.
 | P1 | 👤 | Parity: `npx supabase migration list --remote=<prod-ref>` and `--remote` | ⛔ production = staging minus plan 1's M1–M7 (if plan 1's P2 not yet run) and this M1; Command version = the tested staging deployment |
 | P2 | 👤 | After plan 1's P2: `npx supabase db push --remote=<prod-ref> --dry-run` → `db push --remote=<prod-ref>` | ⛔ M1 listed remote |
 | P3 | 👤 | Production Command env: `PORTAL_URL_AFFILIATE` **only after** the production affiliate app is confirmed on the production project (plan 3); allowlist entry in the production project | ⛔ as S2 |
-| P4 | 👤 | Vercel **Promote** the exact `command` staging deployment tested in S4: `command-d3esxbe7y-thumbtapers-projects.vercel.app` (commit `9ed912e`) | — |
+| P4 | 👤 | Vercel **Promote** the exact `command` staging deployment tested in S4. **Updated 2026-12-04:** now `command-6al0ufj4f-thumbtapers-projects.vercel.app` (staging, created 2026-12-01, `release/version-0.36.0` at `481e74c` = plan 2's tested `9ed912e` + plan 3b's `a0407d7` label + the 0.36.0 bump only, checked with `git log`/`git diff`), which carries plan 3's `PORTAL_URL_AFFILIATE` and plan 3b's label; it replaces `command-d3esxbe7y…` (`9ed912e`). Promote only after plans 3 and 3b's staging checks pass on it | — |
 | P5 | 👤 + 🤖 | Production checks (Verification → production) — **read-only; the tax rate stays unset** (D16) | ⛔ all green |
 
 ---

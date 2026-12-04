@@ -39,6 +39,15 @@ user says go.**
 
 ## ▶ RESUME HERE (updated 2026-11-30 — stage 5 paused at S5/S6; the user moved to other work)
 
+> **2026-12-04: findings round — a fix batch now comes before the tester's run.** Decided by the user, all ⬜ TODO:
+> affiliate app — F29 (refusal signs out locally), F33 (bell refreshes on focus), F37 (hide meter for staff), F35 a–d
+> (phone tab bar, repeated sentence, "0 of 0", negative line badged "Adjustment"), F20 (warm-up for the smoke test),
+> plan 3b F28 (scroll sign-up error into view), F29 (hide guide tab scrollbar), F31 (two texts while no code), F27
+> (no service worker under `next dev`); **Command** — plan 3b F22 (fix all 21 lint problems). Closed: F30, F39, F40.
+> Accepted: plan 3b F30. Kept open: F32 (until S7.6). Parked: F41 (sign-out policy, own plan after this release).
+> **Consequence:** one more affiliate staging deploy (replaces plan 3b S4's, so plan 3's P3 target moves) and one more
+> Command staging deploy (replaces `command-6al0ufj4f…`, so plan 2's P4 target moves), both before plan 3b S6 and plan 3 S6/S7.
+
 > **2026-11-30: sign-up and the Getting Started guide join this release.** Plan
 > `.plans/2026-11-30-affiliate-signup-and-guides.md` (DRAFT, awaiting approval) builds them and slots its staging
 > steps into this stage 5 **before S6/S7**: its migration `20261130000001`, `SUPABASE_SERVICE_ROLE_KEY` on the affiliate
@@ -295,7 +304,7 @@ shell's re-check and the first hooks to it. B2 stays 🔄 until then.
 I1 pinned `dev` to `--port 3003`; `npm run dev -- --port 3400` would then pass two `--port` flags.
 `playwright.config.ts` now starts `npx next dev --webpack --port 3400` itself (comment in the file).
 
-### F20 — The first smoke test timed out once on a cold dev server under load  (stage 1, 2026-11-27)  ⬜ for you to decide
+### F20 — The first smoke test timed out once on a cold dev server under load  (stage 1, 2026-11-27)  ⬜ TODO — **decided 2026-12-04 (you): warm up like Command** (warm `/` before the specs, or a longer timeout for that first test). Test config only
 First `npm run test:visual` run: 11/12, `smoke.spec.ts:9` "loads at /…" failed `page.goto: Test timeout of
 30000ms exceeded` (the first page compiles the app). Re-run of `smoke.spec.ts` alone: **12/12** (2.0 min),
 load average 14–16. Same shape as plan 2's F40 in Command. Not changed; options: leave it, or raise the
@@ -353,7 +362,7 @@ in-withdrawal lines under All only). Built to the preview. `lib/commissionFilter
 (open-ended ranges, `withFrom`/`withTo` refuse an inverted range, `presetOf`, `rangeText`, `noMatchSentence`);
 `shownTotal` removed as unused. The one peso sum the app shows is now the Overview's upcoming **estimate**.
 
-### F29 — A refused sign-in ends the user's sessions in every app  (L2.2, 2026-11-28)  ⬜ for you to decide — affects staging and production
+### F29 — A refused sign-in ends the user's sessions in every app  (L2.2, 2026-11-28)  ⬜ TODO — **decided 2026-12-04 (you): fix the refusal path only** — `signOut({ scope: "local" })` for a refused sign-in and the session-loss re-check, affiliate app only; the normal "Sign out" stays global. Needs a code change + a new affiliate staging deploy before the tester's S6/S7. The wider behaviour → F41
 `affiliate/services/auth.service.ts` `signOut()` calls `auth.signOut()` with Supabase's default **global** scope, and both
 gates (`useAppShell.ts`, `useLoginPage.ts`) call it for a refused account. Observed: sofia (booker + vendor) had 7 local
 sessions; one refused sign-in at :3003 left 0 (SQL `auth.sessions`). Root's Command session ended the same way
@@ -362,7 +371,7 @@ or vendor who signs in to the affiliate app by mistake is still signed out of th
 `signOut({ scope: "local" })` for the refusal path (and the session-loss re-check). Command and vendor's gates were not
 checked and may behave the same (cross-app). Not changed.
 
-### F30 — "How you earn" rendered "1%of"  (L2.1, 2026-11-27)  🔄 fixed in code 2026-11-28, seen live in L4.1 (2026-11-29) — left open for you to close
+### F30 — "How you earn" rendered "1%of"  (L2.1, 2026-11-27)  ✅ closed by you 2026-12-04 — fixed in code 2026-11-28, seen live in L4.1 (2026-11-29)
 The JSX `You earn {rate} of Ezzy's fee …` spanned several lines; the compiled text lost the space after `{rate}`
 (DOM `textContent` "You earn 1%of Ezzy's"). Fixed by building the sentence as one template string in
 `HowYouEarnCard.tsx`; `shell.spec.ts` now asserts "You earn 1% of Ezzy's fee after tax". Live re-check ⬜.
@@ -373,14 +382,14 @@ ports. Opening the affiliate app in the browser signed in to Command made the af
 him out (with F29, everywhere). The run used one browser profile per app. Hosted apps are on separate hosts: not
 affected. Worth a line in `affiliate/AGENTS.md` / the sim-manual-test web notes.
 
-### F32 — Manual-line reasons are not shown, although Command says they are  (L3.3, 2026-11-28)  🔄 fixed in code 2026-11-28 — left open for you to close
+### F32 — Manual-line reasons are not shown, although Command says they are  (L3.3, 2026-11-28)  🔄 fixed in code 2026-11-28 — **kept open by you 2026-12-04 until the tester sees it on staging (S7.6)**: REF one's C-10001 / C-10002 should show their reasons
 Command's adjustment form labels the field "Reason (shown to the affiliate)"
 (`command/components/affiliates/AdjustmentModal/AdjustmentModal.tsx`), but stage 1 left `note` out of the line query
 (`commissions.service.ts`). Fixed: `note` is selected, typed (`CommissionLine.note`) and shown under the reference on
 the Commission table for adjustment and manual lines (as the preview does); earned lines carry an empty note.
 Spec asserts it. Live re-check ⬜.
 
-### F33 — The bell shows no unread count until the panel is opened  (L2.7, 2026-11-28)  ⬜ for you to decide
+### F33 — The bell shows no unread count until the panel is opened  (L2.7, 2026-11-28)  ⬜ TODO — **decided 2026-12-04 (you): refresh on window focus** (keep D5's no-Realtime; re-fetch notifications when the tab regains focus). Code change + next affiliate deploy
 By D5 (no Realtime) notifications load at sign-in and when the panel opens. A notification that arrives later (the
 code change in L2.7) has no badge until the panel is opened or the page reloaded. Options: accept (D5 as decided);
 also refetch on window focus; or Realtime (D5 b).
@@ -388,7 +397,7 @@ also refetch on window focus; or Realtime (D5 b).
 ### F34 — The automation used three browser profiles  (L2.1, 2026-11-27)  📝 note
 Because of F31: window 1 Command (root), window 2 affiliate (Nina), window 3 vendor sign-up. Stopped at the end.
 
-### F35 — Cosmetic, from the live run  (2026-11-27/28)  ⬜ for you to decide
+### F35 — Cosmetic, from the live run  (2026-11-27/28)  ⬜ TODO — **decided 2026-12-04 (you): fix all four** — (a) phone tab bar, (b) say it once, (c) no count when empty, (d) badge a negative manual line "Adjustment" (as the preview). Code change + next affiliate deploy
 (a) At 390px the tab bar scrolls sideways with a visible desktop scrollbar and "Withdraw" cut off.
 (b) The balance card says "Withdrawals aren't open yet" twice (sub-line and sentence) when no minimum is set.
 (c) An empty Commission list shows "0 of 0 lines" above "No commission yet".
@@ -402,11 +411,11 @@ when it was first held), so `getMyCodeChanges()` and the `ReferralCodeChange` ty
 (d) `NotBuiltYet/` removed (`gio trash`): F25 done. (e) Writes (request, cancel, check, change) call
 `onAccessProblem` on a 42501 (B2's second half).
 
-### F37 — Staff view still says "You have reached the minimum."  (L4.9, 2026-11-29)  ⬜ for you to decide (cosmetic)
+### F37 — Staff view still says "You have reached the minimum."  (L4.9, 2026-11-29)  ⬜ TODO — **decided 2026-12-04 (you): hide the meter and that sentence for staff** (`withdraw_blocker = 'staff'`). Code change + next affiliate deploy
 For a staff affiliate the balance card shows the meter and "You have reached the minimum." although there is nothing
 to withdraw (payroll). Option: hide the meter and that sentence when `withdraw_blocker = 'staff'`.
 
-### F39 — Staging affiliate is behind Vercel Authentication  (S3, 2026-11-29)  🔄 the user turned Deployment Protection off (2026-11-29); re-check: `200`, no redirect — left open for you to close
+### F39 — Staging affiliate is behind Vercel Authentication  (S3, 2026-11-29)  ✅ closed by you 2026-12-04 — the user turned Deployment Protection off (2026-11-29); re-check: `200`, no redirect
 `curl -sIL https://staging-affiliate.ezzy.ph/` → `302` to `vercel.com/sso-api?…` → Vercel's login page, while
 staging-command, staging-vendor and staging-booker each answer `200` with `x-robots-tag: noindex, nofollow, noarchive`.
 So the project has Vercel **Deployment Protection** on this domain (new projects default to it). Affiliates and the
@@ -415,7 +424,7 @@ as the other three staging projects are; then the agent re-runs S3's check. The 
 `ea6fccd` ("Version 0.2.0", pushed as `release/version-0.2.0`) = `4247f9f` + the version bump in `package.json` /
 `package-lock.json` only (`git diff --stat`). Deployment id: ⬜ to record for P3.
 
-### F40 — The staging sign-in page shows the placeholder domain  (S3, 2026-11-29)  🔄 fixed 2026-11-30 by the user's redeploy of a staging deployment without the build cache — verified by the agent (below); left open for you to close
+### F40 — The staging sign-in page shows the placeholder domain  (S3, 2026-11-29)  ✅ closed by you 2026-12-04 — fixed 2026-11-30 by the user's redeploy of a staging deployment without the build cache — verified by the agent (below)
 S3's check, agent-run: `curl -sI https://staging-affiliate.ezzy.ph/` → `200`, `x-robots-tag: noindex, nofollow, noarchive`,
 `robots.txt` `Disallow: /`; CSP `connect-src 'self' https://fbxbwnfeimzhgxpshdpa.supabase.co wss://…` (staging only);
 the 14 first-load chunks contain the staging ref twice, the production ref 0 times, no `service_role`, no
@@ -438,6 +447,12 @@ the home page was 64 s old; no first-load file holds the placeholder and one (`1
 `staging-affiliate.ezzy.ph`; headless Chromium: status 200, the sign-in page shows `staging-affiliate.ezzy.ph`, no page
 errors; still staging-only `connect-src`, noindex, no production ref, no `service_role`. Lesson: the env var was missing
 from the custom "staging" environment, and only a redeploy of a deployment **in that environment** picks it up.
+
+### F41 — All four apps sign out globally, even from the normal "Sign out" button  (2026-12-04)  ⏸ PARKED — **decided 2026-12-04 (you): a separate plan after this release** (cross-app; one sign-out policy for affiliate, Command, vendor and booker). Unblocks when this release is done and that plan is written
+`affiliate/services/auth.service.ts:10`, `command/services/auth.service.ts:9`, `vendor/services/auth.service.ts:10` and
+`booker/services/auth.service.ts:28` all call `auth.signOut()` with Supabase's default **global** scope, so signing out
+of any one app ends the person's sessions in every app and on every device. Found while deciding F29 (which fixes only
+the affiliate app's refusal path). A shared policy would be a cross-app change and its own plan. Not changed.
 
 ### F38 — L4 automation notes  (2026-11-29)  📝
 Command's withdrawal page's back button reads "Withdrawals", not "All affiliates", and an early fill on a re-rendering
@@ -946,7 +961,7 @@ Inviting before the app is confirmed mints set-password tokens that validate now
 | S2 ✅ 2026-11-30 (six vars as Config, attached to "staging"; `NEXT_PUBLIC_APP_DOMAIN` added late, F40) | 👤 | New Vercel project per D8, root `affiliate/`. Staging env: `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` (staging's **publishable** key), `NEXT_PUBLIC_APP_NAME=Ezzy Affiliate`, `NEXT_PUBLIC_APP_DOMAIN=staging-affiliate.ezzy.ph` (setup F26: `.env.local` holds vendor's), `NEXT_PUBLIC_APP_URL=https://staging-affiliate.ezzy.ph`, `NEXT_PUBLIC_VENDOR_URL=https://staging-vendor.ezzy.ph`. **Not set:** `ALLOW_INDEXING`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYOUT_ENCRYPTION_KEY` (the app must never hold the last two) | ⛔ no server secret in the project |
 | S3 ✅ 2026-11-30 (host check ✅; F40 fixed by a staging redeploy; deployment id still to record for P3) | 👤 | Deploy `affiliate` to staging; DNS for `staging-affiliate.ezzy.ph`; note the deployment id for P3 | 🤖 `curl -sI https://staging-affiliate.ezzy.ph/ \| grep -io "connect-src[^;]*"` names `fbxbwnfeimzhgxpshdpa`; `x-robots-tag: noindex`; sign-in page loads |
 | S4 🔄 2026-11-30 (done by the user; the agent can't read Auth settings without a management token, so it is confirmed by behaviour at S7.2) | 👤 | Staging Supabase → Auth → URL Configuration: add exactly `https://staging-affiliate.ezzy.ph` (bare origin) | ⛔ entry exact, no trailing slash |
-| S5 🔄 2026-11-30 (set + Command redeployed, per the user; read-only: no invitation sent yet in the last 6 h, so unproven until a "Send invitation" shows "Sent"; new Command deployment id still to record in plan 2's P4) | 👤 | **Only after S3's check:** staging Command `PORTAL_URL_AFFILIATE=https://staging-affiliate.ezzy.ph` → redeploy Command staging from the same commit `9ed912e`; record the new deployment id and write it into plan 2's P4 (F15) | ⛔ value is scheme + host only; Import → "Send invitation" no longer says "not configured" |
+| S5 🔄 2026-11-30 (Command deployment now recorded 2026-12-04: `command-6al0ufj4f-thumbtapers-projects.vercel.app` (staging, created 2026-12-01, `release/version-0.36.0` at `481e74c` = plan 2's tested `9ed912e` + plan 3b's `a0407d7` label + the 0.36.0 bump only, checked with `git log`/`git diff`); still unproven until a "Send invitation" shows "Sent"; earlier note: set + Command redeployed, per the user; read-only: no invitation sent yet in the last 6 h, so unproven until a "Send invitation" shows "Sent"; new Command deployment id still to record in plan 2's P4) | 👤 | **Only after S3's check:** staging Command `PORTAL_URL_AFFILIATE=https://staging-affiliate.ezzy.ph` → redeploy Command staging from the same commit `9ed912e`; record the new deployment id and write it into plan 2's P4 (F15) | ⛔ value is scheme + host only; Import → "Send invitation" no longer says "not configured" |
 | S6 | 👤 | Test accounts per D7 (re-address TSTREF2 / grant its portal / create the new affiliate) | 🤖 read-only: portals and emails as intended |
 | S7 | 👤 + 🤖 | Staging checks (Verification → staging, S7.1–S7.17) | ⛔ all green |
 

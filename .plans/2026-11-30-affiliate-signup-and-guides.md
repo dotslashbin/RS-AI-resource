@@ -241,7 +241,7 @@ The first full run failed 11 Vendors/Commission specs: the modal made the page i
 marks the guide seen unless `?guide=auto` (`app/ui-gallery/useGallery.ts`). An affiliate with no code
 still gets the guide regardless (D7), so the `fresh` specs close it first.
 
-### F22 — Pre-existing: Command's lint has 21 problems in files this plan does not touch  (stage 3, 2026-11-30)  ⬜ for you to decide
+### F22 — Pre-existing: Command's lint has 21 problems in files this plan does not touch  (stage 3, 2026-11-30)  ⬜ TODO — **decided 2026-12-04 (you): fix all 21 in this release** (same backlog as plan 2 F24). Touches unrelated Command files: needs its own machine checks (tests, tsc, build, Playwright) and a **new Command staging deploy**, which moves plan 2's P4 target off `command-6al0ufj4f…` again; do it before the tester's run
 `npm run lint` in `command/` reports 16 errors and 5 warnings in `app/api/users/route.ts`,
 `components/closures/ClosureQueue/`, `hooks/mutations/…`, `services/users.service.ts` and others. The three
 files I3 changed lint clean (`npx eslint` on each). Not fixed here (surgical changes).
@@ -273,26 +273,26 @@ person lands signed in); `confirmSignupReady()` never resolves on that path, so 
 Re-run with a fresh account: real `GET /`, URL `http://localhost:3003/`, guide on step 1. The token was
 one-time, so a replay could not sign anyone in; the fix is about not leaving it in history.
 
-### F27 — Pre-existing: the service worker serves stale dev chunks  (L6, 2026-11-30)  ⬜ for you to decide (dev only)
+### F27 — Pre-existing: the service worker serves stale dev chunks  (L6, 2026-11-30)  ⬜ TODO — **decided 2026-12-04 (you): don't register the worker under `next dev`, affiliate app only** (production unchanged; Command's copy stays, plan 2 F43)
 `public/sw.js` (plan 3, copied from command) caches `/_next/static/`. In `next dev` chunk names carry no
 content hash (`app/page.js`), so after a code change the browser kept running the old `client.ts` until the
 worker and its `offline-v2` cache were cleared (two of the first F26 fix attempts looked like failures
 for this reason). Production chunks are hashed, so deployed builds are not affected. Options: skip
 registration in development, or clear site data when testing a change locally.
 
-### F28 — The sign-up form's error line can sit below the fold  (L12, 2026-11-30)  ⬜ for you to decide (cosmetic)
+### F28 — The sign-up form's error line can sit below the fold  (L12, 2026-11-30)  ⬜ TODO — **decided 2026-12-04 (you): scroll the error into view and focus it** (layout unchanged). Code change + next affiliate deploy
 At an ~800px-tall window the red line under the policy links (e.g. the D6 sentence) renders below the
 visible area; the person has to scroll to see why nothing happened. Option: move the error above the
 agreement, or scroll it into view.
 
-### F29 — The guide's tab strip shows a horizontal scrollbar  (L6/L10, 2026-11-30)  ⬜ for you to decide (cosmetic)
+### F29 — The guide's tab strip shows a horizontal scrollbar  (L6/L10, 2026-11-30)  ⬜ TODO — **decided 2026-12-04 (you): hide the scrollbar** (`scrollbar-width: none` + WebKit equivalent on `.tabs`; still scrollable). Next affiliate deploy
 In Chromium on Linux (classic scrollbars) a grey scrollbar shows under the tabs; the preview had none.
 Option: `scrollbar-width: none` on `.tabs` (the edge fade already says there is more).
 
-### F30 — "New to Ezzy Affiliate? Create an account" wraps to two lines  (L1, 2026-11-30)  ⬜ for you to decide (cosmetic)
+### F30 — "New to Ezzy Affiliate? Create an account" wraps to two lines  (L1, 2026-11-30)  ✖ accepted as is — **decided 2026-12-04 (you): no change** (two lines reads fine)
 The 252px panel puts the link on its own line; the preview showed one line.
 
-### F31 — Two copy lines assume a code exists  (L8, 2026-11-30)  ⬜ for you to decide (cosmetic)
+### F31 — Two copy lines assume a code exists  (L8, 2026-11-30)  ⬜ TODO — **decided 2026-12-04 (you): fix both texts** (while no code is chosen, point to "Create your referral code"). Next affiliate deploy
 While only the starter code exists: Settings' subtitle "Your referral code and the codes you have used
 before.", and Vendors' empty state / Overview's "Your vendors" card "Share your link…" (there is no link yet).
 
@@ -748,10 +748,10 @@ before or after). The app must not deploy before M1: the route's `rpc` would 404
 | # | Who | Step | Check | Plan 3 effect |
 |---|---|---|---|---|
 | S1 ✅ 2026-12-04 (applied by the user; agent, read-only: `migration list --remote` target backbone-staging, none pending, none remote-only, `20261130000001` listed; codes and history CHECKs include `signup`; `legal_acceptances` accepts `affiliate_signup` / `rewards`; `affiliate_signup_confirm` type row and `affiliate_signup_create()` present; newest `20261203000001` from another plan) | 👤 | `cd backbone && npx supabase migration list --remote` → `npx supabase db push --remote --dry-run` → `db push --remote` | ⛔ only `20261130000001` pending; target `fbxbwnfeimzhgxpshdpa`; 🤖 read-only: the function exists, `service_role`-only, CHECKs widened | none (plan 3's S1 is done) |
-| S2 | 👤 | Affiliate Vercel project, **staging** env: add `SUPABASE_SERVICE_ROLE_KEY` (staging's service-role/secret key; server-only, not `NEXT_PUBLIC_`) | ⛔ no `NEXT_PUBLIC_` name holds it; `PAYOUT_ENCRYPTION_KEY` still absent | **Reverses plan 3's S2 "Not set: `SUPABASE_SERVICE_ROLE_KEY`"** (note added there) |
-| S3 | 👤 | **If D10 = (a):** staging Auth → Emails: SMTP is Resend; Templates → **Confirm signup** checked (I4); Rate Limits → emails/h noted (A3). **If (b):** nothing here (the notification type ships in M1) | ⛔ SMTP on (a) | none |
-| S4 | 👤 | Deploy `affiliate` to staging from a new release branch (e.g. `release/version-0.3.0`) with this plan's commits | 🤖 `curl -sI` as plan 3's S3; sign-in page shows "Create an account"; **record the deployment id** | **Replaces the deployment plan 3's P3 promotes** (`ea6fccd` → the new one) |
-| S5 | 👤 | Redeploy Command staging with I3 | 🤖 Command code history shows "Starter code (sign-up)" for the S6.1 account | **Moves plan 2's P4 target** (record this id, not S5's) |
+| S2 🔄 2026-12-04 (added as Sensitive and redeployed, per the user; agent: no `sb_secret_…`, no `service_role` JWT, no `SUPABASE_SERVICE_ROLE_KEY` name and no production ref in any of the 14 public files; that the key works is proven by S6.1's sign-up) | 👤 | Affiliate Vercel project, **staging** env: add `SUPABASE_SERVICE_ROLE_KEY` (staging's service-role/secret key; server-only, not `NEXT_PUBLIC_`) | ⛔ no `NEXT_PUBLIC_` name holds it; `PAYOUT_ENCRYPTION_KEY` still absent | **Reverses plan 3's S2 "Not set: `SUPABASE_SERVICE_ROLE_KEY`"** (note added there) |
+| S3 ✅ 2026-12-04 (nothing to do: D10 = (b), the confirmation goes as an `affiliate_signup_confirm` notification; S1 verified that type row on staging) | 👤 | **If D10 = (a):** staging Auth → Emails: SMTP is Resend; Templates → **Confirm signup** checked (I4); Rate Limits → emails/h noted (A3). **If (b):** nothing here (the notification type ships in M1) | ⛔ SMTP on (a) | none |
+| S4 🔄 2026-12-04 (live: the sign-in page shows "New to Staging Affiliate? Create an account" (headless Chromium, no page errors); `GET /api/auth/register` and `/api/auth/resend-confirmation` → 405, so both routes are deployed; 200, noindex, staging-only `connect-src` as plan 3's S3; deployed from `release/version-0.2.0`, which holds `bd445f8`; **deployment id still to record**) | 👤 | Deploy `affiliate` to staging from a new release branch (e.g. `release/version-0.3.0`) with this plan's commits | 🤖 `curl -sI` as plan 3's S3; sign-in page shows "Create an account"; **record the deployment id** | **Replaces the deployment plan 3's P3 promotes** (`ea6fccd` → the new one) |
+| S5 ✅ 2026-12-04 (deployed: `command-6al0ufj4f-thumbtapers-projects.vercel.app` (staging, created 2026-12-01, `release/version-0.36.0` at `481e74c` = plan 2's tested `9ed912e` + plan 3b's `a0407d7` label + the 0.36.0 bump only, checked with `git log`/`git diff`); staging-command answers 200 from that build; the label itself is checked in S6.6) | 👤 | Redeploy Command staging with I3 | 🤖 Command code history shows "Starter code (sign-up)" for the S6.1 account | **Moves plan 2's P4 target** (record this id, not S5's) |
 | S6 | 👤 + 🤖 | This plan's staging checks S6.1–S6.8 (below), **then** plan 3's S6 and S7 on the same deployment | ⛔ all green | plan 3's S7 waits for this |
 
 ⛔ **Staging fully green (this plan's S6 + plan 3's S7) before anything touches production.**
