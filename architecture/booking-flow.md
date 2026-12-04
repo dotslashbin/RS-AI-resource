@@ -233,8 +233,9 @@ The two modes are chosen by `duration_unit`, never asked. Step 1 cards are dedup
 `(code, granularity)` so an hourly and a day-based `COURT` are separate cards and the
 wizard can never open in the wrong mode.
 
-**Local duration-picker update (verified 2026-12-04; hosted release pending).**
-The current local Step 3 supports date spans. Daily selections are limited to 30 calendar
+**Duration-picker update (2026-12-04).** Local checks passed; staging deployment is
+user-confirmed, team verification pending; production pending. Schedule selection
+(wizard step 1, implemented in Step3Schedule) supports date spans. Daily selections are limited to 30 calendar
 days; minute/hour/week/month selections retain 12 whole offering blocks. Each maximum
 is shortened by the schedule boundary, capacity or the caller's overlapping booking,
 stopping at the first unavailable unit. A month remains 30 days. Presets include a
@@ -246,43 +247,16 @@ RPC (migration `20261203000001`), including reservations that started earlier. I
 consumer pages long spans in batches of 500. The historical gap below describes older
 releases, not the verified local implementation. See `.plans/2026-12-03-vendor-settings-grouped.md`.
 
-> **⚠️ Step 3 has no date-granular render arm — the mode is a dead end.**
->
-> **Detection shipped; the UI for it did not.** Everything upstream of the render layer
-> is correct, which is what makes this easy to mistake for working. All paths below are
-> under `booker/components/booking/`:
->
-> | | |
-> |---|---|
-> | The mode is detected | `useStep3Schedule.ts:39` — `dateGranular` is true when every schedule's unit is date-granular |
-> | The span is computed and returned | `useStep3Schedule.ts:63,90` — `dateRange` via `getDateRange()` |
-> | …and consumed by nothing | `Step3Schedule.tsx:26` destructures only `{ dateGranular, unitLabel, availableDays, slotViews, maxQuantity }` |
-> | `slotViews` is empty in this mode | `useStep3Schedule.ts:42` short-circuits on `dateGranular` |
-> | So the panel renders the wrong copy | `Step3Schedule.tsx:101-102` — *"No time slots available for this date."* |
-> | And the step can never be passed | `useBookingWizard.ts:116` — `step === 3 && !!date && !!time`, and nothing sets `time` in this mode |
->
-> ⚠️ **CORRECTED 2026-10-03 — that dead end is no longer reachable.** The paragraph below
-> described the pre-guard behaviour and outlived it. `OfferingPage.tsx:145-151` **refuses to
-> start the wizard** for a date-granular offering: the Book button is disabled and reads
-> *"Booking by date isn't available yet"*, with a line explaining that it is booked by the
-> day/week/month. `useBookingWizard.ts:96-100` records the same guard at the other end.
->
-> So the honest statement is: **a day/week/month offering is listed and not bookable, and the
-> booker is told so before entering the flow** — not that they get trapped in a calendar. The
-> inventory above is still accurate about what is half-built, and the database side is still
-> complete (`check_booking_placement()` validates date-granular spans); only the booker's
-> render arm and `canNext` are missing.
->
-> **`booker/visual-tests/pilot.spec.ts:78` does not catch this.** It asserts the *absence*
-> of time slots, which is the intended half of the behaviour, and never asserts that the
-> booker can proceed. It is green today.
->
-> Fixing it means rendering the `dateRange` the hook already returns and widening
-> `canNext` to accept a date-granular selection. Tracked under "Carried forward" in
-> `.plans/2026-08-03-offering-duration-and-booking-units.md`.
+**History:** the date-mode dead end and disabled “Check dates” gate were fixed in
+October 2026 (plan `2026-10-02-booker-search-and-booking-gaps.md`). The December
+availability picker replaces the previous date occupancy summary and duration selector.
+Do not treat historical missing-render warnings as current implementation gaps.
 
-**`canNext`:** `!!date && !!time` — see the warning above; this is why the date-granular
-mode cannot be completed.
+**Schedule progression:** requires a date, a time for minute/hour offerings, and a
+positive safe whole quantity within the successfully fetched maximum. Date offerings
+set no time. Unknown availability disables Next and offers retry. Confirmation fetches
+availability again; a changed maximum returns the booker to Schedule, while the database
+placement trigger remains the final concurrency guard.
 
 ~~**Future:** Capacity tracking~~ **Done (2026-08)** — each slot shows spaces remaining, counted by overlap per slot.
 

@@ -30,7 +30,7 @@ insert (2026-11-11, `booking-flow.md` → "Free offerings").
 
 | Step | UI | Data source |
 |------|----|------------|
-| 1 — Schedule | Calendar + derived slot grid (start–end, spaces left, quantity). **Date-granular offerings get no render arm — see Known Gaps** | `schedules` ÷ the offering's duration; occupancy counted per slot |
+| 1 — Schedule | Calendar with time slots or date span; availability-based preset/custom duration. Daily cap 30 calendar days; other units 12 blocks. Staging deployment user-confirmed 2026-12-04; team verification pending. | `schedules`, slot occupancy and overlap-aware `get_date_booking_availability`; see `booking-flow.md` |
 | 2 — Documents | Per-requirement file upload with progress bar | `offering.requirements` JSONB field (fetched from DB via `offerings` table) |
 | 3 — Review | Summary review screen | Review only — no DB writes |
 | 4 — Pay | Booking summary + Pay button | Writes booking to `bookings` → creates PayMongo Checkout Session → redirects to PayMongo hosted payment page |
@@ -263,7 +263,7 @@ Philippine text correctly) and a print view.
 
 #### Settings Page
 - Display name, email, and phone (read-only) — name/email from the Supabase Auth session, phone from `profiles.phone` (via `useSettingsPage`)
-- Appearance / dark-mode toggle. **The toggle needs a `mounted` guard** — `resolvedTheme` is `undefined` during SSR, and `ThemeProvider` sets `defaultTheme="dark"` (`app/layout.tsx`), so a first-time visitor resolved to dark on the client while the server had rendered the knob "off". That mismatched on hydration for every such visitor, in both colour schemes, until the guard was added on 2026-08-10. Theme state lives in `useSettingsPage`, not the `.tsx`.
+- Appearance / dark-mode toggle. **The toggle needs a hydration guard** — `resolvedTheme` is `undefined` during SSR, and `ThemeProvider` sets `defaultTheme="dark"` (`app/layout.tsx`), so rendering the client value immediately can mismatch the server's “off” state. `useSettingsPage` owns theme state; the December 2026 local lint cleanup uses `useHydrated` from `hooks/useBrowserStorage.ts` (`useSyncExternalStore`, false server snapshot / true client snapshot) instead of setting mounted state in an effect. Local checks passed; cleanup staging deployment/verification pending.
 - **Password card** (2026-08-10, `components/settings/SecurityCard/`) — change your own password; see `auth-and-roles.md` → "Changing a password while signed in"
 - Logout
 
@@ -414,7 +414,9 @@ Plan `.plans/2026-11-29-vendor-offerings-share-page.md`. Live in production 2026
 
 - ~~**A date-granular offering cannot be booked at all.**~~ ✅ **Fixed 2026-10-03/04.** The
   wizard gained the mode (one date plus a quantity), the Offering page gained a working
-  "Check dates", and the date mode now shows "N left on this date".
+  "Check dates". The December 2026 duration picker replaces the old “N left” summary
+  with an overlap-aware continuous maximum and custom whole-unit input; local checks
+  passed, staging deployment is user-confirmed and team verification is pending.
   ⚠️ **It shipped behind a dead gate for a day**: `hasDateSchedule` was declared and never
   set, so "Check dates" was disabled for **every** such offering and nobody could reach the
   mode. `OfferingPage` fetches on mount and had **no fixture**, so nothing caught it. Since
@@ -762,7 +764,7 @@ onboarded a second time because the guide changed shape.
 - Save changes writes to `vendors` table
 
 #### Settings Page
-- Local implementation verified 2026-12-04; staging and production pending under `.plans/2026-12-03-vendor-settings-grouped.md`.
+- Local implementation verified 2026-12-04; staging deployment user-confirmed the same day, team verification pending; production pending under `.plans/2026-12-03-vendor-settings-grouped.md`.
 - Grouped overview: Business & payouts (payout details and existing business profile), Preferences (keyboard-operable theme switch), Security, and a separate account closure entry.
 - Payout, password and closure open focused detail views. Onboarding's payout action opens payout directly; Back restores focus to the overview action. Refresh returns to the overview. Payout replacement fields remain blank and saved destinations remain masked.
 - SettingsPage uses its companion controller hook and CSS module with existing `sp-*` theme tokens. Existing SecurityCard and AccountDeletionCard own password and closure behaviour.

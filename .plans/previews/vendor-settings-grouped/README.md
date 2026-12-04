@@ -1,6 +1,6 @@
 # vendor-settings-grouped — visual preview
 
-**Date:** 2026-12-03 · **Status:** for review before implementation planning — **not an implementation.**
+**Date:** 2026-12-03 · **Plan:** [Vendor Settings and Booker duration picker](../../2026-12-03-vendor-settings-grouped.md) · **Status:** approved design reference; implementation verified locally, staging deployment user-confirmed 2026-12-04; team verification and production pending. This artifact remains a static preview.
 
 Open [index.html](index.html) directly in a browser (no server). The **PREVIEW** bar picks a
 screen and a theme; query parameters select a state, e.g. `index.html?screen=default&theme=dark`.
