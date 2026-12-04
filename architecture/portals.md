@@ -762,9 +762,10 @@ onboarded a second time because the guide changed shape.
 - Save changes writes to `vendors` table
 
 #### Settings Page
-- Appearance / dark-mode toggle
-- **Password card** (2026-08-10, `components/settings/SecurityCard/`) — change your own password; see `auth-and-roles.md` → "Changing a password while signed in"
-- Styled with Tailwind utilities on the `sp-*` tokens; this page has no CSS module, so a new card follows the same idiom rather than introducing one
+- Local implementation verified 2026-12-04; staging and production pending under `.plans/2026-12-03-vendor-settings-grouped.md`.
+- Grouped overview: Business & payouts (payout details and existing business profile), Preferences (keyboard-operable theme switch), Security, and a separate account closure entry.
+- Payout, password and closure open focused detail views. Onboarding's payout action opens payout directly; Back restores focus to the overview action. Refresh returns to the overview. Payout replacement fields remain blank and saved destinations remain masked.
+- SettingsPage uses its companion controller hook and CSS module with existing `sp-*` theme tokens. Existing SecurityCard and AccountDeletionCard own password and closure behaviour.
 
 #### Layout
 - Sidebar with vendor name (fetched from DB for logged-in user's vendor)

@@ -1,0 +1,21 @@
+/*
+ * booker-duration-choice — SCREEN-SPECIFIC rules only.
+ *
+ * Tokens are in `tokens.css` and shared chrome in `chrome.css` — both generated
+ * from `_shared/`, so do not restate a token or a chrome class here. If a rule would be
+ * useful to the next preview, it belongs in `_shared/booker.css` instead.
+ *
+ * ⚠️ No inline `style=""` in screens.js — AT ALL. `style-src 'self'` blocks a style
+ * attribute and reports it as a console error, which is check 2. A dynamic value becomes a
+ * `data-` attribute with its mapping here.
+ */
+.duration { max-width: 520px; margin: 5vh auto; padding: 20px 20px 100px; }
+.duration h1, .duration h2, .duration label, .duration output { color: var(--db-strong); }
+.duration h1 { margin: 6px 0 22px; }
+.duration section { padding: 24px; }
+.duration h2 { margin: 18px 0 6px; font-size: 20px; }
+.duration p { font-size: 14px; line-height: 1.5; }
+.duration select, .duration input { display: block; width: 100%; min-height: 46px; font: inherit; padding: 8px 12px; margin: 10px 0 16px; }
+.duration :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.duration #feedback:not(:empty) { font-weight: 600; margin-bottom: 12px; color: var(--db-strong); }
+.duration output:not(:empty) { display: block; padding-top: 16px; border-top: 1px solid var(--db-card-border); }

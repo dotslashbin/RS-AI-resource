@@ -233,6 +233,19 @@ The two modes are chosen by `duration_unit`, never asked. Step 1 cards are dedup
 `(code, granularity)` so an hourly and a day-based `COURT` are separate cards and the
 wizard can never open in the wrong mode.
 
+**Local duration-picker update (verified 2026-12-04; hosted release pending).**
+The current local Step 3 supports date spans. Daily selections are limited to 30 calendar
+days; minute/hour/week/month selections retain 12 whole offering blocks. Each maximum
+is shortened by the schedule boundary, capacity or the caller's overlapping booking,
+stopping at the first unavailable unit. A month remains 30 days. Presets include a
+custom positive-integer input; invalid or unknown availability disables progression.
+Availability is checked again before submission, with placement enforced by the existing
+database guard. Date summaries show the inclusive last day; hourly summaries wrap midnight.
+`get_date_booking_availability(uuid,date,integer)` is the additive authenticated aggregate
+RPC (migration `20261203000001`), including reservations that started earlier. Its Booker
+consumer pages long spans in batches of 500. The historical gap below describes older
+releases, not the verified local implementation. See `.plans/2026-12-03-vendor-settings-grouped.md`.
+
 > **⚠️ Step 3 has no date-granular render arm — the mode is a dead end.**
 >
 > **Detection shipped; the UI for it did not.** Everything upstream of the render layer
