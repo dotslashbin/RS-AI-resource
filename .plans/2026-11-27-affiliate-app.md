@@ -42,6 +42,11 @@ user says go.**
 > **2026-12-05: committed and deployed.** Commits (by the user, `/auto-git`): affiliate `6c76539` (`release/version-0.2.0`),
 > command `ec39bb2` (`release/version-0.36.0`), root `4318497`. Both pushed and on staging; the agent confirmed each host
 > serves its new commit: affiliate `dpl_4TbEn5w2prTxuKwx3mRL6xBrqcFo` (staging, `release/version-0.2.0` at `6c76539`, the fix batch on top of `bd445f8`) → **P3**; Command `dpl_Eb1h84QjpFJ7oy4V97r8WRBX8jfd` (staging, `release/version-0.36.0` at `ec39bb2`, the lint cleanup on top of `481e74c`) → **plan 2's P4**.
+> **2026-12-05, plan 3b S6 run: the affiliate deployment changed.** Plan 3b's F32 (the confirm link used
+> `affiliate-gamma-rust.vercel.app` because `NEXT_PUBLIC_APP_URL` wasn't in the build) was fixed by a redeploy by the user:
+> **`affiliate-fctui85l9-thumbtapers-projects.vercel.app`** (staging, `release/version-0.2.0`, same commit; `dpl_` id
+> not yet read). **It replaces `dpl_4TbEn…` as what P3 promotes, and S6/S7 run on it.** Plan 3b F33 (Settings shows
+> the starter code after the guide creates the code) may need one more affiliate deploy first: see plan 3b.
 > **Next:** the tester runs plan 3b S6, then this plan's S6/S7 (with the F29 / F33 live checks, the 390px tab bar, the guide
 > tabs and Command's 404 link). Then you close the 🔄 findings you are satisfied with.
 

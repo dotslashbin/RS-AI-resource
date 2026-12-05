@@ -321,6 +321,43 @@ vendors."; Vendors' empty state "Create your referral code, then share your link
 soon as they sign up."; the Overview card "No vendors yet. Create your referral code to refer one." (`YourVendorsCard`
 gained `noCodeYet`). The usual texts otherwise. Spec on the `fresh` and `empty` fixtures.
 
+### F32 — Staging's confirm link points at `affiliate-gamma-rust.vercel.app`, which answers 404  (S6.1, 2026-12-05)  ⬜ TODO — blocks S6.3–S6.5 — **decided 2026-12-05 (you): option (a)** → 🔄 2026-12-05: the user redeployed staging (`affiliate-fctui85l9-thumbtapers-projects.vercel.app`, environment staging, `release/version-0.2.0`, Ready; `dpl_` id not read); 🤖 `og:image` on `staging-affiliate.ezzy.ph` is now `https://staging-affiliate.ezzy.ph/icons/icon-512.png`, and the re-run S6.1 link points at `staging-affiliate.ezzy.ph` and confirmed the account. Left open for you to close; production's P4 note stands
+Seen on `dpl_4TbEn5w2prTxuKwx3mRL6xBrqcFo` (`6c76539`). The `affiliate_signup_confirm` notification for
+`s6-test-1@example.com` holds a link to `https://affiliate-gamma-rust.vercel.app/?confirm=…` (read-only SQL, host
+and path only), and that host answers **404** (`curl -sI`), so the account can't be confirmed. The same build's
+`og:image` is `https://affiliate-gamma-rust.vercel.app/icons/icon-512.png`. `lib/siteUrl.ts` `resolveSiteUrl()`
+(used by `lib/signupEmail.server.ts:26`) falls back to `VERCEL_PROJECT_PRODUCTION_URL` only when
+`NEXT_PUBLIC_APP_URL` is empty, so **this build ran without `NEXT_PUBLIC_APP_URL`**, even though plan 3's S2 records
+it as set to `https://staging-affiliate.ezzy.ph`. Not verified why (the agent can't read Vercel env vars). Likely
+causes: the variable isn't attached to the environment this deployment was built for, its value is blank, or the
+build reused a cache from before it was added.
+**Risk beyond staging:** once the production custom domain is added to this Vercel project,
+`VERCEL_PROJECT_PRODUCTION_URL` becomes the production host, so a staging build without the variable would send
+staging tokens to **production's** app. Production's P4 should check that `NEXT_PUBLIC_APP_URL` is in the
+production build, not only in the env list.
+**Fix (👤, proposed):** Vercel → affiliate project → staging env: check that `NEXT_PUBLIC_APP_URL=https://staging-affiliate.ezzy.ph`
+(Config, attached to staging); redeploy with the build cache off; record the new deployment id (it becomes what
+plan 3's P3 promotes). 🤖 Check that `og:image` shows `staging-affiliate.ezzy.ph`, then re-run S6.1 (a fresh sign-up,
+or "Send it again" on `s6-test-1` after its 5-minute throttle) and S6.3–S6.6.
+
+### F33 — After the guide creates the code, Settings shows the starter code until a reload  (S6.3/S6.4, 2026-12-05)  ⬜ TODO — breaks B5
+Seen on staging (`affiliate-fctui85l9-…`) as `s6-test-2`. Settings was open (in its "Create your code" state) when
+the code was made in the guide (opened from the compass). Behind the guide, and after closing it, Settings changed
+to its "code chosen" layout but showed **the starter code** as "Your referral code", with a **Copy code** button, and
+named it in the keep-note ("Links you've already shared keep working. NEW… will still credit you…"). The starter
+string was in the page's DOM. After a reload, Settings showed `S6TESTTWO` and listed only `S6TESTTWO`
+(`s6_3c-created.png`, `s6_4b-settings-noreload.png`, `s6_4b-settings-reload.png`). The database was right
+throughout.
+**Cause (read in the code, not proven by a fix):** `components/settings/SettingsPage/useSettingsPage.ts` and
+`components/vendors/VendorsPage/useVendorsPage.ts` load their own `code` once, on mount. The guide's `onCodeCreated` →
+the shell's `refreshCode` only flips `codeChosen` to `true`, so the page shows the "chosen" layout with its stale
+`code`. **Vendors has the same pattern** (`codeKnown` → code and `?ref=` link from the stale `code`). That is inferred
+from the code, not seen. Overview doesn't show the code. Local L7 created the code with Overview behind the guide,
+which is why it wasn't caught.
+**Fix (proposed, not decided):** have Settings and Vendors reload when `codeChosen` turns `true` (or take `code` from
+the shell), plus a spec that creates the code from the guide with each page behind it. Needs a code change and an
+affiliate redeploy, so S6.4 would be re-run.
+
 ### F16 — Pre-existing: the live sign-in inputs are 42px tall
 `affiliate/components/auth/LoginPage/LoginPage.module.css` `.input` / `.pwInput` (12px padding, 14px text).
 Under the 44px floor (ux-design §5). The preview draws 44px. → I5.
@@ -777,7 +814,7 @@ before or after). The app must not deploy before M1: the route's `rpc` would 404
 | S3 ✅ 2026-12-04 (nothing to do: D10 = (b), the confirmation goes as an `affiliate_signup_confirm` notification; S1 verified that type row on staging) | 👤 | **If D10 = (a):** staging Auth → Emails: SMTP is Resend; Templates → **Confirm signup** checked (I4); Rate Limits → emails/h noted (A3). **If (b):** nothing here (the notification type ships in M1) | ⛔ SMTP on (a) | none |
 | S4 🔄 2026-12-04 (live: the sign-in page shows "New to Staging Affiliate? Create an account" (headless Chromium, no page errors); `GET /api/auth/register` and `/api/auth/resend-confirmation` → 405, so both routes are deployed; 200, noindex, staging-only `connect-src` as plan 3's S3; deployed from `release/version-0.2.0`, which holds `bd445f8`; superseded 2026-12-05 by the fix-batch deployment `dpl_4TbEn5w2prTxuKwx3mRL6xBrqcFo` (staging, `release/version-0.2.0` at `6c76539`, the fix batch on top of `bd445f8`), which is what plan 3's P3 now promotes) | 👤 | Deploy `affiliate` to staging from a new release branch (e.g. `release/version-0.3.0`) with this plan's commits | 🤖 `curl -sI` as plan 3's S3; sign-in page shows "Create an account"; **record the deployment id** | **Replaces the deployment plan 3's P3 promotes** (`ea6fccd` → the new one) |
 | S5 ✅ 2026-12-04 (deployed: `command-6al0ufj4f-thumbtapers-projects.vercel.app` (staging, created 2026-12-01, `release/version-0.36.0` at `481e74c` = plan 2's tested `9ed912e` + plan 3b's `a0407d7` label + the 0.36.0 bump only, checked with `git log`/`git diff`); staging-command answers 200 from that build; the label itself is checked in S6.6) | 👤 | Redeploy Command staging with I3 | 🤖 Command code history shows "Starter code (sign-up)" for the S6.1 account | **Moves plan 2's P4 target** (record this id, not S5's) |
-| S6 | 👤 + 🤖 | This plan's staging checks S6.1–S6.8 (below), **then** plan 3's S6 and S7 on the same deployment | ⛔ all green | plan 3's S7 waits for this |
+| S6 🔄 2026-12-05 (7/8 ✅; S6.4 ✖ F33: Settings shows the starter code after the guide creates the code, until a reload; waits on your F33 decision, then an S6.4 re-run; F32 fixed by the user's redeploy `affiliate-fctui85l9-…`, which now replaces `dpl_4TbEn…` as what plan 3's P3 promotes) | 👤 + 🤖 | This plan's staging checks S6.1–S6.8 (below), **then** plan 3's S6 and S7 on the same deployment | ⛔ all green | plan 3's S7 waits for this |
 
 ⛔ **Staging fully green (this plan's S6 + plan 3's S7) before anything touches production.**
 
@@ -836,14 +873,28 @@ browser-local "guide seen" flag in the test profile only. Nothing was deleted; a
 ### Staging checks (S6; Auth emails go to the **real** address; notification emails go to `cto@ezzy.ph`)
 | # | Check |
 |---|---|
-| S6.1 | Sign up with an address the user can read → "Confirm your email"; the email arrives from `no-reply@ezzy.ph`; its link opens `staging-affiliate.ezzy.ph` |
-| S6.2 | 🤖 read-only: the rows as L4 |
-| S6.3 | Signed in → the guide on step 1; create a code; 🤖 read-only: `source='affiliate'`, no notification |
-| S6.4 | The starter code shown nowhere (L8) |
-| S6.5 | Compass, tabs, Escape (L10) on a phone-sized window too |
-| S6.6 | Command staging → Affiliates: the new affiliate is listed; code history label "Starter code (sign-up)" |
-| S6.7 | Existing email (one of the staging test accounts) → the D6 sentence; no new rows |
-| S6.8 | Policy links open the live ezzy.ph pages (Deals & Rewards Policy included) |
+**Run 2026-12-05 (`/sim-manual-test`): 🔄 7/8 ✅ · 1 ✖ (S6.4, F33)**. Started on `dpl_4TbEn5w2prTxuKwx3mRL6xBrqcFo` (`6c76539`): S6.1 first run ✖ (F32), S6.2, S6.7, S6.8 ✅. **S6.1 (re-run), S6.3–S6.5 ran on the user's F32 redeploy `affiliate-fctui85l9-thumbtapers-projects.vercel.app`** (staging, `release/version-0.2.0`; S6.7 and S6.8 don't depend on the env var). Both runs:
+in a visible Chromium on WSLg over CDP (fresh profile `/tmp/sim-manual-test/affiliate-s6`). The user authorised the agent
+to sign up by itself: test address `s6-test-1@example.com`, random password kept in the session scratchpad only.
+SQL read-only with `npx supabase db query --remote --read-only` (linked to `fbxbwnfeimzhgxpshdpa`). Screenshots in the
+session scratchpad `sim/shots/`. The confirmation goes as a notification (D10 = b), so on staging it arrives at
+**`cto@ezzy.ph`**, not at the address typed.
+
+| # | Check | Status |
+|---|---|---|
+| S6.1 | Sign up with an address the user can read → "Confirm your email"; the email arrives from `no-reply@ezzy.ph`; its link opens `staging-affiliate.ezzy.ph` | ✅ 2026-12-05 (re-run on the redeploy, `s6-test-2@example.com`): 200 and "Confirm your email" (`s6_1r-confirm.png`); `notification_emails` `sent`; the link's host is `staging-affiliate.ezzy.ph`; the user opened it from `cto@ezzy.ph` in the test browser → `email_confirmed_at` and `last_sign_in_at` 02:34:03 UTC, signed in, the token gone from the URL. **First run ✖ 2026-12-05 (`s6-test-1`, old build): `POST /api/auth/register` 200 and "Confirm your email" for the address (`s6_1-confirm.png`); `notification_emails` status `sent` with a Resend id (to `cto@ezzy.ph` by the override; **the user found it there 2026-12-05: "it looks good"**). **But the link's host is `affiliate-gamma-rust.vercel.app`, which answers 404 → F32** |
+| S6.2 | 🤖 read-only: the rows as L4 | ✅ 2026-12-05: unconfirmed; profile "S6 Test Affiliate One" `active`; portal `affiliate`; `affiliates` code `NEW…` (15 chars), `created_by` null, rate null, not staff; registry `signup`; change row `null → NEW…` source `signup`; 3 `affiliate_signup` consents (privacy/rewards/terms, version 2026-11-30, ezzy.ph URLs); 1 `affiliate_signup_confirm` notification (`affiliate` portal) with a `?confirm=` link; users 105 → 106, affiliates 4 → 5 |
+| S6.3 | Signed in → the guide on step 1; create a code; 🤖 read-only: `source='affiliate'`, no notification | ✅ 2026-12-05: the guide opened by itself on "Step 1 · Start here — Create your referral code", tab "Your code" selected (`s6_3b-guide.png`); `s6testtwo` → "Saved as S6TESTTWO" → Create my code → "Your code is S6TESTTWO. You're ready to share it." (`s6_3c-created.png`); SQL: current `S6TESTTWO`, registry `S6TESTTWO` source `affiliate`, change row `NEW… → S6TESTTWO` source `affiliate`, notifications still only `affiliate_signup_confirm` (no code-changed). See F33 for what Settings showed meanwhile |
+| S6.4 | The starter code shown nowhere (L8) | ✖ 2026-12-05: **before** the code: the exact starter string (compared from a private file, never printed) wasn't in the DOM or browser storage on Overview, Vendors, Commission, Withdraw, Settings, the guide or the bell ("You're all caught up."), and there was no Copy button (`s6_4-*.png`). **After** creating the code in the guide, Settings showed the starter code with Copy code until a reload → **F33** |
+| S6.5 | Compass, tabs, Escape (L10) on a phone-sized window too; no tab scrollbar (F29); no-code texts (F31) | ✅ 2026-12-05: desktop 1300px and phone 390×844. The compass ("Open the Getting Started guide") opens the guide by keyboard (Enter); ArrowRight/ArrowLeft/End/Home move selection and focus together, wrapping at both ends; Escape closes it and returns focus to the compass (when the guide opened by itself, focus goes to the body: there's no opener). F29: the tablist has `scrollbar-width: none`, no visible bar, and at 390px it scrolls (559/356px) with no bar (`s6_5-phone-settings-tab.png`). F31 before the code: Overview "No vendors yet. Create your referral code to refer one."; Vendors "Create your referral code, then share your link…"; Settings "Create your referral code to start referring vendors." |
+| S6.6 | Command staging → Affiliates: the new affiliate is listed; code history label "Starter code (sign-up)" | ✅ 2026-12-05: signed in by the user (Command v0.36.0); Affiliates lists "S6 Test Affiliate Two · s6-test-2@example.com · Partner · S6TESTTWO · 1%" (and S6 Test Affiliate One with its starter code: Command admins may see it); detail → Referral codes: "S6TESTTWO · Changed by the affiliate · 05 Dec 2026 · was NEW…" over **"Starter code (sign-up) · 05 Dec 2026"** (`s6_6c-detail.png`) |
+| S6.7 | Existing email (one of the staging test accounts) → the D6 sentence; no new rows | ✅ 2026-12-05: `s4-import-1@example.com` → 409 and "This email already has an Ezzy account. Sign in with it, or ask the Ezzy team to add affiliate access."; at a 1300×560 window the error scrolled into view and held focus (F28, `s6_7-existing.png`); before = after: users 106, profiles 106, affiliates 5, codes 7, consents 308, notifications 1084, nothing new for that user |
+| S6.8 | Policy links open the live ezzy.ph pages (Deals & Rewards Policy included) | ✅ 2026-12-05: from the sign-up form, all 9 distinct links (Referral terms, Terms, Privacy, Acceptable Use, Cookies, Refunds, Deletion, Payments, About) opened in a new tab at the expected `ezzy.ph/…` page with the matching title, `rel="noopener noreferrer"`, each 200 by `curl` (`s6_8b-deals-rewards.png`) |
+
+**Test data left (staging):** `s6-test-1@example.com` (unconfirmed, its link dead) and `s6-test-2@example.com`
+(confirmed, code `S6TESTTWO`). Each has a profile, `user_portals` row, `affiliates` row, registry and change rows,
+3 consent rows, and 1 `affiliate_signup_confirm` notification with its `notification_emails` row. The test
+browser's profile keeps `s6-test-2`'s session. Nothing deleted, nothing changed by SQL.
 Then plan 3's S6 and S7.1–S7.17 on the same deployment.
 
 ## Docs to update (I7, at stage 4; recorded at close)
