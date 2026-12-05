@@ -37,7 +37,14 @@ user says go.**
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-04 — fix batch stages A and B fixed in code; commits and staging deploys next)
+## ▶ RESUME HERE (updated 2026-12-05 — fix batch committed and on staging; the tester's run is next)
+
+> **2026-12-05: committed and deployed.** Commits (by the user, `/auto-git`): affiliate `6c76539` (`release/version-0.2.0`),
+> command `ec39bb2` (`release/version-0.36.0`), root `4318497`. Both pushed and on staging; the agent confirmed each host
+> serves its new commit: affiliate `dpl_4TbEn5w2prTxuKwx3mRL6xBrqcFo` (staging, `release/version-0.2.0` at `6c76539`, the fix batch on top of `bd445f8`) → **P3**; Command `dpl_Eb1h84QjpFJ7oy4V97r8WRBX8jfd` (staging, `release/version-0.36.0` at `ec39bb2`, the lint cleanup on top of `481e74c`) → **plan 2's P4**.
+> **Next:** the tester runs plan 3b S6, then this plan's S6/S7 (with the F29 / F33 live checks, the 390px tab bar, the guide
+> tabs and Command's 404 link). Then you close the 🔄 findings you are satisfied with.
+
 
 > **2026-12-04, fix batch stage B (Command) — fixed in code, not committed.** Plan 3b F22 (= plan 2 F24): lint 21 → 0
 > with no rule disabled; tsc 0, `npm test` 332/332, build 0, Playwright 133/133. One runtime change: the 404 page's link
@@ -1061,7 +1068,7 @@ table's P5, because it needs this plan's app confirmed first.
 |---|---|---|---|
 | P1 | 👤 | Parity: `npx supabase migration list --remote=<prod-ref>` (the `# prod` ref in `backbone/.env`, never re-link) and `--remote` | ⛔ production = staging, or staging minus exactly plan 1 M1–M7, plan 2 M1 and this M1 (F16: plan 1's push may already have applied all nine). Affiliate deployment = the one S7 tested |
 | P2 | 👤 | If M1 still pending: `npx supabase db push --remote=<prod-ref> --dry-run` → `db push --remote=<prod-ref>` | ⛔ M1 listed remote |
-| P3 | 👤 | Production env on the affiliate project (as S2, with production values: production Supabase URL and publishable key, `affiliate.ezzy.ph`, `NEXT_PUBLIC_VENDOR_URL=https://vendor.ezzy.ph`) → **Promote** the exact staging deployment from S3 → domain `affiliate.ezzy.ph` | 🤖 `connect-src` names `pdkejyjidrfxksaczvfy`; noindex; sign-in page loads |
+| P3 | 👤 | Production env on the affiliate project (as S2, with production values: production Supabase URL and publishable key, `affiliate.ezzy.ph`, `NEXT_PUBLIC_VENDOR_URL=https://vendor.ezzy.ph`) → **Promote** the exact staging deployment from S3 → domain `affiliate.ezzy.ph`. **Updated 2026-12-05: promote `dpl_4TbEn5w2prTxuKwx3mRL6xBrqcFo` (staging, `release/version-0.2.0` at `6c76539`, the fix batch on top of `bd445f8`)**, which replaces S3's (`ea6fccd`) and plan 3b S4's (`bd445f8`); found by the agent 2026-12-05 01:58 UTC, read-only: each staging page's assets carry `?dpl=<id>`; the build was matched to the commit by text only that commit has (affiliate: `scope:"local"` and both F31 sentences in the first-load chunks; Command: the 404 page's "Back to" link is now a client reference to `next/link`, where the old build rendered a plain `<a>`). The `…vercel.app` host name is not exposed to `curl`; in Vercel, open the project → Deployments and pick the one with this id (its page is `vercel.com/thumbtapers-projects/<project>/<id without dpl_>`). Promote only after plan 3b S6 and S6/S7 here pass on it | 🤖 `connect-src` names `pdkejyjidrfxksaczvfy`; noindex; sign-in page loads |
 | P4 | 👤 | Production Supabase Auth allowlist: `https://affiliate.ezzy.ph` | ⛔ exact |
 | P5 | 👤 | = plan 2 P3: production Command `PORTAL_URL_AFFILIATE=https://affiliate.ezzy.ph`, then redeploy / re-promote Command as the env checklist requires (F15) | ⛔ "Send invitation" no longer "not configured" |
 | P6 | 👤 + 🤖 | Production checks (Verification → production) — **read-only for the agent; the tax rate stays unset** (plan 2 D16) | ⛔ all green |
