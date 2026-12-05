@@ -340,7 +340,7 @@ production build, not only in the env list.
 plan 3's P3 promotes). 🤖 Check that `og:image` shows `staging-affiliate.ezzy.ph`, then re-run S6.1 (a fresh sign-up,
 or "Send it again" on `s6-test-1` after its 5-minute throttle) and S6.3–S6.6.
 
-### F33 — After the guide creates the code, Settings shows the starter code until a reload  (S6.3/S6.4, 2026-12-05)  ⬜ TODO — breaks B5
+### F33 — After the guide creates the code, Settings shows the starter code until a reload  (S6.3/S6.4, 2026-12-05)  🔄 fixed in code 2026-12-05 (the user: "fix F33 now, then I'll redeploy"), verified by machine checks below, left open for you to close after S6.4 is re-run on staging
 Seen on staging (`affiliate-fctui85l9-…`) as `s6-test-2`. Settings was open (in its "Create your code" state) when
 the code was made in the guide (opened from the compass). Behind the guide, and after closing it, Settings changed
 to its "code chosen" layout but showed **the starter code** as "Your referral code", with a **Copy code** button, and
@@ -354,9 +354,27 @@ the shell's `refreshCode` only flips `codeChosen` to `true`, so the page shows t
 `code`. **Vendors has the same pattern** (`codeKnown` → code and `?ref=` link from the stale `code`). That is inferred
 from the code, not seen. Overview doesn't show the code. Local L7 created the code with Overview behind the guide,
 which is why it wasn't caught.
-**Fix (proposed, not decided):** have Settings and Vendors reload when `codeChosen` turns `true` (or take `code` from
-the shell), plus a spec that creates the code from the guide with each page behind it. Needs a code change and an
-affiliate redeploy, so S6.4 would be re-run.
+**Fix (2026-12-05, affiliate, uncommitted):** the shell context now also carries the `code` it already reads
+(`shellContext.ts`, `SignedInShell.tsx`). `useSettingsPage.ts` and `useVendorsPage.ts` re-read when it changes,
+and report `loading` while their own copy differs from it, so a stale starter is never drawn, not even for one
+frame. New spec in `visual-tests/signup-guide.spec.ts`: "creating the code with Settings / Vendors open shows the
+new code there, never the starter (3b F33)". **Red first:** Vendors failed on the old code (the new code never
+appeared). Settings first failed on F34; with F34 fixed and only the Settings part of this fix taken out, it failed
+the same way, and passed once the fix was restored. **Machine:** `npx tsc --noEmit` 0, `npm run lint` 0, `npm test`
+160/160, `npm run build` 0, `npm run test:visual` 72/72 (70 + the 2 new), no `SUPABASE_SERVICE_ROLE_KEY` in
+`.next/static`. **Still to do (👤 + 🤖):** commit, redeploy staging, re-run S6.4 with a fresh sign-up (the guide
+used with Settings, and then Vendors, behind it).
+
+### F34 — The code form's ids clash when Settings and the guide show it together  (found fixing F33, 2026-12-05)  🔄 fixed in code 2026-12-05, left open for you to close
+`components/settings/CodeChangeForm/CodeChangeForm.tsx` hard-coded `id="code-new"`, `code-msg` and `change-title`.
+With Settings in its "Create your code" state behind the guide, both copies render. The guide's label, error
+description and section title then pointed at the **Settings** copy: the guide's field had no accessible name
+(Playwright snapshot: `textbox` with no name; Settings' named "Your code Your code"). Clicking the guide's label
+focused the field behind the dialog. **Fix:** `useCodeChangeForm.ts` takes ids from React's `useId()` and returns
+them as `ids`; the `.tsx` only uses them. `visual-tests/withdraw-settings.spec.ts` now finds the message as the
+"Change your code" region's alert instead of `#code-msg`. Verified by the same runs as F33 (the F33 Settings spec
+fills the guide's field by its label).
+
 
 ### F16 — Pre-existing: the live sign-in inputs are 42px tall
 `affiliate/components/auth/LoginPage/LoginPage.module.css` `.input` / `.pwInput` (12px padding, 14px text).
@@ -814,7 +832,7 @@ before or after). The app must not deploy before M1: the route's `rpc` would 404
 | S3 ✅ 2026-12-04 (nothing to do: D10 = (b), the confirmation goes as an `affiliate_signup_confirm` notification; S1 verified that type row on staging) | 👤 | **If D10 = (a):** staging Auth → Emails: SMTP is Resend; Templates → **Confirm signup** checked (I4); Rate Limits → emails/h noted (A3). **If (b):** nothing here (the notification type ships in M1) | ⛔ SMTP on (a) | none |
 | S4 🔄 2026-12-04 (live: the sign-in page shows "New to Staging Affiliate? Create an account" (headless Chromium, no page errors); `GET /api/auth/register` and `/api/auth/resend-confirmation` → 405, so both routes are deployed; 200, noindex, staging-only `connect-src` as plan 3's S3; deployed from `release/version-0.2.0`, which holds `bd445f8`; superseded 2026-12-05 by the fix-batch deployment `dpl_4TbEn5w2prTxuKwx3mRL6xBrqcFo` (staging, `release/version-0.2.0` at `6c76539`, the fix batch on top of `bd445f8`), which is what plan 3's P3 now promotes) | 👤 | Deploy `affiliate` to staging from a new release branch (e.g. `release/version-0.3.0`) with this plan's commits | 🤖 `curl -sI` as plan 3's S3; sign-in page shows "Create an account"; **record the deployment id** | **Replaces the deployment plan 3's P3 promotes** (`ea6fccd` → the new one) |
 | S5 ✅ 2026-12-04 (deployed: `command-6al0ufj4f-thumbtapers-projects.vercel.app` (staging, created 2026-12-01, `release/version-0.36.0` at `481e74c` = plan 2's tested `9ed912e` + plan 3b's `a0407d7` label + the 0.36.0 bump only, checked with `git log`/`git diff`); staging-command answers 200 from that build; the label itself is checked in S6.6) | 👤 | Redeploy Command staging with I3 | 🤖 Command code history shows "Starter code (sign-up)" for the S6.1 account | **Moves plan 2's P4 target** (record this id, not S5's) |
-| S6 🔄 2026-12-05 (7/8 ✅; S6.4 ✖ F33: Settings shows the starter code after the guide creates the code, until a reload; waits on your F33 decision, then an S6.4 re-run; F32 fixed by the user's redeploy `affiliate-fctui85l9-…`, which now replaces `dpl_4TbEn…` as what plan 3's P3 promotes) | 👤 + 🤖 | This plan's staging checks S6.1–S6.8 (below), **then** plan 3's S6 and S7 on the same deployment | ⛔ all green | plan 3's S7 waits for this |
+| S6 🔄 2026-12-05 (7/8 ✅; S6.4 ✖ F33: Settings shows the starter code after the guide creates the code, until a reload; F33 + F34 fixed in code 2026-12-05, waiting for commit, redeploy and an S6.4 re-run; F32 fixed by the user's redeploy `affiliate-fctui85l9-…`, which now replaces `dpl_4TbEn…` as what plan 3's P3 promotes) | 👤 + 🤖 | This plan's staging checks S6.1–S6.8 (below), **then** plan 3's S6 and S7 on the same deployment | ⛔ all green | plan 3's S7 waits for this |
 
 ⛔ **Staging fully green (this plan's S6 + plan 3's S7) before anything touches production.**
 
