@@ -321,7 +321,7 @@ vendors."; Vendors' empty state "Create your referral code, then share your link
 soon as they sign up."; the Overview card "No vendors yet. Create your referral code to refer one." (`YourVendorsCard`
 gained `noCodeYet`). The usual texts otherwise. Spec on the `fresh` and `empty` fixtures.
 
-### F32 — Staging's confirm link points at `affiliate-gamma-rust.vercel.app`, which answers 404  (S6.1, 2026-12-05)  ⬜ TODO — blocks S6.3–S6.5 — **decided 2026-12-05 (you): option (a)** → 🔄 2026-12-05: the user redeployed staging (`affiliate-fctui85l9-thumbtapers-projects.vercel.app`, environment staging, `release/version-0.2.0`, Ready; `dpl_` id not read); 🤖 `og:image` on `staging-affiliate.ezzy.ph` is now `https://staging-affiliate.ezzy.ph/icons/icon-512.png`, and the re-run S6.1 link points at `staging-affiliate.ezzy.ph` and confirmed the account. Left open for you to close; production's P4 note stands
+### F32 — Staging's confirm link points at `affiliate-gamma-rust.vercel.app`, which answers 404  (S6.1, 2026-12-05)  ✅ DONE — closed by the user 2026-12-05 — **decided 2026-12-05 (you): option (a)** → 🔄 2026-12-05: the user redeployed staging (`affiliate-fctui85l9-thumbtapers-projects.vercel.app`, environment staging, `release/version-0.2.0`, Ready; `dpl_` id not read); 🤖 `og:image` on `staging-affiliate.ezzy.ph` is now `https://staging-affiliate.ezzy.ph/icons/icon-512.png`, and the re-run S6.1 link points at `staging-affiliate.ezzy.ph` and confirmed the account. Closed by the user 2026-12-05; production's P4 note stands
 Seen on `dpl_4TbEn5w2prTxuKwx3mRL6xBrqcFo` (`6c76539`). The `affiliate_signup_confirm` notification for
 `s6-test-1@example.com` holds a link to `https://affiliate-gamma-rust.vercel.app/?confirm=…` (read-only SQL, host
 and path only), and that host answers **404** (`curl -sI`), so the account can't be confirmed. The same build's
@@ -340,7 +340,7 @@ production build, not only in the env list.
 plan 3's P3 promotes). 🤖 Check that `og:image` shows `staging-affiliate.ezzy.ph`, then re-run S6.1 (a fresh sign-up,
 or "Send it again" on `s6-test-1` after its 5-minute throttle) and S6.3–S6.6.
 
-### F33 — After the guide creates the code, Settings shows the starter code until a reload  (S6.3/S6.4, 2026-12-05)  🔄 fixed in code 2026-12-05 (the user: "fix F33 now, then I'll redeploy"), committed as affiliate `1850a4f`, **verified on staging 2026-12-05 by the S6.4 re-run**, left open for you to close
+### F33 — After the guide creates the code, Settings shows the starter code until a reload  (S6.3/S6.4, 2026-12-05)  ✅ DONE — closed by the user 2026-12-05; fixed in code 2026-12-05 (the user: "fix F33 now, then I'll redeploy"), committed as affiliate `1850a4f`, **verified on staging 2026-12-05 by the S6.4 re-run**
 Seen on staging (`affiliate-fctui85l9-…`) as `s6-test-2`. Settings was open (in its "Create your code" state) when
 the code was made in the guide (opened from the compass). Behind the guide, and after closing it, Settings changed
 to its "code chosen" layout but showed **the starter code** as "Your referral code", with a **Copy code** button, and
@@ -364,7 +364,7 @@ the same way, and passed once the fix was restored. **Machine:** `npx tsc --noEm
 160/160, `npm run build` 0, `npm run test:visual` 72/72 (70 + the 2 new), no `SUPABASE_SERVICE_ROLE_KEY` in
 `.next/static`. **Staging (2026-12-05):** committed as `1850a4f`, deployed to staging by the user, S6.4 re-run ✅ (see the S6 table).
 
-### F34 — The code form's ids clash when Settings and the guide show it together  (found fixing F33, 2026-12-05)  🔄 fixed in code 2026-12-05 (`1850a4f`), seen on staging in the S6.4 re-run (the guide's field is found by its label with Settings behind), left open for you to close
+### F34 — The code form's ids clash when Settings and the guide show it together  (found fixing F33, 2026-12-05)  ✅ DONE — closed by the user 2026-12-05; fixed in code 2026-12-05 (`1850a4f`), seen on staging in the S6.4 re-run (the guide's field is found by its label with Settings behind)
 `components/settings/CodeChangeForm/CodeChangeForm.tsx` hard-coded `id="code-new"`, `code-msg` and `change-title`.
 With Settings in its "Create your code" state behind the guide, both copies render. The guide's label, error
 description and section title then pointed at the **Settings** copy: the guide's field had no accessible name
