@@ -47,7 +47,12 @@ user says go.**
 > **`affiliate-fctui85l9-thumbtapers-projects.vercel.app`** (staging, `release/version-0.2.0`, same commit; `dpl_` id
 > not yet read). **It replaces `dpl_4TbEn…` as what P3 promotes, and S6/S7 run on it.** Plan 3b F33 (Settings shows
 > the starter code after the guide creates the code) was then fixed (affiliate `1850a4f`) and deployed to staging by the user;
-> plan 3b's S6 is ✅ on that build. **The staging build from `1850a4f` is now what P3 promotes and what S6/S7 run on** (its `dpl_` id not yet read).
+> plan 3b's S6 is ✅ on that build. ~~The staging build from `1850a4f`~~ superseded the same day: plan 3b I8 (Share link,
+> `95bf7f0`) and I9 + F35 (the hamburger and Change code colour, `a14dfb7`) were added and **affiliate staging was redeployed
+> from `939cb75`** (= `a14dfb7` + the 0.3.0 version bump only; the served JavaScript has the new menu and share toast).
+> **That `939cb75` build (v0.3.0) is now what P3 promotes and what S6/S7 run on** (its `dpl_` id not yet read). Plan 3b S6
+> ran on `1850a4f`; the two later commits touch only the header, sidebar and code card, so S6 is not re-run, and the
+> I8/I9 phone checks happen on the new build.
 > **Next:** the tester runs plan 3b S6, then this plan's S6/S7 (with the F29 / F33 live checks, the 390px tab bar, the guide
 > tabs and Command's 404 link). Then you close the 🔄 findings you are satisfied with.
 
