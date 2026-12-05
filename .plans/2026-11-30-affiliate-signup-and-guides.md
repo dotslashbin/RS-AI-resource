@@ -499,7 +499,7 @@ assertion that the starter code string appears nowhere while `!codeChosen`); L7�
 
 ## IMPORTANT
 
-### I1 — Tests  🔄 IN PROGRESS (2026-11-30) — affiliate unit 152/152 (was 121: +registration, signupConfirmation, legalAcceptance, serviceRoleKeyScope, codeDisplay starter cases); new `visual-tests/signup-guide.spec.ts` 14/14; gallery `fresh` fixture and `?guide=auto`; full Playwright suite **61/61** (47 existing + 14 new, 2026-11-30), and after the F26 fix the signup-guide, smoke and shell specs 39/39; unit 152/152; T1 127/127
+### I1 — Tests  ✅ DONE — closed by the user 2026-12-05 (latest: affiliate unit 166/166 and Playwright 76/76 on 2026-12-05, with I8) — affiliate unit 152/152 (was 121: +registration, signupConfirmation, legalAcceptance, serviceRoleKeyScope, codeDisplay starter cases); new `visual-tests/signup-guide.spec.ts` 14/14; gallery `fresh` fixture and `?guide=auto`; full Playwright suite **61/61** (47 existing + 14 new, 2026-11-30), and after the F26 fix the signup-guide, smoke and shell specs 39/39; unit 152/152; T1 127/127
 `npm test` (new units in B2, B5), Playwright specs in B3–B5 extended into the `/ui-gallery` fake API (a
 "fresh sign-up" fixture). T1 cases for M1 (below). Existing suites stay green: affiliate 121 unit / 47
 Playwright at plan 3's stage 4. Command's `affiliateDisplay.test.ts` gains the `signup` label case.
@@ -516,7 +516,7 @@ affiliates. No other Command change: self sign-ups appear in the existing Affili
 no "Added by". **Release coupling:** Command staging redeploy (S5), so plan 2's P4 target moves (record
 the new id there).
 
-### I4 — Hosted "Confirm signup" email  ⬜ TODO  (👤)
+### I4 — Hosted "Confirm signup" email  ✅ DONE — closed by the user 2026-12-05 ("we've seen that working"). For the record: what staging S6.1 showed working is the D10 (b) path, the confirmation sent as an `affiliate_signup_confirm` notification email (from the notification sender, link to `staging-affiliate.ezzy.ph`). The Supabase Auth **Confirm signup** template described below wasn't opened or checked; under D10 (b) the app doesn't use it
 Staging and production Supabase → Authentication → Emails → Templates → **Confirm signup**: check the
 template isn't the bare default and that its link uses `{{ .ConfirmationURL }}` (so `emailRedirectTo` is
 honoured). The redirect origin is already allow-listed by plan 3's S4 / P4. On staging this email goes to
@@ -531,6 +531,28 @@ and that the control is Command's review of withdrawals (Q21, Q46). A flag-only 
 "soon after v1" item.
 
 ### I7 — Docs  ✅ DONE (2026-11-30) — `architecture/auth-and-roles.md` (new "Affiliate self-registration path", incl. I6 self-referral note), `architecture/schema.md` (migration row, `legal_acceptances` CHECKs, code-change sources), `architecture/portals.md` (Ezzy Affiliate stub), `architecture/affiliate-staging-guide.md` (sign-up test data, the confirm link goes to the override inbox), `architecture/production-env-checklist.md` (affiliate needs the key; never the payout key), `architecture/email-notifications-guide.md` (`affiliate_signup_confirm`), the preview README approval line, discovery Q10 reversal note. Staging/production status lines in these docs update at release
+
+### I8 — Share link on the referral-code card  ✅ DONE in code (2026-12-05, affiliate, uncommitted) — added at the user's request ("I forgot one feature"); staging check pending
+The card that shows the affiliate's code (`components/vendors/ReferralCodeCard/`, used on **Vendors**, **Settings**
+and the guide's "Your code is …" step) gains **Share link** next to Copy code / Copy link, shown only when a link
+exists (`NEXT_PUBLIC_VENDOR_URL` set). It works like vendor's offering share (`vendor/lib/shareLink.ts`): the
+system share sheet where the browser has one (title "Ezzy referral code CODE", the `?ref=` link); otherwise it
+copies the link and toasts "Link copied. Paste it anywhere to share."; a dismissed sheet does nothing (no
+silent clipboard write); a failure toasts "Couldn't share your link. Please try again."
+- `affiliate/lib/shareLink.ts` + `lib/shareLink.test.ts`: a **copy** of vendor's generic `shareLink` (body
+  byte-identical, checked with `diff`) and its 6 cases. The offering/vendor URL builders stay in vendor. The apps
+  share no packages.
+- `useReferralCodeCard.ts` gains `share` (shareLink + the sonner toast already mounted in `app/layout.tsx`);
+  `ReferralCodeCard.tsx` renders the button (`Share2` icon, existing `.btn` style, 44px). No new CSS, no new dependency.
+- **Shown in the guide too**, because it's the same card. Not asked for explicitly; one prop hides it if unwanted.
+- **Verified (machine):** 4 new Playwright specs in `visual-tests/vendors-commission.spec.ts` (share sheet used,
+  clipboard untouched; no sheet → copied + toast; dismissed sheet → no copy, no toast; Settings has the button),
+  **all 4 failed on the old code** (no button) and pass now. `npx tsc --noEmit` 0, `npm run lint` 0, `npm test`
+  166/166 (+6), `npm run build` 0, `npm run test:visual` 76/76 (+4), no `SUPABASE_SERVICE_ROLE_KEY` in
+  `.next/static`. Screenshots at 1280px and 390px (Vendors' four buttons wrap 2 + 2).
+- **Not verified:** a real share sheet (phone or desktop Safari/Edge). Headless Chromium has none, so that path was
+  checked with a stubbed `navigator.share`. To check on staging after the next affiliate deploy (👤 + 🤖), ideally
+  on a phone.
 
 ## MIGRATIONS (approval gate — drafted, not written)
 
