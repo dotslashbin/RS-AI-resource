@@ -302,7 +302,7 @@ F1 is plan 1's M3 bug, found here. Plan 1 now records it as its F24, pointing to
 first live test of payout details and withdrawals. Plan 1's settings note (F4 here) is corrected
 in plan 1 and in `architecture/schema.md` at the same time.
 
-### F24 — Command's `npm run lint` already fails, before this plan  (stage 1, 2026-11-25)  ⬜ TODO (reported, not fixed)
+### F24 — Command's `npm run lint` already fails, before this plan  (stage 1, 2026-11-25)  🔄 fixed in code 2026-12-04 as plan 3b F22 (plan 3 fix batch, stage B; lint 0, Playwright 133/133), left open for you to close — details in `2026-11-30-affiliate-signup-and-guides.md` F22. **P4 target moves** to the next Command staging deployment
 `npm --prefix command run lint` exits 1 with **19 errors, 5 warnings**, every one in a file this
 plan has not touched (`app/api/users/route.ts`, `services/users.service.ts`,
 `services/vendors.service.ts`, `services/command.service.ts`, `lib/constants.ts`,
@@ -1242,7 +1242,7 @@ before 1.
 | [ ] | 🔄 11/13 | 4 | L4 | Stage 4 manual local checks | Me (user-permitted) | L4.10 (D5) and L4.12 (self) ⏸, fixture-covered; email → F42 |
 | [x] | ✅ local 2026-11-27 | 5 | I7 | Pre-launch import | Me | L5.1–L5.6 ✅; L5.7 ⏸ (fixture); F44 fixed |
 | [ ] | 🔄 6/7 | 5 | L5 | Stage 5 manual local checks | Me (user-permitted) | L5.7 (non-root invite) ⏸, fixture-covered |
-| [ ] | ⬜ | — | F24 | Command lint backlog 19 / 5 | You (decide) | Pre-existing; reported, not fixed |
+| [ ] | 🔄 | — | F24 | Command lint backlog (21 on 2026-12-04) | You (close) | Fixed in code 2026-12-04 (plan 3b F22): lint 0, Playwright 133/133; needs a new Command staging deploy |
 | [x] | ✅ 2026-11-25 | 3 | F25 | `ReferralCodeHistory` | Me | Built on the detail (I1) |
 | [ ] | ⬜ | — | F26 | `overview-light` load flake | You (decide) | Passed alone; not a stage-2 change |
 | [ ] | 🔄 | 3 | F30 | Settings help text follows typed value | You (close) | Fixed; L3.13 ✅ |

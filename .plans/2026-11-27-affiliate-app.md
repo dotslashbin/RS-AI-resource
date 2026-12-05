@@ -37,9 +37,27 @@ user says go.**
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-30 — stage 5 paused at S5/S6; the user moved to other work)
+## ▶ RESUME HERE (updated 2026-12-04 — fix batch stages A and B fixed in code; commits and staging deploys next)
 
-> **2026-12-04: findings round — a fix batch now comes before the tester's run.** Decided by the user, all ⬜ TODO:
+> **2026-12-04, fix batch stage B (Command) — fixed in code, not committed.** Plan 3b F22 (= plan 2 F24): lint 21 → 0
+> with no rule disabled; tsc 0, `npm test` 332/332, build 0, Playwright 133/133. One runtime change: the 404 page's link
+> is now a Next `<Link>` (client-side navigation). **Next (👤):** commit `affiliate` on `release/version-0.2.0` and
+> `command` on `release/version-0.36.0` (your branch choice, 2026-12-04), plus root; deploy both to staging and record
+> the deployment ids (affiliate → P3, Command → plan 2's P4); then the tester runs plan 3b S6 and this plan's S6/S7
+> (F29/F33 live checks there). F43 decided (keep both as built).
+
+
+> **2026-12-04, fix batch stage A (affiliate app) — fixed in code, on local, not committed.** F29, F33, F35 a–d, F37, F20
+> and plan 3b F27, F28, F29, F31 are 🔄 "fixed in code, left open for you to close". Machine: `npm test` 160/160, tsc 0,
+> lint 0, build 0, Playwright 70/70 (was 59 before the batch's 11 new cases; the new behaviour specs were shown to fail
+> on the old code). New: F42 (Command has no warm-up; note), F43 (two judgement calls in F35; decided 2026-12-04: keep both as built).
+> Not run: a visible WSLg look at F35 a / 3b F29 (only if you ask). **Next: stage B**, plan 3b F22, Command's lint
+> cleanup in `command/` (re-count first; then lint, tsc, test, build, full Playwright). Then the user commits (drafts
+> per repo: `affiliate`, `command`, root; ask which branch first), deploys new affiliate + Command staging builds
+> (record the ids: affiliate → P3, Command → plan 2's P4), then the tester runs plan 3b S6 and this plan's S6/S7.
+
+
+> **2026-12-04: findings round — a fix batch now comes before the tester's run.** Decided by the user (stage A now 🔄, see above):
 > affiliate app — F29 (refusal signs out locally), F33 (bell refreshes on focus), F37 (hide meter for staff), F35 a–d
 > (phone tab bar, repeated sentence, "0 of 0", negative line badged "Adjustment"), F20 (warm-up for the smoke test),
 > plan 3b F28 (scroll sign-up error into view), F29 (hide guide tab scrollbar), F31 (two texts while no code), F27
@@ -304,11 +322,15 @@ shell's re-check and the first hooks to it. B2 stays 🔄 until then.
 I1 pinned `dev` to `--port 3003`; `npm run dev -- --port 3400` would then pass two `--port` flags.
 `playwright.config.ts` now starts `npx next dev --webpack --port 3400` itself (comment in the file).
 
-### F20 — The first smoke test timed out once on a cold dev server under load  (stage 1, 2026-11-27)  ⬜ TODO — **decided 2026-12-04 (you): warm up like Command** (warm `/` before the specs, or a longer timeout for that first test). Test config only
+### F20 — The first smoke test timed out once on a cold dev server under load  (stage 1, 2026-11-27)  🔄 fixed in code 2026-12-04 (fix batch, stage A), verified by `npm test` 160/160, `npx tsc --noEmit` 0, `npm run lint` 0, `npm run build` 0, Playwright 70/70, left open for you to close — **decided 2026-12-04 (you): warm up like Command** (warm `/` before the specs, or a longer timeout for that first test). Test config only
 First `npm run test:visual` run: 11/12, `smoke.spec.ts:9` "loads at /…" failed `page.goto: Test timeout of
 30000ms exceeded` (the first page compiles the app). Re-run of `smoke.spec.ts` alone: **12/12** (2.0 min),
 load average 14–16. Same shape as plan 2's F40 in Command. Not changed; options: leave it, or raise the
 smoke spec's timeout / warm `/` in the config as Command did.
+**Fix (2026-12-04):** `playwright.config.ts` `globalSetup: "./visual-tests/warm-up.ts"`, which fetches `/` once
+(180 s budget) after the server is up and before any spec. ⚠️ Command's config does **not** actually warm `/` (its
+`webServer.url` is `/ui-gallery`, like this app's; plan 2 F40 only raised timeouts by hand), so this follows the
+decision's own wording, not a copy of Command → F42.
 
 ### F21 — Two new T1 cases compared `t` with `true`  (stage 1, 2026-11-27)  ✅ fixed
 `concat_ws` prints a boolean as `t`/`f`; two section-9 cases expected `true`/`false`. The function's
@@ -362,7 +384,7 @@ in-withdrawal lines under All only). Built to the preview. `lib/commissionFilter
 (open-ended ranges, `withFrom`/`withTo` refuse an inverted range, `presetOf`, `rangeText`, `noMatchSentence`);
 `shownTotal` removed as unused. The one peso sum the app shows is now the Overview's upcoming **estimate**.
 
-### F29 — A refused sign-in ends the user's sessions in every app  (L2.2, 2026-11-28)  ⬜ TODO — **decided 2026-12-04 (you): fix the refusal path only** — `signOut({ scope: "local" })` for a refused sign-in and the session-loss re-check, affiliate app only; the normal "Sign out" stays global. Needs a code change + a new affiliate staging deploy before the tester's S6/S7. The wider behaviour → F41
+### F29 — A refused sign-in ends the user's sessions in every app  (L2.2, 2026-11-28)  🔄 fixed in code 2026-12-04 (fix batch, stage A), verified by `npm test` 160/160, `npx tsc --noEmit` 0, `npm run lint` 0, `npm run build` 0, Playwright 70/70 (new `auth-refusal.spec.ts` fails on the old global call: `Received: "global"`), left open for you to close; live check on staging in S7 — **decided 2026-12-04 (you): fix the refusal path only** — `signOut({ scope: "local" })` for a refused sign-in and the session-loss re-check, affiliate app only; the normal "Sign out" stays global. Needs a code change + a new affiliate staging deploy before the tester's S6/S7. The wider behaviour → F41
 `affiliate/services/auth.service.ts` `signOut()` calls `auth.signOut()` with Supabase's default **global** scope, and both
 gates (`useAppShell.ts`, `useLoginPage.ts`) call it for a refused account. Observed: sofia (booker + vendor) had 7 local
 sessions; one refused sign-in at :3003 left 0 (SQL `auth.sessions`). Root's Command session ended the same way
@@ -370,6 +392,12 @@ sessions; one refused sign-in at :3003 left 0 (SQL `auth.sessions`). Root's Comm
 or vendor who signs in to the affiliate app by mistake is still signed out of their own app everywhere. Option:
 `signOut({ scope: "local" })` for the refusal path (and the session-loss re-check). Command and vendor's gates were not
 checked and may behave the same (cross-app). Not changed.
+**Fix (2026-12-04):** new `signOutLocally()` in `services/auth.service.ts` (`signOut({ scope: "local" })`), called by the
+three refusal paths: a refused sign-in (`useLoginPage.ts`), a refused stored session at restore and the re-check after a
+refused read (`useAppShell.ts`). The restore path's `unavailable` outcome shares that call, so it is local too. "Sign out"
+(`handleLogout`) and the password-reset paths stay global (F41). Guards: `visual-tests/auth-refusal.spec.ts` drives a
+refused sign-in with Supabase faked by `page.route` and asserts one `/logout?scope=local`;
+`lib/refusalSignOutScope.test.ts` pins the two shell paths and the global "Sign out".
 
 ### F30 — "How you earn" rendered "1%of"  (L2.1, 2026-11-27)  ✅ closed by you 2026-12-04 — fixed in code 2026-11-28, seen live in L4.1 (2026-11-29)
 The JSX `You earn {rate} of Ezzy's fee …` spanned several lines; the compiled text lost the space after `{rate}`
@@ -389,19 +417,33 @@ Command's adjustment form labels the field "Reason (shown to the affiliate)"
 the Commission table for adjustment and manual lines (as the preview does); earned lines carry an empty note.
 Spec asserts it. Live re-check ⬜.
 
-### F33 — The bell shows no unread count until the panel is opened  (L2.7, 2026-11-28)  ⬜ TODO — **decided 2026-12-04 (you): refresh on window focus** (keep D5's no-Realtime; re-fetch notifications when the tab regains focus). Code change + next affiliate deploy
+### F33 — The bell shows no unread count until the panel is opened  (L2.7, 2026-11-28)  🔄 fixed in code 2026-12-04 (fix batch, stage A), verified by `npm test` 160/160, `npx tsc --noEmit` 0, `npm run lint` 0, `npm run build` 0, Playwright 70/70 (new spec fails on the old code), left open for you to close; live check on staging in S7 — **decided 2026-12-04 (you): refresh on window focus** (keep D5's no-Realtime; re-fetch notifications when the tab regains focus). Code change + next affiliate deploy
 By D5 (no Realtime) notifications load at sign-in and when the panel opens. A notification that arrives later (the
 code change in L2.7) has no badge until the panel is opened or the page reloaded. Options: accept (D5 as decided);
 also refetch on window focus; or Realtime (D5 b).
+**Fix (2026-12-04):** `useSignedInShell.ts` re-fetches notifications on `window` `focus` and on `visibilitychange` to
+visible, quietly (no loading state, so an open panel does not flash) and one fetch at a time. Still no Realtime. Spec:
+`shell.spec.ts` "…when the window regains focus (F33)" (the gallery fake gained `deliverNotification`, exposed by
+`useGallery.ts` as `window.galleryDeliverNotification`).
 
 ### F34 — The automation used three browser profiles  (L2.1, 2026-11-27)  📝 note
 Because of F31: window 1 Command (root), window 2 affiliate (Nina), window 3 vendor sign-up. Stopped at the end.
 
-### F35 — Cosmetic, from the live run  (2026-11-27/28)  ⬜ TODO — **decided 2026-12-04 (you): fix all four** — (a) phone tab bar, (b) say it once, (c) no count when empty, (d) badge a negative manual line "Adjustment" (as the preview). Code change + next affiliate deploy
+### F35 — Cosmetic, from the live run  (2026-11-27/28)  🔄 fixed in code 2026-12-04 (fix batch, stage A), verified by `npm test` 160/160, `npx tsc --noEmit` 0, `npm run lint` 0, `npm run build` 0, Playwright 70/70, left open for you to close; (a) wants a live look on a phone-width window — **decided 2026-12-04 (you): fix all four** — (a) phone tab bar, (b) say it once, (c) no count when empty, (d) badge a negative manual line "Adjustment" (as the preview). Code change + next affiliate deploy
 (a) At 390px the tab bar scrolls sideways with a visible desktop scrollbar and "Withdraw" cut off.
 (b) The balance card says "Withdrawals aren't open yet" twice (sub-line and sentence) when no minimum is set.
 (c) An empty Commission list shows "0 of 0 lines" above "No commission yet".
 (d) A negative manual line is badged "Available" in green (it is, by the database's bucket); the preview's "Adjustment" badge may read better.
+**Fix (2026-12-04):** (a) `TabBar.module.css`: `scrollbar-width: none` + `::-webkit-scrollbar` hidden, and tab padding
+`0 8px` under 640px; measured at 390px before 393 > 390 (3px over), after 390 = 390; spec "at phone width the tab bar
+fits…". (b) `balanceSentence` no longer repeats it (the card's sub-line says it); the Withdraw page's info notice now
+shows only while an open request replaces the balance card (`withdrawals_off` outranks `open_request` in M4's blocker
+order, so the notice is then the only place it is said). The Overview's "Available" KPI tile still says it in its detail
+line, as it says "Minimum ₱5.00" otherwise: a different card, left as is → F43. (c) no count while there are no lines at
+all. (d) `lineBadge()` in `lib/affiliateDisplay.ts`: a **negative adjustment or manual** line still on the balance
+(available / not yet available) is badged "Adjustment"; held, in withdrawal, withdrawn and cancelled keep their words.
+Wider than the finding's "manual" because the preview's own example is a negative fee correction (`adjustment` kind) →
+F43. Unit-tested; spec on C-10460.
 
 ### F36 — Stage 4 build notes  (stage 4, 2026-11-28)  📝
 (a) `BalanceCard` gained an `action` slot (Overview passes "Go to Withdraw", Withdraw its button and reason) instead
@@ -411,9 +453,12 @@ when it was first held), so `getMyCodeChanges()` and the `ReferralCodeChange` ty
 (d) `NotBuiltYet/` removed (`gio trash`): F25 done. (e) Writes (request, cancel, check, change) call
 `onAccessProblem` on a 42501 (B2's second half).
 
-### F37 — Staff view still says "You have reached the minimum."  (L4.9, 2026-11-29)  ⬜ TODO — **decided 2026-12-04 (you): hide the meter and that sentence for staff** (`withdraw_blocker = 'staff'`). Code change + next affiliate deploy
+### F37 — Staff view still says "You have reached the minimum."  (L4.9, 2026-11-29)  🔄 fixed in code 2026-12-04 (fix batch, stage A), verified by `npm test` 160/160, `npx tsc --noEmit` 0, `npm run lint` 0, `npm run build` 0, Playwright 70/70, left open for you to close — **decided 2026-12-04 (you): hide the meter and that sentence for staff** (`withdraw_blocker = 'staff'`). Code change + next affiliate deploy
 For a staff affiliate the balance card shows the meter and "You have reached the minimum." although there is nothing
 to withdraw (payroll). Option: hide the meter and that sentence when `withdraw_blocker = 'staff'`.
+**Fix (2026-12-04):** `showsMeter()` (no minimum, or staff → no meter) and `balanceSentence` (staff → no minimum
+sentence; "more becomes available by …" still shows) in `lib/affiliateDisplay.ts`; `BalanceCard` takes `showMeter` and
+skips an empty sentence. Overview and Withdraw both use it. Unit tests + specs on the `staff` fixture.
 
 ### F39 — Staging affiliate is behind Vercel Authentication  (S3, 2026-11-29)  ✅ closed by you 2026-12-04 — the user turned Deployment Protection off (2026-11-29); re-check: `200`, no redirect
 `curl -sIL https://staging-affiliate.ezzy.ph/` → `302` to `vercel.com/sso-api?…` → Vercel's login page, while
@@ -453,6 +498,19 @@ from the custom "staging" environment, and only a redeploy of a deployment **in 
 `booker/services/auth.service.ts:28` all call `auth.signOut()` with Supabase's default **global** scope, so signing out
 of any one app ends the person's sessions in every app and on every device. Found while deciding F29 (which fixes only
 the affiliate app's refusal path). A shared policy would be a cross-app change and its own plan. Not changed.
+
+### F42 — Command does not warm `/` in its Playwright config  (fix batch stage A, 2026-12-04)  📝 note
+The batch brief said to warm `/` "as Command's config does". `command/playwright.config.ts` has no warm-up: its
+`webServer.url` is `/ui-gallery` (as here) and plan 2 F40 dealt with load by raising timeouts for a run. F20 was built
+from the decision's text (warm `/` before the specs) with a Playwright `globalSetup`. Nothing to do unless you want the
+same in Command.
+
+### F43 — Two judgement calls in F35  (fix batch stage A, 2026-12-04)  🔄 **decided 2026-12-04 (you): keep both as built** — (1) negative manual **and** fee-correction lines badged "Adjustment"; (2) the Overview tile keeps its "Withdrawals aren't open yet" detail line. No code change; left for you to close
+(1) **F35 d is wider than written:** negative `adjustment`-kind lines (fee corrections, e.g. the gallery's C-10460, −₱0.39)
+are badged "Adjustment" too, not only negative `manual` lines, because that is the preview's own example; positive
+lines keep their status. (2) **F35 b covers the balance card**, plus the Withdraw page's duplicate notice; the Overview's
+"Available" KPI tile still reads "Withdrawals aren't open yet" in its detail line (one per card). Say if either should
+be narrower or wider.
 
 ### F38 — L4 automation notes  (2026-11-29)  📝
 Command's withdrawal page's back button reads "Withdrawals", not "All affiliates", and an early fill on a re-rendering

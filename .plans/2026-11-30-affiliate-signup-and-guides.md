@@ -241,10 +241,22 @@ The first full run failed 11 Vendors/Commission specs: the modal made the page i
 marks the guide seen unless `?guide=auto` (`app/ui-gallery/useGallery.ts`). An affiliate with no code
 still gets the guide regardless (D7), so the `fresh` specs close it first.
 
-### F22 — Pre-existing: Command's lint has 21 problems in files this plan does not touch  (stage 3, 2026-11-30)  ⬜ TODO — **decided 2026-12-04 (you): fix all 21 in this release** (same backlog as plan 2 F24). Touches unrelated Command files: needs its own machine checks (tests, tsc, build, Playwright) and a **new Command staging deploy**, which moves plan 2's P4 target off `command-6al0ufj4f…` again; do it before the tester's run
+### F22 — Pre-existing: Command's lint has 21 problems in files this plan does not touch  (stage 3, 2026-11-30)  🔄 fixed in code 2026-12-04 (plan 3 fix batch, stage B), verified by lint 0 / tsc 0 / test 332/332 / build 0 / Playwright 133/133, left open for you to close — **decided 2026-12-04 (you): fix all 21 in this release** (same backlog as plan 2 F24). Touches unrelated Command files: needs its own machine checks (tests, tsc, build, Playwright) and a **new Command staging deploy**, which moves plan 2's P4 target off `command-6al0ufj4f…` again; do it before the tester's run
 `npm run lint` in `command/` reports 16 errors and 5 warnings in `app/api/users/route.ts`,
 `components/closures/ClosureQueue/`, `hooks/mutations/…`, `services/users.service.ts` and others. The three
 files I3 changed lint clean (`npx eslint` on each). Not fixed here (surgical changes).
+**Fix (2026-12-04, plan 3 fix batch stage B, branch `release/version-0.36.0`):** re-counted 21 (16 errors, 5 warnings);
+now **0**, no rule disabled. 14 `no-explicit-any` and 2 more in `useCreateVendor`/`useUpdateVendor` were casts on
+PostgREST embeds or a `statuses` lookup; each `as any` became the shape the code already read (`{ name?: string } | null`,
+`{ status?: string } | null`, `{ id: number } | null`, typed `user_portals`/`user_roles` rows), so the emitted JavaScript
+is the same (TypeScript casts are erased). `app/not-found.tsx`: `<a href="/">` → `<Link href="/">` (⚠️ the one runtime
+change: a client-side navigation instead of a full page load; same destination). `ClosureQueue.tsx`: dropped the unused
+`active` from the destructure (the hook still returns it). `lib/constants.ts`: dropped the unused `VendorStatus` import.
+`useAppShell.ts`: dropped the unused `Dispatch`/`SetStateAction` imports; the notifications effect now reads a
+`currentUserId` local and depends on `[currentUserId]`, the same value its old `[currentUser?.id]` deps tracked.
+Machine: `npm run lint` 0, `npx tsc --noEmit` 0, `npm test` 332/332, `npm run build` 0, Playwright 133/133 (6.2 min).
+Not machine-proven: the 404 page's "Back to Ezzy Command" link (no spec covers it) and the access-check / role-gate
+paths' identical behaviour beyond the type change (no runtime change was made there; covered by the suite's existing cases).
 
 ### F23 — No `server-only` import in `lib/supabase/admin.ts`  (stage 2, 2026-11-30)  📝 changed from B2's text
 B2 said to copy vendor's admin client "with `import "server-only"` as vendor has it". Vendor's has no such
@@ -273,28 +285,41 @@ person lands signed in); `confirmSignupReady()` never resolves on that path, so 
 Re-run with a fresh account: real `GET /`, URL `http://localhost:3003/`, guide on step 1. The token was
 one-time, so a replay could not sign anyone in; the fix is about not leaving it in history.
 
-### F27 — Pre-existing: the service worker serves stale dev chunks  (L6, 2026-11-30)  ⬜ TODO — **decided 2026-12-04 (you): don't register the worker under `next dev`, affiliate app only** (production unchanged; Command's copy stays, plan 2 F43)
+### F27 — Pre-existing: the service worker serves stale dev chunks  (L6, 2026-11-30)  🔄 fixed in code 2026-12-04 (plan 3 fix batch, stage A), verified by `npm test` 160/160, `npx tsc --noEmit` 0, `npm run lint` 0, `npm run build` 0, Playwright 70/70 (the new spec fails on the old code), left open for you to close — **decided 2026-12-04 (you): don't register the worker under `next dev`, affiliate app only** (production unchanged; Command's copy stays, plan 2 F43)
 `public/sw.js` (plan 3, copied from command) caches `/_next/static/`. In `next dev` chunk names carry no
 content hash (`app/page.js`), so after a code change the browser kept running the old `client.ts` until the
 worker and its `offline-v2` cache were cleared (two of the first F26 fix attempts looked like failures
 for this reason). Production chunks are hashed, so deployed builds are not affected. Options: skip
 registration in development, or clear site data when testing a change locally.
+**Fix (2026-12-04):** `useAppShell.ts` returns early from the registration effect when `NODE_ENV === "development"`;
+`public/sw.js` and production are unchanged (the smoke test still fetches `/sw.js`). A worker a browser registered
+before this keeps running until site data is cleared once (`affiliate/AGENTS.md` updated). Spec: smoke "is not
+registered under next dev".
 
-### F28 — The sign-up form's error line can sit below the fold  (L12, 2026-11-30)  ⬜ TODO — **decided 2026-12-04 (you): scroll the error into view and focus it** (layout unchanged). Code change + next affiliate deploy
+### F28 — The sign-up form's error line can sit below the fold  (L12, 2026-11-30)  🔄 fixed in code 2026-12-04 (plan 3 fix batch, stage A), verified by `npm test` 160/160, `npx tsc --noEmit` 0, `npm run lint` 0, `npm run build` 0, Playwright 70/70 (the new spec fails on the old code), left open for you to close — **decided 2026-12-04 (you): scroll the error into view and focus it** (layout unchanged). Code change + next affiliate deploy
 At an ~800px-tall window the red line under the policy links (e.g. the D6 sentence) renders below the
 visible area; the person has to scroll to see why nothing happened. Option: move the error above the
 agreement, or scroll it into view.
+**Fix (2026-12-04):** `useSignUpForm.ts` counts each error shown and, after render, scrolls the line into view
+(`block: "nearest"`) and focuses it (`tabIndex={-1}` on the `role="alert"` line; looked up by id because the lint's
+`react-hooks/refs` rejects a returned ref). Layout unchanged. Spec at a 560px-tall window: focused and fully in view.
 
-### F29 — The guide's tab strip shows a horizontal scrollbar  (L6/L10, 2026-11-30)  ⬜ TODO — **decided 2026-12-04 (you): hide the scrollbar** (`scrollbar-width: none` + WebKit equivalent on `.tabs`; still scrollable). Next affiliate deploy
+### F29 — The guide's tab strip shows a horizontal scrollbar  (L6/L10, 2026-11-30)  🔄 fixed in code 2026-12-04 (plan 3 fix batch, stage A), verified by `npm test` 160/160, `npx tsc --noEmit` 0, `npm run lint` 0, `npm run build` 0, Playwright 70/70 (the new spec fails on the old code), left open for you to close — **decided 2026-12-04 (you): hide the scrollbar** (`scrollbar-width: none` + WebKit equivalent on `.tabs`; still scrollable). Next affiliate deploy
 In Chromium on Linux (classic scrollbars) a grey scrollbar shows under the tabs; the preview had none.
 Option: `scrollbar-width: none` on `.tabs` (the edge fade already says there is more).
+**Fix (2026-12-04):** `GuideDialog.module.css` `.tabs` `scrollbar-width: none` + `.tabs::-webkit-scrollbar { display: none }`;
+`overflow-x: auto` kept. Spec checks both computed values at 390px. A visible WSLg look is still to do.
 
 ### F30 — "New to Ezzy Affiliate? Create an account" wraps to two lines  (L1, 2026-11-30)  ✖ accepted as is — **decided 2026-12-04 (you): no change** (two lines reads fine)
 The 252px panel puts the link on its own line; the preview showed one line.
 
-### F31 — Two copy lines assume a code exists  (L8, 2026-11-30)  ⬜ TODO — **decided 2026-12-04 (you): fix both texts** (while no code is chosen, point to "Create your referral code"). Next affiliate deploy
+### F31 — Two copy lines assume a code exists  (L8, 2026-11-30)  🔄 fixed in code 2026-12-04 (plan 3 fix batch, stage A), verified by `npm test` 160/160, `npx tsc --noEmit` 0, `npm run lint` 0, `npm run build` 0, Playwright 70/70 (the new spec fails on the old code), left open for you to close — **decided 2026-12-04 (you): fix both texts** (while no code is chosen, point to "Create your referral code"). Next affiliate deploy
 While only the starter code exists: Settings' subtitle "Your referral code and the codes you have used
 before.", and Vendors' empty state / Overview's "Your vendors" card "Share your link…" (there is no link yet).
+**Fix (2026-12-04):** while `codeChosen === false`: Settings' subtitle "Create your referral code to start referring
+vendors."; Vendors' empty state "Create your referral code, then share your link to refer a vendor. They appear here as
+soon as they sign up."; the Overview card "No vendors yet. Create your referral code to refer one." (`YourVendorsCard`
+gained `noCodeYet`). The usual texts otherwise. Spec on the `fresh` and `empty` fixtures.
 
 ### F16 — Pre-existing: the live sign-in inputs are 42px tall
 `affiliate/components/auth/LoginPage/LoginPage.module.css` `.input` / `.pwInput` (12px padding, 14px text).
