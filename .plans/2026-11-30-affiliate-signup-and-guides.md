@@ -363,6 +363,10 @@ appeared). Settings first failed on F34; with F34 fixed and only the Settings pa
 the same way, and passed once the fix was restored. **Machine:** `npx tsc --noEmit` 0, `npm run lint` 0, `npm test`
 160/160, `npm run build` 0, `npm run test:visual` 72/72 (70 + the 2 new), no `SUPABASE_SERVICE_ROLE_KEY` in
 `.next/static`. **Staging (2026-12-05):** committed as `1850a4f`, deployed to staging by the user, S6.4 re-run ✅ (see the S6 table).
+**Live, local (2026-12-05, `/sim-manual-test`):** with **Settings** behind the guide (`t9-test-1`) and with **Vendors**
+behind it (`t9-test-2`, the case staging couldn't cover): the guide's field found by its label, all ids unique (F34);
+the exact starter string in the page in **0/69** and **0/70** checks over 4 s after Create; the page showed the new
+code without a reload. SQL: change rows `NEW… → T9TESTONE / T9TESTTWO` source `affiliate`, no code-changed notification.
 
 ### F34 — The code form's ids clash when Settings and the guide show it together  (found fixing F33, 2026-12-05)  ✅ DONE — closed by the user 2026-12-05; fixed in code 2026-12-05 (`1850a4f`), seen on staging in the S6.4 re-run (the guide's field is found by its label with Settings behind)
 `components/settings/CodeChangeForm/CodeChangeForm.tsx` hard-coded `id="code-new"`, `code-msg` and `change-title`.
@@ -374,6 +378,21 @@ them as `ids`; the `.tsx` only uses them. `visual-tests/withdraw-settings.spec.t
 "Change your code" region's alert instead of `#code-msg`. Verified by the same runs as F33 (the F33 Settings spec
 fills the guide's field by its label).
 
+
+### F35 — A sidebar toggle made at one width carries into the other  (I9 live local, 2026-12-05)  🔄 FIXED IN CODE (2026-12-05, affiliate, uncommitted) — for the user to close
+Seen on local: on desktop, hide then show the sidebar (state "open"), then narrow the window to 390px: the drawer is
+**already open** over the page (with its backdrop) instead of closed. The reverse also holds: a drawer left open
+keeps the sidebar open after widening. Cause: `useSignedInShell.ts` keeps one `sideOpen` whatever the width; it only
+falls back to the width's default while it's `null`. Command and vendor behave the same (their `open` flag also
+carries across), but it reads as a bug on a rotating tablet or a resized window. **Fix (proposed, not decided):** keep
+the toggle together with the width it was made at, and use it only while the width class is the same (no effect
+needed). Plus a spec that toggles at 1280px, resizes to 390px and expects the drawer closed.
+**Fixed (2026-12-05):** `useSignedInShell.ts` stores the toggle as `{ open, narrow }` and applies it only while the
+width class matches (derived during render, no effect). New spec `shell.spec.ts` "a sidebar toggle made at one width
+doesn't carry into the other (3b F35)": desktop show → 390px closed with no backdrop; open drawer → 1280px shown with
+no backdrop; desktop hide → 390px → the menu still opens. **Red on the old hook** (sidebar visible after the resize),
+green after. `npx tsc --noEmit` 0, `npm run lint` 0, `npm test` 0, `npm run test:visual` **80/80**. Not re-run live
+(a real phone rotation stays with the I9 staging check).
 
 ### F16 — Pre-existing: the live sign-in inputs are 42px tall
 `affiliate/components/auth/LoginPage/LoginPage.module.css` `.input` / `.pwInput` (12px padding, 14px text).
@@ -550,9 +569,43 @@ silent clipboard write); a failure toasts "Couldn't share your link. Please try 
   **all 4 failed on the old code** (no button) and pass now. `npx tsc --noEmit` 0, `npm run lint` 0, `npm test`
   166/166 (+6), `npm run build` 0, `npm run test:visual` 76/76 (+4), no `SUPABASE_SERVICE_ROLE_KEY` in
   `.next/static`. Screenshots at 1280px and 390px (Vendors' four buttons wrap 2 + 2).
+- **Live, local (2026-12-05, `/sim-manual-test`, instructions mode, user-authorised):** visible Chromium on WSLg,
+  affiliate dev server on `localhost:3003` started and stopped by the agent, local Supabase. New sign-ups
+  `t9-test-1` / `t9-test-2@example.com` through the form (`POST /api/auth/register` 200), confirmed with the link
+  read from the local `notifications` row (read-only SQL, never printed). Share link on Vendors, Settings and the guide: Chromium has no `navigator.share`, so each copied `http://localhost:3001/?ref=T9TESTONE` (clipboard read back) and showed the toast ✅.
 - **Not verified:** a real share sheet (phone or desktop Safari/Edge). Headless Chromium has none, so that path was
   checked with a stubbed `navigator.share`. To check on staging after the next affiliate deploy (👤 + 🤖), ideally
   on a phone.
+
+### I9 — "Change code" colour and the menu button (hamburger)  ✅ DONE in code (2026-12-05, affiliate, uncommitted) — at the user's request; staging check pending
+**Reverses plan 3 B3's "no drawer and no open/close state"** for the affiliate sidebar (the user: "I want the
+hamburger menu from vendor (or the other apps) here too, and it should hide/show the left sidebar like the others").
+- **Change code** (`ReferralCodeCard`): `.btnAccent`, a brand-blue tint (text `#2563eb`, 8 % fill, 30 % border; dark
+  `#60a5fa`), so it no longer looks like Copy/Share. Not the filled primary, so it stays secondary. Contrast ≈ 5.2:1
+  light, ≈ 7:1 dark.
+- **Menu button**, from command's `AppHeader` `.menuBtn` + `useSidebar` / vendor's `TopBar` (`Menu` icon, leftmost,
+  44px, "Hide the menu" / "Show the menu", `aria-expanded`, `aria-controls="app-sidebar"`). Above 860px the
+  sidebar shows by default and the button hides it (content takes the full width). At or below 860px it is a
+  drawer over a backdrop; a tap outside, its ✕ ("Close the menu") or any page (including the current one) closes
+  it. The tab bar and the gear stay. Files: `useSignedInShell.ts` (state; the 860px breakpoint read with
+  `useSyncExternalStore`, so there's no hydration mismatch and no effect), `SignedInShell.tsx/.module.css`
+  (backdrop), `Sidebar.tsx/.module.css`, `AppHeader.tsx/.module.css`.
+- **Deliberate differences from command / vendor:** on desktop, choosing a page **keeps** the sidebar (both close it
+  on every navigation); a hidden sidebar is `visibility: hidden`, so its buttons leave the tab order (theirs stay
+  focusable off-screen); nothing slides in on load (the CSS sets the default and state only records a toggle);
+  reduced motion turns the slide off. Say if the desktop behaviour should match theirs exactly.
+- **Verified (machine):** 3 new Playwright specs (`shell.spec.ts`: desktop hide/show + navigation keeps it; phone
+  drawer closes by navigation, backdrop, ✕ and re-selecting; `vendors-commission.spec.ts`: Change code styled apart
+  from Copy/Share in light and dark). **All 3 failed on the old components** (swapped in from `HEAD`, then
+  restored and byte-checked). 3 existing bell specs located the bell as "the only button with
+  `aria-expanded`"; scoped to the Notifications button. `npx tsc --noEmit` 0, `npm run lint` 0, `npm test`
+  166/166, `npm run build` 0, `npm run test:visual` **79/79** (+3). Screenshots: desktop shown/hidden, phone
+  closed/drawer, the card in dark mode.
+- **Live, local (2026-12-05, `/sim-manual-test`, instructions mode, user-authorised):** visible Chromium on WSLg,
+  affiliate dev server on `localhost:3003` started and stopped by the agent, local Supabase. New sign-ups
+  `t9-test-1` / `t9-test-2@example.com` through the form (`POST /api/auth/register` 200), confirmed with the link
+  read from the local `notifications` row (read-only SQL, never printed). Change code: `#2563eb` light / `#60a5fa` dark vs grey Copy/Share ✅. Desktop: hide moves the sidebar off-screen with `visibility: hidden`, content at x=0, label/`aria-expanded` flip, **0/25 Tab presses** reached the hidden sidebar, navigating keeps it ✅. 390px from a fresh load: drawer + backdrop; closes by navigation, backdrop tap, ✕, re-selecting ✅. **Found F35** (a desktop toggle carries into the narrow layout).
+- **Not verified:** a real phone (the drawer's touch behaviour), and staging. Check after the next affiliate deploy.
 
 ## MIGRATIONS (approval gate — drafted, not written)
 
