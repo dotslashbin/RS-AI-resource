@@ -1,0 +1,93 @@
+/*
+ * schedule-blocking-booker — SCREEN-SPECIFIC rules only.
+ *
+ * Tokens are in `tokens.css` and shared chrome in `chrome.css` — both generated
+ * from `_shared/`, so do not restate a token or a chrome class here. If a rule would be
+ * useful to the next preview, it belongs in `_shared/booker.css` instead.
+ *
+ * ⚠️ No inline `style=""` in screens.js — AT ALL. `style-src 'self'` blocks a style
+ * attribute and reports it as a console error, which is check 2.
+ */
+
+/* Page */
+.bd-page { min-height: 100vh; background: var(--db-page-bg); color: var(--db-strong); }
+.bd-main { max-width: 640px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.bd-card {
+  background: var(--db-card-bg); border: 1px solid var(--db-card-border); box-shadow: var(--db-card-shadow);
+  border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+}
+.bd-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--db-text); }
+.bd-h1 { font-size: 22px; font-weight: 800; color: var(--db-strong); }
+.bd-h2 { font-size: 17px; font-weight: 800; color: var(--db-strong); }
+.bd-step-count { font-size: 11px; font-weight: 700; color: var(--db-text); text-transform: uppercase; letter-spacing: .06em; }
+.bd-muted { font-size: 13px; color: var(--db-text); line-height: 1.5; }
+.bd-price { font-size: 18px; font-weight: 800; color: var(--db-strong); }
+.bd-steps { display: flex; flex-direction: column; gap: 2px; }
+
+/* Notice at the top of the offering page */
+.bd-notice {
+  border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px;
+  background: #fffbeb; border: 1px solid #f59e0b; color: #78350f;
+}
+.bd-notice-title { font-weight: 800; font-size: 15px; color: #78350f; }
+.bd-notice-body { font-size: 13px; line-height: 1.5; color: #78350f; }
+.bd-notice-meta { font-size: 11px; font-weight: 600; color: #92400e; }
+
+/* Date grid: 7 columns, every date cell at least 44px tall */
+.bd-grid { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 4px; }
+.bd-dow { text-align: center; font-size: 10px; font-weight: 700; color: var(--db-text); padding: 4px 0; }
+.bd-cell {
+  min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 10px; border: 1px solid var(--db-card-border); background: var(--db-pill-bg); color: var(--db-strong);
+  font: inherit; font-size: 12px; cursor: pointer; padding: 4px 2px;
+}
+.bd-cell.is-pad { border: none; visibility: hidden; cursor: default; }
+.bd-cell.is-past { opacity: .45; cursor: default; background: transparent; }
+.bd-cell.is-selected { background: #2563eb; border-color: #2563eb; color: #fff; }
+.bd-cell.is-unavailable {
+  background: repeating-linear-gradient(135deg, #fde68a 0 6px, #fef3c7 6px 12px);
+  border-color: #d97706; color: #78350f; cursor: not-allowed; font-weight: 700;
+}
+.bd-tag { font-size: 11px; font-weight: 800; line-height: 1; }
+.bd-dot { width: 5px; height: 5px; border-radius: 50%; background: #10b981; display: inline-block; }
+.bd-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--db-text); }
+.bd-key { display: inline-flex; align-items: center; gap: 6px; }
+.bd-swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #d97706; display: inline-block;
+  background: repeating-linear-gradient(135deg, #fde68a 0 3px, #fef3c7 3px 6px); }
+
+/* The explanation shown when a blocked day is tapped */
+.bd-note {
+  border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px;
+  background: #fffbeb; border: 1px solid #d97706; color: #78350f;
+}
+.bd-note-title { font-weight: 800; font-size: 14px; color: #78350f; }
+.bd-note-body { font-size: 13px; line-height: 1.5; color: #78350f; }
+.bd-note-meta { font-size: 11px; font-weight: 600; color: #92400e; }
+
+.bd-summary { font-size: 13px; color: var(--db-strong); }
+.bd-alert {
+  border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px;
+  background: #fef2f2; border: 1px solid #f87171; color: #991b1b;
+}
+.bd-alert-title { font-weight: 800; font-size: 14px; color: #7f1d1d; }
+.bd-alert-body { font-size: 13px; line-height: 1.5; color: #991b1b; }
+.bd-loading { font-size: 13px; color: var(--db-text); }
+.bd-skeleton { height: 220px; border-radius: 12px; background: var(--db-sub-bg); }
+
+/* Footer row with the reason the primary action is disabled */
+.bd-footer { display: flex; flex-direction: column; gap: 8px; }
+.bd-footer-reason { font-size: 12px; color: var(--db-text); }
+.bd-footer-actions { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.bd-footer-actions .pvb { min-height: 44px; }
+.bd-card .pvb { min-height: 44px; }
+
+/* Dark theme: the same tokens, re-tuned for dark surfaces */
+.dark .bd-notice { background: rgba(245,158,11,.12); border-color: #fbbf24; color: #fde68a; }
+.dark .bd-notice-title, .dark .bd-notice-body, .dark .bd-notice-meta { color: #fde68a; }
+.dark .bd-cell.is-unavailable { background: repeating-linear-gradient(135deg, rgba(251,191,36,.28) 0 6px, rgba(251,191,36,.08) 6px 12px); border-color: #fbbf24; color: #fde68a; }
+.dark .bd-swatch { border-color: #fbbf24; background: repeating-linear-gradient(135deg, rgba(251,191,36,.35) 0 3px, rgba(251,191,36,.08) 3px 6px); }
+.dark .bd-note { background: rgba(245,158,11,.12); border-color: #fbbf24; color: #fde68a; }
+.dark .bd-note-title, .dark .bd-note-body, .dark .bd-note-meta { color: #fde68a; }
+.dark .bd-alert { background: rgba(239,68,68,.14); border-color: #f87171; color: #fecaca; }
+.dark .bd-alert-title, .dark .bd-alert-body { color: #fecaca; }
+.dark .bd-cell.is-selected { background: #2563eb; border-color: #60a5fa; color: #fff; }

@@ -1,0 +1,59 @@
+{
+  "topic": "schedule-blocking-vendor",
+  "app": "vendor",
+  "date": "2026-12-04T21:09:14.754Z",
+  "cells": 44,
+  "screens": [
+    {
+      "id": "calendar",
+      "label": "1 · Schedule page with a blocked week (populated)"
+    },
+    {
+      "id": "empty",
+      "label": "2 · No blocks yet (empty state)"
+    },
+    {
+      "id": "block-form",
+      "label": "3 · Add a block: whole dates, required comment (filled)"
+    },
+    {
+      "id": "block-form-partial",
+      "label": "4 · Add a block on a time-based schedule: optional daily window"
+    },
+    {
+      "id": "block-form-empty-comment",
+      "label": "5 · Required comment left empty (validation)"
+    },
+    {
+      "id": "block-form-overlap",
+      "label": "6 · Block overlaps two bookings: save refused until cleared"
+    },
+    {
+      "id": "bookings-overlap",
+      "label": "7 · Overlap resolution: the bookings the vendor must cancel"
+    },
+    {
+      "id": "block-review",
+      "label": "8 · Review before saving (what bookers will read)"
+    },
+    {
+      "id": "block-saved",
+      "label": "9 · After saving: the week shows as blocked on the schedule"
+    },
+    {
+      "id": "block-remove",
+      "label": "10 · Remove a block: confirmation restores availability"
+    },
+    {
+      "id": "block-history",
+      "label": "11 · A block that has ended: read-only history"
+    }
+  ],
+  "sheets": [
+    "contact-desktop-light.png",
+    "contact-desktop-dark.png",
+    "contact-mobile-light.png",
+    "contact-mobile-dark.png"
+  ],
+  "failures": []
+}

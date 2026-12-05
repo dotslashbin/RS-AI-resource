@@ -1,0 +1,126 @@
+/*
+ * schedule-blocking-vendor — SCREEN-SPECIFIC rules only.
+ *
+ * Tokens are in `tokens.css` and shared chrome in `chrome.css` — both generated
+ * from `_shared/`, so do not restate a token or a chrome class here. If a rule would be
+ * useful to the next preview, it belongs in `_shared/vendor.css` instead.
+ *
+ * ⚠️ No inline `style=""` in screens.js — AT ALL. `style-src 'self'` blocks a style
+ * attribute and reports it as a console error, which is check 2.
+ */
+
+/* Page and layout */
+.sb-page { display: flex; flex-direction: column; gap: 16px; padding: 4px 0 24px; }
+.sb-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.sb-toolbar-r { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sb-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sp-text); }
+.sb-h1 { font-size: 22px; font-weight: 800; color: var(--sp-strong); }
+.sb-h2 { font-size: 15px; font-weight: 700; color: var(--sp-strong); margin-bottom: 10px; }
+.sb-muted { font-size: 13px; color: var(--sp-text); line-height: 1.5; }
+.sb-chip { padding: 10px 14px; font-size: 13px; font-weight: 600; color: var(--sp-strong); min-height: 44px; display: inline-flex; align-items: center; }
+.sb-split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.sb-split-one { display: block; }
+.sb-card { padding: 18px; }
+.sb-empty { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.sb-month { display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: var(--sp-strong); margin-bottom: 12px; }
+.sb-month-nav { color: var(--sp-text); letter-spacing: .3em; }
+
+/* Calendar */
+.sb-grid { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 4px; }
+.sb-dow { text-align: center; font-size: 10px; font-weight: 700; color: var(--sp-text); padding: 4px 0; }
+.sb-cell {
+  min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 10px; border: 1px solid var(--sp-divider); background: transparent; color: var(--sp-strong);
+  font: inherit; font-size: 12px; cursor: pointer; padding: 4px 2px;
+}
+.sb-cell.is-pad { border: none; visibility: hidden; cursor: default; }
+.sb-cell.is-past { color: var(--sp-text); opacity: .6; }
+.sb-cell.is-selected { background: #2563eb; color: #fff; border-color: #2563eb; }
+.sb-cell.is-blocked {
+  background: repeating-linear-gradient(135deg, #fde68a 0 6px, #fef3c7 6px 12px);
+  border-color: #d97706; color: #78350f; font-weight: 700;
+}
+.sb-tag { font-size: 9px; font-weight: 700; line-height: 1.1; }
+.sb-dot { width: 5px; height: 5px; border-radius: 50%; background: #6366f1; display: inline-block; }
+.sb-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 11px; color: var(--sp-text); }
+.sb-key { display: inline-flex; align-items: center; gap: 6px; }
+.sb-swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--sp-divider); display: inline-block; }
+.sb-swatch.is-blocked { background: repeating-linear-gradient(135deg, #fde68a 0 3px, #fef3c7 3px 6px); border-color: #d97706; }
+
+/* Block cards */
+.sb-block { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 12px; border: 1px solid var(--sp-divider); }
+.sb-block.is-active { border-color: #d97706; }
+.sb-block-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sb-block-title { font-weight: 700; color: var(--sp-strong); }
+.sb-state { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #fef3c7; color: #78350f; }
+.sb-block[data-state="ended"] .sb-state { background: rgba(148,163,184,.25); color: var(--sp-text); }
+.sb-block-dates { font-size: 12px; color: var(--sp-text); }
+.sb-block-comment { font-size: 13px; color: var(--sp-strong); line-height: 1.5; }
+.sb-block-meta { font-size: 11px; color: var(--sp-text); }
+.sb-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sb-actions .pvb { min-height: 44px; }
+.sb-readonly { font-size: 12px; color: var(--sp-text); }
+
+/* Dialogs */
+.sb-modal { max-width: 560px; }
+.sb-dlg-head { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px 6px; }
+.sb-dlg-title { font-size: 17px; font-weight: 800; color: var(--sp-strong); }
+.sb-dlg-sub { font-size: 12px; color: var(--sp-text); line-height: 1.5; }
+.sb-dlg-body { display: flex; flex-direction: column; gap: 14px; padding: 12px 20px; }
+.sb-dlg-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 12px 20px 18px; }
+.sb-dlg-foot .pvb { min-height: 44px; }
+.sb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sb-date { min-height: 44px; }
+.sb-opt { font-weight: 400; opacity: .7; }
+.sb-note { font-size: 12px; color: var(--sp-text); line-height: 1.5; }
+.sb-text { min-height: 96px; font: inherit; resize: vertical; }
+.sb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sb-chip-btn {
+  min-height: 44px; padding: 8px 12px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 600;
+  border: 1px solid var(--sp-divider); background: var(--sp-input-bg); color: var(--sp-strong); cursor: pointer;
+}
+.sb-chip-btn.is-on { border-color: #2563eb; background: rgba(37,99,235,.12); color: #1d4ed8; }
+.sb-window { display: flex; flex-direction: column; gap: 8px; }
+
+/* Alerts, lists, review */
+.sb-alert {
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px;
+  background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; font-size: 13px;
+}
+.sb-alert-title { font-weight: 700; margin-bottom: 6px; color: #7f1d1d; }
+.sb-list, .sb-rows { list-style: none; display: flex; flex-direction: column; gap: 6px; padding: 0; margin: 0; }
+.sb-list li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: #7f1d1d; }
+.sb-list .pvb { min-height: 44px; }
+.sb-row { display: grid; grid-template-columns: auto 1fr 1fr auto auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--sp-divider); font-size: 13px; color: var(--sp-strong); }
+.sb-row .pvb { min-height: 44px; }
+.sb-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; }
+.sb-status { font-size: 11px; font-weight: 700; color: var(--sp-text); }
+.sb-dl { display: grid; grid-template-columns: 110px 1fr; gap: 10px 14px; font-size: 13px; }
+.sb-dl dt { color: var(--sp-text); font-weight: 600; }
+.sb-dl dd { color: var(--sp-strong); }
+.sb-quote { padding: 10px 12px; border-left: 3px solid #d97706; background: rgba(217,119,6,.08); border-radius: 6px; line-height: 1.5; }
+.sb-toast {
+  padding: 12px 14px; border-radius: 12px; background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46;
+  font-size: 13px; font-weight: 600;
+}
+
+/* Narrow screens. Kept last so these beat the base rules above. */
+@media (max-width: 760px) {
+  .sb-split { grid-template-columns: minmax(0, 1fr); }
+  .sb-two { grid-template-columns: minmax(0, 1fr); }
+  .sb-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Dark theme: the same tokens, re-tuned for the dark surfaces */
+.dark .sb-cell.is-blocked {
+  background: repeating-linear-gradient(135deg, rgba(251,191,36,.28) 0 6px, rgba(251,191,36,.08) 6px 12px);
+  border-color: #fbbf24; color: #fde68a;
+}
+.dark .sb-swatch.is-blocked { background: repeating-linear-gradient(135deg, rgba(251,191,36,.35) 0 3px, rgba(251,191,36,.08) 3px 6px); border-color: #fbbf24; }
+.dark .sb-block.is-active { border-color: #fbbf24; }
+.dark .sb-state { background: rgba(251,191,36,.18); color: #fde68a; }
+.dark .sb-alert { background: rgba(239,68,68,.14); border-color: #f87171; color: #fecaca; }
+.dark .sb-alert-title, .dark .sb-list li { color: #fecaca; }
+.dark .sb-toast { background: rgba(16,185,129,.14); border-color: #34d399; color: #a7f3d0; }
+.dark .sb-quote { border-left-color: #fbbf24; background: rgba(251,191,36,.08); }
+.dark .sb-cell.is-selected { background: #2563eb; border-color: #60a5fa; color: #fff; }

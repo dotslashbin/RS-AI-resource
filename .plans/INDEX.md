@@ -11,7 +11,7 @@ Status and scope come from each plan's own header; open the plan before relying 
 
 | Date | Plan | Status | Scope | Related |
 |---|---|---|---|---|
-| 2026-12-04 | Schedule blocking — vendor closes dates on a schedule, with a booker-visible co… (uncommitted) | IN PROGRESS — Stage 1 (B1) ✅ 2026-12-04 on local; Stage 2 (B2–B4) migration written, awaiting local apply; I7 (kiosk) still… | backbone/ (schema, RPCs, guards) · vendor/ (schedule page, block form… |  |
+| 2026-12-04 | Schedule blocking — vendor closes dates on a schedule, with a booker-visible co… (uncommitted) | IN PROGRESS — Stages 1–2 (B1–B4) ✅ on local (2026-12-04, 2026-12-05); next Stage 3 (I1); I7 (kiosk) still to confirm before… | backbone/ (schema, RPCs, guards) · vendor/ (schedule page, block form… |  |
 | 2026-12-03 | [Vendor Settings and Booker availability-based duration picker](2026-12-03-vendor-settings-grouped.md) | COMPLETE (2026-12-04) — ready for production; local implementation and staging accepted · release: staging ✅ · product… | Vendor web Settings and its dashboard entry points; Booker web schedu… |  |
 | 2026-11-30 | [Affiliate sign-up and the Getting Started guide](2026-11-30-affiliate-signup-and-guides.md) | IN PROGRESS — approved by the user 2026-11-30 ("Accept all recommendations, go ahead with stage 0-4": D5–D9 as recommended;… | affiliate/ (sign-up on the sign-in page, a server route, the guide, t… |  |
 | 2026-11-29 | [Vendor offerings share page (Booker + Vendor)](2026-11-29-vendor-offerings-share-page.md) | COMPLETE (2026-12-01) — built, tested locally (M1 17/17), on staging (M2 11/13 + re-check 9/9) and in production (P4 ✅… | booker/, vendor/, backbone/ (one additive RPC). ⚠️ Cross-app (approva… |  |

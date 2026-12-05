@@ -1,0 +1,39 @@
+{
+  "topic": "schedule-blocking-booker",
+  "app": "booker",
+  "date": "2026-12-04T21:09:19.437Z",
+  "cells": 24,
+  "screens": [
+    {
+      "id": "offering",
+      "label": "1 · Offering page with the current block shown at the top (populated)"
+    },
+    {
+      "id": "date-step",
+      "label": "2 · Date step: blocked week labelled, tapped day explains why (populated)"
+    },
+    {
+      "id": "date-selected",
+      "label": "3 · Available date selected: the note is not shown (populated)"
+    },
+    {
+      "id": "span-conflict",
+      "label": "4 · Two-day booking that runs into the block (validation)"
+    },
+    {
+      "id": "date-loading",
+      "label": "5 · Availability loading (loading state)"
+    },
+    {
+      "id": "date-error",
+      "label": "6 · Availability failed to load (error state with retry)"
+    }
+  ],
+  "sheets": [
+    "contact-desktop-light.png",
+    "contact-desktop-dark.png",
+    "contact-mobile-light.png",
+    "contact-mobile-dark.png"
+  ],
+  "failures": []
+}
