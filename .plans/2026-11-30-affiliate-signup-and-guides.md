@@ -379,7 +379,7 @@ them as `ids`; the `.tsx` only uses them. `visual-tests/withdraw-settings.spec.t
 fills the guide's field by its label).
 
 
-### F35 — A sidebar toggle made at one width carries into the other  (I9 live local, 2026-12-05)  🔄 FIXED IN CODE (2026-12-05, affiliate `a14dfb7`; affiliate staging redeployed by the user 2026-12-05 from `939cb75` (= `a14dfb7` + the 0.3.0 version bump only, checked with `git diff --stat`; on `origin/release/version-0.2.0`); 🤖 the served JavaScript holds "Hide the menu" and "Link copied. Paste it anywhere to share.") — the phone rotation check on staging is pending; for the user to close
+### F35 — A sidebar toggle made at one width carries into the other  (I9 live local, 2026-12-05)  ✅ DONE — closed by the user 2026-12-05 after testing on their phone ("tested on my phone, all good"); fixed in code (2026-12-05, affiliate `a14dfb7`; affiliate staging redeployed by the user 2026-12-05 from `939cb75` (= `a14dfb7` + the 0.3.0 version bump only, checked with `git diff --stat`; on `origin/release/version-0.2.0`); 🤖 the served JavaScript holds "Hide the menu" and "Link copied. Paste it anywhere to share.")
 Seen on local: on desktop, hide then show the sidebar (state "open"), then narrow the window to 390px: the drawer is
 **already open** over the page (with its backdrop) instead of closed. The reverse also holds: a drawer left open
 keeps the sidebar open after widening. Cause: `useSignedInShell.ts` keeps one `sideOpen` whatever the width; it only
@@ -551,7 +551,7 @@ and that the control is Command's review of withdrawals (Q21, Q46). A flag-only 
 
 ### I7 — Docs  ✅ DONE (2026-11-30) — `architecture/auth-and-roles.md` (new "Affiliate self-registration path", incl. I6 self-referral note), `architecture/schema.md` (migration row, `legal_acceptances` CHECKs, code-change sources), `architecture/portals.md` (Ezzy Affiliate stub), `architecture/affiliate-staging-guide.md` (sign-up test data, the confirm link goes to the override inbox), `architecture/production-env-checklist.md` (affiliate needs the key; never the payout key), `architecture/email-notifications-guide.md` (`affiliate_signup_confirm`), the preview README approval line, discovery Q10 reversal note. Staging/production status lines in these docs update at release
 
-### I8 — Share link on the referral-code card  ✅ DONE in code (2026-12-05, affiliate `95bf7f0`) — added at the user's request ("I forgot one feature"); on staging in the `939cb75` build (deployed 2026-12-05); the real share sheet on a phone is pending
+### I8 — Share link on the referral-code card  ✅ DONE in code (2026-12-05, affiliate `95bf7f0`) — added at the user's request ("I forgot one feature"); on staging in the `939cb75` build (deployed 2026-12-05); the user tested it on their phone on staging 2026-12-05: all good
 The card that shows the affiliate's code (`components/vendors/ReferralCodeCard/`, used on **Vendors**, **Settings**
 and the guide's "Your code is …" step) gains **Share link** next to Copy code / Copy link, shown only when a link
 exists (`NEXT_PUBLIC_VENDOR_URL` set). It works like vendor's offering share (`vendor/lib/shareLink.ts`): the
@@ -577,7 +577,7 @@ silent clipboard write); a failure toasts "Couldn't share your link. Please try 
   checked with a stubbed `navigator.share`. To check on staging after the next affiliate deploy (👤 + 🤖), ideally
   on a phone.
 
-### I9 — "Change code" colour and the menu button (hamburger)  ✅ DONE in code (2026-12-05, affiliate `a14dfb7`) — at the user's request; affiliate staging redeployed by the user 2026-12-05 from `939cb75` (= `a14dfb7` + the 0.3.0 version bump only, checked with `git diff --stat`; on `origin/release/version-0.2.0`); 🤖 the served JavaScript holds "Hide the menu" and "Link copied. Paste it anywhere to share."; the staging/phone check is pending
+### I9 — "Change code" colour and the menu button (hamburger)  ✅ DONE in code (2026-12-05, affiliate `a14dfb7`) — at the user's request; affiliate staging redeployed by the user 2026-12-05 from `939cb75` (= `a14dfb7` + the 0.3.0 version bump only, checked with `git diff --stat`; on `origin/release/version-0.2.0`); 🤖 the served JavaScript holds "Hide the menu" and "Link copied. Paste it anywhere to share."; the user tested it on their phone on staging 2026-12-05: all good
 **Reverses plan 3 B3's "no drawer and no open/close state"** for the affiliate sidebar (the user: "I want the
 hamburger menu from vendor (or the other apps) here too, and it should hide/show the left sidebar like the others").
 - **Change code** (`ReferralCodeCard`): `.btnAccent`, a brand-blue tint (text `#2563eb`, 8 % fill, 30 % border; dark
