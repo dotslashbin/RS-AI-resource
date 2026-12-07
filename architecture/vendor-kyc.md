@@ -102,7 +102,7 @@ both directions, so Back from Identity returns an individual to Applicant type.
 
 | Step | Screen | Who | Notes |
 |------|--------|-----|-------|
-| 1 | Applicant type | both | `company` or `individual` |
+| 1 | Applicant type | both | `company` or `individual`. Cards read "Company — Registered business (DTI / SEC)" and "Individual — Individual service provider (e.g. helpers, cleaners, painters, plumbers)" (vendor 0.64.2, 2026-12-06; was "Sole proprietor or freelancer") |
 | 2 | Documents | **company only** | two **fixed upload slots**: DTI/SEC Document, then Mayors permit. No accreditation number is asked for (2026-10-21). Skipped entirely for an individual |
 | 3 | Identity | both | capture a **Valid ID** (rear camera) and a **Selfie with ID** (front camera) |
 | 4 | Review & submit | both | summary → `POST /api/kyc/submit` → re-read from the DB → "under review" |

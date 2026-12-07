@@ -229,6 +229,13 @@ button opens the wizard at Schedule (plan D1).
   whole photo over a blurred copy of itself, so a poster is never cropped. On phones it is a square crop.
   ⚠️ Every square cover positions its `<img>` **absolutely**: in flow, a portrait upload's height
   overrides `aspect-ratio` and stretches the card (it shipped that way on "Available today").
+- **"Call <number>" on the offering page** (booker 0.35.1, 2026-12-06, plan
+  `.plans/2026-12-06-vendor-kyc-circle-and-booker-call.md` I2): a `tel:` link in the "Where" card between
+  "Get directions" and "All N services", labelled with the number as the vendor stored it, so it can be
+  dialled by hand on a desktop. A phone opens its dialler pre-filled (no browser auto-dials). Hidden when
+  `vendors.phone` is `''`. The href is built in `useOfferingPage` with the same whitespace strip as
+  `VendorPage` and `useBookingDetailModal`; keep the three identical. Not on the signed-out public
+  offering page (it withholds the phone by design), and not yet in `ezzy-booker-mobile`'s offering screen.
 
 - **With nothing typed, Explore shows the whole catalogue**, not a shortcut panel. The matcher
   always returned everything for an empty query; until 2026-10-02 the page simply rendered a

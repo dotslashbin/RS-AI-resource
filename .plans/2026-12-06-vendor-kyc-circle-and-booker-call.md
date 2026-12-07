@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06
 **App / scope:** cross-app, independent small fixes: `vendor/components/onboarding/AccountCompletionModal/` (+ 6 visual baselines), `vendor/components/kyc/KycSubmitForm/` (I3, + 4 baselines) and `booker/components/explore/OfferingPage/`. No backbone, schema, RLS, env or mobile changes. Cross-app approved by the user 2026-12-06 (D3).
-**Status:** IN PROGRESS — release: staging ⬜ · production ⬜
+**Status:** COMPLETE (2026-12-07) — release: staging ✅ · production ✅ (vendor 0.64.2, booker 0.35.1; tested and promoted by the user). F7 stays open for the user.
 **TAOCP:** none applicable — UI markup only
 
 > Two small UI bug fixes the user reported together. Optimise for the smallest change that
@@ -15,11 +15,11 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-06, end of stage 3 — I1 + I2 ✅)
-- **Done so far:** stage 1 (vendor I1 code + 6 baselines, 233/233 visual) · stage 2 (booker I2, 230/232 visual — 2 stale `step3date`, F7, not ours) · stage 3 live local checks 9/9 (L3.1 on baseline, D4). I1 ✅ · I2 ✅.
-- **Live where:** local — committed 2026-12-06 via `/auto-git`: vendor `c2fe7bb` on `bugfix/kyc_circle`, booker `f3de9c6` on `bugfix/vendor_call_link` (local only, not pushed); this plan committed in root 2026-12-06 · staging — nothing · production — nothing.
-- **Next:** stage 4 (S1–S4) in a new session, once the user has the branches where they want them. Vendor 0.64.2 = I1 `c2fe7bb` + bump `b14acf8` + I3 `e342064` + I3 revision `e1bdd61` on `release/version-0.64.2`; booker I2 `f3de9c6` on `bugfix/vendor_call_link`. All local, not pushed.
-- **Watch out for:** booker's schedule-closures commit `bd471c2` (`feature/date_blocking`, not yet in `develop`) changes the same hook-destructure line in `OfferingPage.tsx` (adds `notice`). Whichever merges second will likely get a one-line conflict there: keep both, i.e. `directions, phoneHref, nextNote, notice,`. F7's two stale booker baselines will fail any full visual run until re-recorded on their own branch.
+## ▶ RESUME HERE (updated 2026-12-07, plan closed)
+- **Done:** I1, I2, I3 shipped. Vendor **0.64.2** (`c2fe7bb`, `b14acf8`, `e342064`, `e1bdd61`) and booker **0.35.1** (`f3de9c6`) are tagged and merged into `master` and `develop` in both repos. The user tested staging (S1–S4) and promoted to production (P1–P4), reported 2026-12-07.
+- **Live where:** local, staging and production: all three fixes.
+- **Next:** nothing in this plan. **F7** (stale booker `step3date` baselines) is open for the user. Do it on a fresh branch from booker `develop`, **not** from `feature/date_blocking` (see F7).
+- **Watch out for:** `feature/date_blocking` (vendor and booker) predates these releases. Vendor's copy still has the old KYC label, and booker's changes the same `OfferingPage.tsx` destructure line. Merge `develop` into it and keep both `phoneHref` and `notice`.
 
 ---
 
@@ -50,6 +50,12 @@
   `cc2c32c` "Keep duration choices compact" (2026-12-04) changed `components/booking/steps/Step3Schedule/DurationPicker.module.css`
   only; the baselines were last written in `1479717`. This plan touches neither file. **Left for the user**: re-record
   `-g step3date` on the branch that owns `cc2c32c` (look at the diff first). ⬜ open, not this plan's to close.
+  **Where, checked 2026-12-07:** `cc2c32c` is in booker `master` and `develop` (shipped with 0.35.1), so production has the
+  same stale pair. Do it on a **new branch from `develop`** (e.g. `bugfix/step3date_baselines`), with
+  `npx playwright test visual-tests/pilot.spec.ts -g step3date --update-snapshots`, then look at both PNGs.
+  ⚠️ **Not on `feature/date_blocking`:** it changes `Step3Schedule.{tsx,module.css}` and `useStep3Schedule.ts` (+192/−20 vs
+  `develop`), so a re-record there would bake unreleased closure UI into the baseline. The closed release branch is not
+  needed: F7 never belonged to it.
 
 ---
 
@@ -163,6 +169,8 @@ are independent, so either goes first, and every in-between state is safe (each 
 | S3 | 👤 + 🤖 | Staging repeat of L3.1–L3.2 (vendor) and L3.5–L3.7 (booker); vendor KYC step 1 shows the I3 wording | ⛔ all green |
 | S4 | 👤 | **Real phone** on booker staging: open an offering whose vendor has a phone, tap "Call <number>" | ⛔ dialler opens with the number filled in; no new tab |
 
+**Result:** S1–S4 ✅ 2026-12-07, tested on staging by the user (reported in chat; not re-checked by Claude). Evidence in git: tags `v0.64.2` / `v0.35.1`. S1's release branch was cut by the user and already held the I3 commits.
+
 ⛔ **Staging fully green before anything touches production.**
 
 ### Production (last stage)
@@ -172,6 +180,8 @@ are independent, so either goes first, and every in-between state is safe (each 
 | P2 | 👤 | No DB or function step | — |
 | P3 | 👤 | Vercel **Promote** the exact tested staging deployments (vendor, booker) | Footers v0.64.2 / v0.35.1 |
 | P4 | 👤 | Production smoke: modal has no circles; offering page shows "Call <number>" for a vendor with a phone | ⛔ all green |
+
+**Result:** P1–P4 ✅ 2026-12-07, promoted and checked by the user (reported in chat; not re-checked by Claude). All fix commits are ancestors of `master` and `develop` in both repos (`git merge-base --is-ancestor`, 2026-12-07). The release branches were closed before this plan was. That does no harm: both are fully merged and tagged.
 
 ## Verification
 
@@ -203,4 +213,4 @@ Real-device dialler behaviour cannot be shown locally on WSL: S4 covers it on st
 **Stopped:** vendor dev :3000 (pid 75712), booker dev :3001 (pid 75733), Chromium CDP :9222 (pid 76012); all three ports confirmed free. No env lines added.
 
 ## Docs
-**Docs:** <filled in at close: likely `architecture/portals.md` booker offering-page line (call link); vendor none>
+**Docs:** `architecture/portals.md` (booker offering page: the "Call <number>" link), `architecture/vendor-kyc.md` (step 1 card wording). No change to the account-completion line: it never described the icons.
