@@ -112,7 +112,8 @@ satisfies the submit route's "at least one document" rule — no backend change 
 for any of this.
 
 - **Applicant types.** `company` (registered business — DTI/SEC) vs `individual`
-  (sole proprietor / freelancer). The type decides the **required document slots**, and
+  (an individual service provider: helpers, cleaners, painters, plumbers; the form said "sole proprietor or
+  freelancer" until vendor 0.64.2). The type decides the **required document slots**, and
   whether the documents step exists at all.
 - ⚠️ **No accreditation number is collected during KYC (2026-10-21).** The field was
   removed from the form, `vendor/lib/kycSubmission.ts` no longer requires one, and

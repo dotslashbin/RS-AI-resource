@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06
 **App / scope:** cross-app, independent small fixes: `vendor/components/onboarding/AccountCompletionModal/` (+ 6 visual baselines), `vendor/components/kyc/KycSubmitForm/` (I3, + 4 baselines) and `booker/components/explore/OfferingPage/`. No backbone, schema, RLS, env or mobile changes. Cross-app approved by the user 2026-12-06 (D3).
-**Status:** COMPLETE (2026-12-07) — release: staging ✅ · production ✅ (vendor 0.64.2, booker 0.35.1; tested and promoted by the user). F7 stays open for the user.
+**Status:** COMPLETE (2026-12-07) — release: staging ✅ · production ✅ (vendor 0.64.2, booker 0.35.1; tested and promoted by the user). F7 ✅ 2026-12-07 (`0b745d5`).
 **TAOCP:** none applicable — UI markup only
 
 > Two small UI bug fixes the user reported together. Optimise for the smallest change that
@@ -18,7 +18,7 @@
 ## ▶ RESUME HERE (updated 2026-12-07, plan closed)
 - **Done:** I1, I2, I3 shipped. Vendor **0.64.2** (`c2fe7bb`, `b14acf8`, `e342064`, `e1bdd61`) and booker **0.35.1** (`f3de9c6`) are tagged and merged into `master` and `develop` in both repos. The user tested staging (S1–S4) and promoted to production (P1–P4), reported 2026-12-07.
 - **Live where:** local, staging and production: all three fixes.
-- **Next:** nothing in this plan. **F7** (stale booker `step3date` baselines) is open for the user. Do it on a fresh branch from booker `develop`, **not** from `feature/date_blocking` (see F7).
+- **Next:** nothing. All items closed, F7 included (`0b745d5` on booker `develop`, ships with the next booker release).
 - **Watch out for:** `feature/date_blocking` (vendor and booker) predates these releases. Vendor's copy still has the old KYC label, and booker's changes the same `OfferingPage.tsx` destructure line. Merge `develop` into it and keep both `phoneHref` and `notice`.
 
 ---
@@ -45,11 +45,11 @@
   `app/ui-gallery/page.tsx:781`) is never baselined, and every gallery vendor has `phone: ""`, so no booker
   baseline changes. The signed-out `PublicOfferingPage` withholds phone by design (`lib/types.ts:212-215`) — untouched.
 
-- **F7 — Booker `step3date-{light,dark}` baselines are stale on `develop`, not caused by this plan.** [run] 2026-12-06:
+- **F7 — Booker `step3date-{light,dark}` baselines are stale on `develop`, not caused by this plan.** ✅ DONE 2026-12-07 (`0b745d5`, closed by the user). [run] 2026-12-06:
   the full suite fails only these two, by 697 px — the wizard's duration `<select>` is narrower than its baseline.
   `cc2c32c` "Keep duration choices compact" (2026-12-04) changed `components/booking/steps/Step3Schedule/DurationPicker.module.css`
   only; the baselines were last written in `1479717`. This plan touches neither file. **Left for the user**: re-record
-  `-g step3date` on the branch that owns `cc2c32c` (look at the diff first). ⬜ open, not this plan's to close.
+  `-g step3date` on the branch that owns `cc2c32c` (look at the diff first). ~~⬜ open~~ → ✅ (below).
   **Where, checked 2026-12-07:** `cc2c32c` is in booker `master` and `develop` (shipped with 0.35.1), so production has the
   same stale pair. Do it on a **new branch from `develop`** (e.g. `bugfix/step3date_baselines`), with
   `npx playwright test visual-tests/pilot.spec.ts -g step3date --update-snapshots`, then look at both PNGs.
@@ -59,7 +59,7 @@
   **Executed 2026-12-07 on booker `develop`** (at `1f6505c`, at the user's request): reproduced first (light 697 px, dark
   12,060 px, both only the duration `<select>`, now compact), re-recorded with `-g step3date --update-snapshots` (2 files),
   dark PNG viewed by eye. Full `npm run test:visual` **232 passed**, exit 0 (was 230 + 2 failed). Committed as `0b745d5` on booker
-  `develop` (local, not pushed). **Status left for the user to close** (core rules: follow-ups are not closed by Claude).
+  `develop` (local, not pushed). ✅ **DONE 2026-12-07, closed by the user.**
 
 ---
 
@@ -217,4 +217,4 @@ Real-device dialler behaviour cannot be shown locally on WSL: S4 covers it on st
 **Stopped:** vendor dev :3000 (pid 75712), booker dev :3001 (pid 75733), Chromium CDP :9222 (pid 76012); all three ports confirmed free. No env lines added.
 
 ## Docs
-**Docs:** `architecture/portals.md` (booker offering page: the "Call <number>" link), `architecture/vendor-kyc.md` (step 1 card wording). No change to the account-completion line: it never described the icons.
+**Docs:** `architecture/portals.md` (booker offering page: the "Call <number>" link), `architecture/vendor-kyc.md` (step 1 card wording, and the "Applicant types" bullet, synced 2026-12-07). No change to the account-completion line: it never described the icons.
