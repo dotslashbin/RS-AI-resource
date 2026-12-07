@@ -544,7 +544,13 @@ the **real** address (Auth emails have no staging override; `architecture/auth-a
 ### I5 — Sign-in inputs to 44px (F16)  ✅ DONE (2026-11-30, machine) — `min-height: 44px` on `.input` and `.pwInput`; the sign-up spec's 44px check covers the composed inputs
 `min-height: 44px` on `.input` and `.pwInput`. One line each.
 
-### I6 — Self-referral with open sign-up (F15)  🔄 documented 2026-11-30 in `architecture/auth-and-roles.md`; the decision stays with the user after launch
+### I6 — Self-referral with open sign-up (F15)  🔄 **decided 2026-12-06 (you): A for launch, B after** ("go with A for launch, B after") — A ✅ (documented 2026-11-30 in `architecture/auth-and-roles.md`), B ⬜ after launch
+**Decision (2026-12-06):** **A for launch.** Nothing is built: Command's review of each withdrawal (Q21) and payout details
+only Command enters (Q46) are the control, and the risk is documented. **B after launch:** a flag-only report for Command
+listing referrals where the affiliate and the vendor look like the same person (same user, email, phone or payout
+account). It only flags; Command decides. This is Q21's "soon after v1" item, and needs its own plan (a query, a Command
+view, possibly a read-only function). **C (an automatic block) was not chosen:** a second email gets round it, it needs
+a schema change, and it could refuse real referrals.
 Not built here. Record in `architecture/auth-and-roles.md` that open sign-up makes self-referral possible
 and that the control is Command's review of withdrawals (Q21, Q46). A flag-only report was already Q21's
 "soon after v1" item.
