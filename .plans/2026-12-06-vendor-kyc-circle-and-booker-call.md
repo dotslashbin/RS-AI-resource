@@ -56,6 +56,10 @@
   ⚠️ **Not on `feature/date_blocking`:** it changes `Step3Schedule.{tsx,module.css}` and `useStep3Schedule.ts` (+192/−20 vs
   `develop`), so a re-record there would bake unreleased closure UI into the baseline. The closed release branch is not
   needed: F7 never belonged to it.
+  **Executed 2026-12-07 on booker `develop`** (at `1f6505c`, at the user's request): reproduced first (light 697 px, dark
+  12,060 px, both only the duration `<select>`, now compact), re-recorded with `-g step3date --update-snapshots` (2 files),
+  dark PNG viewed by eye. Full `npm run test:visual` **232 passed**, exit 0 (was 230 + 2 failed). Committed as `0b745d5` on booker
+  `develop` (local, not pushed). **Status left for the user to close** (core rules: follow-ups are not closed by Claude).
 
 ---
 
