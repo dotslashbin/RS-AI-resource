@@ -65,6 +65,10 @@ secret, plus `NEXT_PUBLIC_SUPABASE_URL`, `_ANON_KEY`, `NEXT_PUBLIC_APP_URL` (the
 `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_DOMAIN` and `NEXT_PUBLIC_VENDOR_URL`. **Never**
 `PAYOUT_ENCRYPTION_KEY` on the affiliate project.
 
+⚠️ `NEXT_PUBLIC_VENDOR_URL` (production: `https://vendor.ezzy.ph`) is fixed at **build** time. Without it the app
+builds and runs, but the referral-code card silently drops the link, Copy link and Share link. Staging lost it once
+(plan 3b F36, 2026-12-06). Set it before the build you promote. Probe: the served JavaScript contains the vendor host.
+
 ### `PAYMONGO_SECRET_KEY` — same account on BOTH apps
 `vendor` and `booker` each create Checkout Sessions. **PayMongo scopes webhooks to the
 account**, so a session created with vendor's key emits on vendor's account. If the two

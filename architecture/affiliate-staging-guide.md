@@ -113,6 +113,7 @@ Everything below goes through the apps, so it is tested as it would run in produ
 | Command's invitation says "PORTAL_URL_AFFILIATE is not set" | §2 step 4 not done, or Command not redeployed since |
 | The set-password link opens Command or an error page | The allow-list entry is missing or not exact (§2 step 3) |
 | Old name or old values after changing an env var | `NEXT_PUBLIC_*` was baked into the old build: redeploy with the build cache off |
+| The code card has Copy code but **no link, Copy link or Share link** | `NEXT_PUBLIC_VENDOR_URL` wasn't set when the build ran (the card hides the link rather than show a wrong one). Set it and rebuild with the build cache off (plan 3b F36, 2026-12-06) |
 | Signed out of another app while testing on **localhost** | Shared `localhost` cookies (plan F31). Doesn't happen on the hosted staging sites |
 | Booking dates one day early | The browser isn't on Manila time (plan 2 F47, booker) |
 

@@ -37,7 +37,20 @@ user says go.**
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-05 — fix batch committed and on staging; the tester's run is next)
+## ▶ RESUME HERE (updated 2026-12-06 — plan 3b is green on staging; this plan's S6/S7 is next)
+
+> **2026-12-06, current state — start here.** Plan 3b (`.plans/2026-11-30-affiliate-signup-and-guides.md`) is ✅ on
+> staging: S1–S6, plus I8 (Share link), I9 (the hamburger, Change code colour) and F35, checked on the user's phone.
+> **Affiliate staging** was rebuilt by the user 2026-12-06 from **`939cb75`** (v0.3.0, `release/version-0.2.0`, pushed)
+> **with `NEXT_PUBLIC_VENDOR_URL=https://staging-vendor.ezzy.ph`**: the earlier `939cb75` build had lost it, so the code
+> card showed no link, Copy link or Share link (plan 3b F36). 🤖 The served bundle now inlines that URL. **This rebuild is
+> what P3 promotes and what S6/S7 run on** (`dpl_` id not recorded). Command staging: `dpl_Eb1h84…` (`ec39bb2`).
+> ⚠️ **P3:** set `NEXT_PUBLIC_VENDOR_URL=https://vendor.ezzy.ph` on production **before** the build that gets promoted. If it's
+> missing, the share links silently disappear.
+> **Next:** S6 accounts, then S7.1–S7.17 on that build (with the F29 / F33 live checks, the 390px tab bar, the guide
+> tabs, Command's 404 link, and the new hamburger drawer). Then the user closes the 🔄 findings they are satisfied with.
+> The notes below are history.
+
 
 > **2026-12-05: committed and deployed.** Commits (by the user, `/auto-git`): affiliate `6c76539` (`release/version-0.2.0`),
 > command `ec39bb2` (`release/version-0.36.0`), root `4318497`. Both pushed and on staging; the agent confirmed each host

@@ -40,7 +40,19 @@ plans 1–3 plus this one go to production together, after staging is green and 
 
 ---
 
-## ▶ RESUME HERE (updated 2026-11-30, plan written; nothing executed)
+## ▶ RESUME HERE (updated 2026-12-06 — this plan's staging is green; plan 3's S6/S7 is next)
+
+- **Where it stands (2026-12-06):** stages 1–4 ✅; staging S1–S6 ✅ (S6.1–S6.8 all ✅). Extras added at the user's request
+  and on staging: I8 Share link (`95bf7f0`), I9 the hamburger and Change code colour + the F35 fix (`a14dfb7`), all
+  checked by the user on their phone. B1 ⏸ (not needed under D10 b). I6 decided (A for launch, B after).
+- **Live where:** **staging** = affiliate rebuilt by the user 2026-12-06 from `939cb75` (v0.3.0 = `a14dfb7` + version
+  bump, `release/version-0.2.0`, pushed) **with `NEXT_PUBLIC_VENDOR_URL` set** (F36); Command from `release/version-0.36.0`
+  (S5); M1 applied (S1). This rebuild is what plan 3's P3 promotes (`dpl_` id not recorded). **Production:** untouched.
+- **Open, for the user to close:** F36 (fixed on staging). F22, F27–F29, F31 (fixed in code 2026-12-04, plan 3's fix batch).
+- **Next:** plan 3's S6 accounts and S7.1–S7.17 on the same staging build, in a new session from
+  `.plans/2026-11-27-affiliate-app.md`. Then production with plans 1–3 (P0–P6 here; P3 needs the production vendor URL).
+
+### Earlier resume notes (superseded 2026-12-06)
 
 - **Done so far:** the preview (approved 2026-11-30); this plan (approved 2026-11-30); stage 0 ⏸ parked by
   the user; stages 1–3 built 2026-11-30 (M1 written; B2–B5, I3, I5 machine-verified; see each item).
@@ -393,7 +405,7 @@ no backdrop; desktop hide → 390px → the menu still opens. **Red on the old h
 green after. `npx tsc --noEmit` 0, `npm run lint` 0, `npm test` 0, `npm run test:visual` **80/80**. Not re-run live
 (a real phone rotation stays with the I9 staging check).
 
-### F36 — Staging's `939cb75` build has no vendor URL, so no link, Copy link or Share link  (user report, 2026-12-06)  ⬜ TODO
+### F36 — Staging's `939cb75` build has no vendor URL, so no link, Copy link or Share link  (user report, 2026-12-06)  🔄 FIXED ON STAGING (2026-12-06) — the user set the variable and rebuilt; for the user to close
 The user found no share links on staging. The code is there (`95bf7f0`/`a14dfb7`; the served bundle holds "Share link"
 and its toast), but the card shows the link, Copy link and Share link only when `NEXT_PUBLIC_VENDOR_URL` is set
 (`lib/referralLink.ts`: unset → no link rather than a wrong one). 🤖 Read-only, staging's served JavaScript
@@ -407,6 +419,12 @@ exists for the environment the staging deployment uses, then **build again with 
 `NEXT_PUBLIC_` value is fixed at build time; a Redeploy that reuses the build won't pick it up). 🤖 Then re-read the
 bundle for `staging-vendor` and check the card on Vendors, Settings and the guide. **The same applies to production
 (plan 3 P3: `https://vendor.ezzy.ph`).**
+
+**Fixed on staging (2026-12-06):** the user set `NEXT_PUBLIC_VENDOR_URL` on the affiliate project and rebuilt staging from
+`939cb75` ("redeployed with the vendor URL. All good in staging now"). 🤖 Read-only: the served bundle now inlines
+`"VENDOR_URL",0,"https://staging-vendor.ezzy.ph"`. The user saw the link, Copy link and Share link on staging. The `dpl_` id
+of this build isn't recorded. Production: P3 must set `https://vendor.ezzy.ph` before building (noted in
+`architecture/production-env-checklist.md` and `architecture/affiliate-staging-guide.md` §8).
 
 ### F16 — Pre-existing: the live sign-in inputs are 42px tall
 `affiliate/components/auth/LoginPage/LoginPage.module.css` `.input` / `.pwInput` (12px padding, 14px text).
@@ -571,7 +589,7 @@ and that the control is Command's review of withdrawals (Q21, Q46). A flag-only 
 
 ### I7 — Docs  ✅ DONE (2026-11-30) — `architecture/auth-and-roles.md` (new "Affiliate self-registration path", incl. I6 self-referral note), `architecture/schema.md` (migration row, `legal_acceptances` CHECKs, code-change sources), `architecture/portals.md` (Ezzy Affiliate stub), `architecture/affiliate-staging-guide.md` (sign-up test data, the confirm link goes to the override inbox), `architecture/production-env-checklist.md` (affiliate needs the key; never the payout key), `architecture/email-notifications-guide.md` (`affiliate_signup_confirm`), the preview README approval line, discovery Q10 reversal note. Staging/production status lines in these docs update at release
 
-### I8 — Share link on the referral-code card  ✅ DONE in code (2026-12-05, affiliate `95bf7f0`) — added at the user's request ("I forgot one feature"); on staging in the `939cb75` build (deployed 2026-12-05); the user reported it "all good" on their phone 2026-12-05, then on 2026-12-06 found **no share links on staging**: see F36 (no vendor URL in that build); re-check after the rebuild
+### I8 — Share link on the referral-code card  ✅ DONE in code (2026-12-05, affiliate `95bf7f0`) — added at the user's request ("I forgot one feature"); on staging in the `939cb75` build (deployed 2026-12-05); the user reported it "all good" on their phone 2026-12-05, then on 2026-12-06 found **no share links on staging**: see F36 (no vendor URL in that build). Fixed by the user's rebuild 2026-12-06; the user saw the links on staging
 The card that shows the affiliate's code (`components/vendors/ReferralCodeCard/`, used on **Vendors**, **Settings**
 and the guide's "Your code is …" step) gains **Share link** next to Copy code / Copy link, shown only when a link
 exists (`NEXT_PUBLIC_VENDOR_URL` set). It works like vendor's offering share (`vendor/lib/shareLink.ts`): the
