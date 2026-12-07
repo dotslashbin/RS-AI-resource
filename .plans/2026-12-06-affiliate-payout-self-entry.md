@@ -1,0 +1,424 @@
+# Affiliate payout details entered by the affiliate, and Settings grouped like vendor's
+
+**Date:** 2026-12-06
+**App / scope:** `affiliate/` (Settings, Withdraw, a new server route), `backbone/` (one migration), `command/` (one log label) — cross-app
+**Status:** DRAFT — decisions D11–D14 resolved 2026-12-06 (the user: "go with your recommendations"); **waiting for approval to execute** (the approval gates in §Approval) — release: staging ⬜ · production ⬜
+**TAOCP:** none applicable — UI, a schema function, a server route and copied AES-GCM code (Node `crypto`); no sort, search, structure or numeric routine
+
+> Let an affiliate say where they are paid (a bank account or GCash) from the affiliate app, as vendors do, instead
+> of asking Ezzy support; and regroup Settings the way vendor's Settings is grouped. Optimise for: Command can still
+> decrypt and pay every row, nobody can write anyone else's payout details, and nothing changes silently.
+
+> **Status legend:** ⬜ TODO · 🔄 IN PROGRESS · ✅ DONE · ⏸ PARKED · ✖ ABORTED.
+> **Numbering legend:** B# = build item, I# = important (tests, docs), D# = decision (D11–D14 carry on from plan 3b's
+> I10, where they were first asked), F# = finding, M# = migration, L# = local manual check, S# / P# = staging /
+> production release step. Numbers are plan-local; other plans are named ("plan 3b I10", "command I1").
+
+**Origin:** plan 3b (`.plans/2026-11-30-affiliate-signup-and-guides.md`) **I10**; approved preview
+**`.plans/previews/affiliate-payout-settings/`** (10 screens; the user: "go with your recommendations", 2026-12-06).
+
+---
+
+## ▶ RESUME HERE (updated 2026-12-06, plan written; nothing executed)
+- **Done so far:** preview drawn and committed (root `5bb331a`); D11–D14 resolved; this plan written.
+- **Live where:** local, staging and production: nothing of this plan. The affiliate app shows a masked destination and
+  "contact Ezzy support" (`affiliate/components/withdraw/DestinationCard/DestinationCard.tsx:16-23`).
+- **Next:** the user approves the gates (§Approval). Then stage 1: write M1, and the user applies it locally.
+- **Watch out for:**
+  1. **The encryption must be byte-compatible with Command's reader.** Copy `command/lib/payout/crypto.server.ts`, not
+     vendor's: Command binds the AAD to the affiliate's `user_id` and writes `v2.`, and the table CHECK requires `^v2\.`
+     (`20261123000001`). One shared test vector in both apps' tests proves it (B5).
+  2. **`PAYOUT_ENCRYPTION_KEY` must be the same value on the affiliate project as on Command, per environment.** A
+     different key saves happily, and Command then can't decrypt: a silent failure that only shows at payout time. S3
+     checks it end to end.
+  3. **Branches:** `affiliate` is on `release/version-0.2.0` (plan 3's release, pushed). `backbone` is on
+     `feature/blocking`, someone else's work in progress. M1 must not be written onto that branch without the user
+     choosing the branch first. `command` is on `develop`.
+  4. Vendor's searchable bank Combobox needs `@radix-ui/react-popover`, which the affiliate app doesn't have (a
+     dependency gate). This plan uses a native `<select>` (F2).
+
+---
+
+## Scope
+
+**In:**
+- The affiliate enters, changes and removes their own payout details (bank account or GCash) in Settings.
+- Settings is regrouped like vendor's: an overview of grouped rows, with detail views behind "Back to settings".
+- Withdraw's "Not set yet" card links there.
+- An email whenever payout details change or are removed.
+- Command shows "Changed by the affiliate" in its payout history.
+
+**Out:** Maya (left out at the user's request; the table already allows it). Any payout rail or automatic transfer.
+Changing Command's own payout-entry flow, which stays as it is for support cases. A hold period after a change (D12,
+not chosen). Vendor: read-only reference; the user is working on another vendor branch.
+
+**What it reverses:** discovery Q17, Q26 and Q32 (`.plans/2026-11-02-affiliate-dashboard-discovery.md:175,184,190`):
+"Command staff enter … details; affiliate self-entry … is a later version". This plan is that later version. It also
+reverses `affiliate/AGENTS.md:101`: "`PAYOUT_ENCRYPTION_KEY` never belongs in this app".
+
+---
+
+## DECISIONS (all resolved — no OPEN lines)
+
+- **D11 — Write path** → **(a) an affiliate-app server route, as vendor does** (resolved 2026-12-06, the user: "go with
+  your recommendations"). The route checks the session and validates the details. It masks them and encrypts them in
+  Command's `v2` format, then calls a new **service-role-only** definer function that writes the caller's own row (M1).
+  (b), a Command endpoint, was rejected: it means a cross-origin API, and Command's routes are built for admin sessions.
+- **D12 — Safeguards** → **an email on every change and removal, and "changed by the affiliate" in Command's history.**
+  Command's review of every withdrawal stays (Q21). **No hold period** and **no password re-entry** (vendor has neither).
+  Both can be added later without a schema change to the payout table (resolved 2026-12-06). Effect on plan 3b I6:
+  the "payout details only Command enters" control is gone. The remaining controls are the review of every withdrawal,
+  the change email, and the history label. Recorded in plan 3b I6 and `architecture/auth-and-roles.md` (I2).
+- **D13 — Settings** → **vendor's grouped overview**, with today's code content one level down (preview screens 1–3)
+  (resolved 2026-12-06).
+- **D14 — Remove** → **a confirm step** before removing, because removing blocks withdrawing (resolved 2026-12-06).
+- **D15 — Bank picker** → **native `<select>`** of the banks list, not vendor's Radix Combobox. A Radix dependency would
+  be an approval gate, and the native control is accessible and fine on phones (resolved 2026-12-06 under D11–D14's "go
+  with your recommendations"; F2). The list is vendor's/Command's `banks.ts`, copied.
+- **D16 — Release** → **its own staging → production cycle**, after plan 3's S6/S7 have run on the current staging build
+  (so this doesn't change what plan 3 is testing). It may ride along with plan 3's production if staging is green by
+  then (resolved 2026-12-06, default; the user can change it).
+
+---
+
+## Approval gates (the user approves before stage 1)
+
+1. **Schema:** M1 (two definer functions, one notification type row). Drafted below; the file isn't written yet.
+2. **Security / env:** `PAYOUT_ENCRYPTION_KEY` in the affiliate app (server-only), a new server route using the
+   service-role client, and the `affiliate/AGENTS.md:101` rule rewritten.
+3. **Cross-app:** `backbone` + `affiliate` + `command` (B6 is a label only).
+4. **Branch for backbone** (Watch out 3).
+
+---
+
+## BUILD
+
+### M1 — `affiliate_self_payout_method` migration  ⬜ TODO (approval gate — drafted, not written)
+**File (to write):** `backbone/supabase/migrations/20261206000001_affiliate_self_payout_method.sql`
+
+```sql
+-- Affiliate self-entry of payout details (plan 2026-12-06 D11). Additive: two functions, one notification type.
+-- Reverses discovery Q17/Q26/Q32 for the affiliate's OWN row only; Command's set_affiliate_payout_method() is untouched.
+-- Service role only: the affiliate app's server route (which holds PAYOUT_ENCRYPTION_KEY) verifies the session,
+-- then calls these with p_user_id = that session's user. No browser can call them, so no browser can store an
+-- unencrypted or foreign blob.
+
+insert into public.notification_type_settings (type, label, description) values
+  ('affiliate_payout_details_changed', 'Affiliate Payout Details Changed',
+   'Sent to an affiliate whenever their payout details are saved or removed, by them or by Ezzy. Masked values only.')
+on conflict (type) do nothing;
+
+create function public.affiliate_assert_self_payout_target(p_user_id uuid)
+returns void language plpgsql stable security definer set search_path = public as $$
+begin
+  -- The same three things the gate requires (affiliate_assert_affiliate_caller), checked for p_user_id because
+  -- auth.uid() is null under the service role.
+  if not exists (
+    select 1 from public.profiles p
+    join public.user_portals up on up.user_id = p.id
+    join public.portals po on po.id = up.portal_id and po.slug = 'affiliate'
+    join public.affiliates a on a.user_id = p.id
+    where p.id = p_user_id and p.status = 'active'
+  ) then
+    raise exception 'Not an active affiliate' using errcode = '42501', hint = 'affiliate_not_active';
+  end if;
+end $$;
+
+create function public.set_my_affiliate_payout_method(
+  p_user_id uuid, p_method_type text, p_schema_version smallint, p_details_enc text, p_display jsonb
+) returns void language plpgsql security definer set search_path = public as $$
+declare v_old_type text; v_old_display jsonb;
+begin
+  perform public.affiliate_assert_self_payout_target(p_user_id);
+  if p_method_type not in ('bank', 'gcash') then          -- Maya out of scope (D11 scope)
+    raise exception 'Unsupported payout method' using errcode = '22023', hint = 'affiliate_payout_method_unsupported';
+  end if;
+  if exists (select 1 from public.affiliate_withdrawals w
+             where w.affiliate_user_id = p_user_id and w.status = 'processing') then
+    raise exception 'A withdrawal is being paid to the current details. Change them after it completes or is rejected'
+      using errcode = '22023', hint = 'affiliate_withdrawal_processing';   -- same rule and words as Command's writer
+  end if;
+  select method_type, display into v_old_type, v_old_display
+    from public.affiliate_payout_methods where user_id = p_user_id for update;
+  insert into public.affiliate_payout_methods (user_id, method_type, schema_version, status, details_enc, display, created_by, updated_by)
+  values (p_user_id, p_method_type, p_schema_version, 'active', p_details_enc, p_display, p_user_id, p_user_id)
+  on conflict (user_id) do update set method_type = excluded.method_type, schema_version = excluded.schema_version,
+    status = 'active', details_enc = excluded.details_enc, display = excluded.display, updated_by = excluded.updated_by;
+  insert into public.affiliate_payout_method_log (user_id, changed_by, from_type, from_display, to_type, to_display, identity_confirmation)
+  values (p_user_id, p_user_id, v_old_type, v_old_display, p_method_type, p_display,
+          'Entered by the affiliate in the affiliate app (signed-in session)');
+  perform public.affiliate_notify_payout_change(p_user_id, p_display, false);
+end $$;
+
+create function public.remove_my_affiliate_payout_method(p_user_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_old_type text; v_old_display jsonb;
+begin
+  perform public.affiliate_assert_self_payout_target(p_user_id);
+  if exists (select 1 from public.affiliate_withdrawals w
+             where w.affiliate_user_id = p_user_id and w.status in ('requested', 'processing')) then
+    raise exception 'You have a withdrawal in progress. Remove your payout details after it completes or you cancel it'
+      using errcode = '22023', hint = 'affiliate_withdrawal_open';
+  end if;
+  select method_type, display into v_old_type, v_old_display
+    from public.affiliate_payout_methods where user_id = p_user_id for update;
+  if v_old_type is null then return; end if;               -- nothing to remove: no log row, no email
+  delete from public.affiliate_payout_methods where user_id = p_user_id;
+  insert into public.affiliate_payout_method_log (user_id, changed_by, from_type, from_display, to_type, to_display, identity_confirmation)
+  values (p_user_id, p_user_id, v_old_type, v_old_display, null, null, 'Removed by the affiliate in the affiliate app (signed-in session)');
+  perform public.affiliate_notify_payout_change(p_user_id, v_old_display, true);
+end $$;
+
+-- affiliate_notify_payout_change(p_user_id, p_display, p_removed): inserts one 'affiliate' portal notification of type
+-- affiliate_payout_details_changed when that type is enabled (the referral-code-changed pattern,
+-- 20261118000002_affiliate_referral_codes.sql:143-147), masked text only, e.g. "Your payout details changed to
+-- GCash •••• ••• 4567. If this wasn't you, contact Ezzy support now." Also called from Command's writer? NO: see F3.
+
+revoke execute on function public.affiliate_assert_self_payout_target(uuid),
+  public.set_my_affiliate_payout_method(uuid, text, smallint, text, jsonb),
+  public.remove_my_affiliate_payout_method(uuid) from public, anon, authenticated;
+grant execute on function public.set_my_affiliate_payout_method(uuid, text, smallint, text, jsonb),
+  public.remove_my_affiliate_payout_method(uuid) to service_role;
+```
+
+**Blast radius:**
+- **Data:** none rewritten; additive only.
+- **Locks:** `create function` and one insert, so instant.
+- **Downstream:** hand-written types in affiliate (`lib/types.ts`) and the Command label (B6).
+- **Reversibility:** drop the three functions, plus the notifier. The type row can only be deleted after its
+  notifications are deleted (on delete restrict, as `20261130000001` notes).
+- **Execute-time checks:** the definitive column names (`portals.slug`, `profiles.status`) and the notifier body. These
+  are confirmed against the schema when the file is written; the draft above shows intent and is not final SQL.
+
+**Verify:** T1 cases in `backbone/supabase/tests/affiliate_data_layer_test.sql`, a new section:
+- `authenticated` and `anon` can't execute either function.
+- A suspended or non-affiliate user is refused.
+- Saving bank then GCash replaces the row and writes two log rows with `changed_by = user_id`.
+- Maya is refused.
+- A processing withdrawal refuses a save; a requested one refuses a remove.
+- Removing nothing is a no-op.
+- One notification per save and per remove, masked.
+
+`npx supabase db lint` clean.
+
+### B1 — Copy Command's payout library into affiliate  ⬜ TODO
+**Files (new):** `affiliate/lib/payout/{schema,banks,phMobile,crypto.server}.ts` + their tests, copied from
+`command/lib/payout/` (Command is the reader, so its format is the contract; `command/lib/payout/crypto.server.ts:140`
+`aadFor`, `:162` `encryptDetails`). Header comment on each: "⚠️ A COPY OF command's; change one, change all."
+- `crypto.server.ts` reads `PAYOUT_ENCRYPTION_KEY` and is the **only** reader. A new guard test
+  `lib/payoutKeyScope.test.ts` (modelled on `lib/serviceRoleKeyScope.test.ts`) fails if any other file names the key
+  or a `"use client"` file imports it, and checks no `NEXT_PUBLIC_` variable carries it.
+- `schema.ts` keeps all three method types for parsing (identical to Command's). The route refuses `maya` (B2).
+- `decryptDetails` is copied too, but only for the shared test vector. **No route decrypts or returns details.**
+
+**Verify:** unit tests copied and passing; one **shared test vector** (key, user id, details, expected `v2.` blob)
+added to both `affiliate/lib/payout/crypto.server.test.ts` and `command/lib/payout/crypto.server.test.ts` (B5).
+
+### B2 — `app/api/payout-method/route.ts` (PUT save, DELETE remove)  ⬜ TODO
+**File (new):** `affiliate/app/api/payout-method/route.ts`, modelled on `vendor/app/api/payout-method/route.ts`. Rules
+copied from its header: log `{ stage }` only, never details; never return `details_enc` or details.
+1. `getUser()` with the SSR client (`lib/supabase/server.ts`): no user → 401.
+2. Body → `parsePayoutDetails(methodType, fields)`. `maya` → 400 "Maya isn't available. Choose a bank account or
+   GCash.". Field errors → 400 with per-field messages (the form shows them; preview screen 7).
+3. `display` built server-side (masked), `details_enc = encryptDetails(details, user.id)`.
+4. `getAdminClient().rpc("set_my_affiliate_payout_method", { p_user_id: user.id, … })`. `p_user_id` is **only ever the
+   session user**: no id is read from the body.
+5. Errors by hint → a sentence for a person: `affiliate_not_active` → 403; `affiliate_withdrawal_processing` /
+   `affiliate_withdrawal_open` → 409, the function's words; anything else → 500 "We couldn't save your payout details.
+   Please try again." Key missing → 500 "Server configuration error" (as the sign-up routes do).
+6. Returns `{ methodType, display }` only.
+- DELETE: steps 1, 4 (`remove_my_affiliate_payout_method`), 5.
+- Same-origin only: the route is a cookie-session API, so it checks `Origin` against `NEXT_PUBLIC_APP_URL`, as the
+  sign-up routes do. Confirm at execution; if they don't, add the check here and file a finding.
+
+**Verify:** unit tests over a pure handler core (parse → mask → call, with fakes) for each status code; the key-scope
+and no-ciphertext guards stay green. Live: L3–L6.
+
+### B3 — Settings regrouped like vendor's (D13)  ⬜ TODO
+**Files:** `affiliate/components/settings/SettingsPage/{SettingsPage.tsx, useSettingsPage.ts, SettingsPage.module.css}`
+(today `SettingsPage.tsx:13-79` renders the code content directly).
+- **SettingsPage** becomes vendor's overview (`vendor/components/settings/SettingsPage/SettingsPage.tsx`): a **Referral**
+  group (Referral code → Manage code) and a **Payouts** group (Payout details → Add details / Manage details, the
+  masked destination when set, the amber "Not set up" hint when not). Plus the detail views, each with "Back to
+  settings" and focus moved to the view's `<h1 tabIndex={-1}>`. Back returns focus to the row's button that opened it,
+  as vendor's `payoutTrigger` / `passwordTrigger` refs do.
+- **`useSettingsPage`** holds `view: "overview" | "code" | "payout"` and the focus refs. Today's code state moves to
+  `ReferralCodeSettings`'s own hook.
+- **ReferralCodeSettings** (new, `components/settings/ReferralCodeSettings/` with its own hook and CSS module) is today's
+  `SettingsPage` body moved verbatim: code card, change form or locked note, Your codes, the saved banner.
+- **Entry points into a view:** Vendors' "Change code" and the guide's Settings links today call `goPage("settings")`.
+  The shell's `goPage` gains an optional `settingsView` (`useSignedInShell.ts`), so "Change code" opens the code view
+  directly and Withdraw's button opens the payout view.
+- Component separation: each `.tsx` render-only; state in `useX.ts`; styling in `X.module.css`, values from vendor's
+  `SettingsPage.module.css` mapped to `--rs-*` (as the preview's `preview.css` `.st-*` rules do).
+
+**Verify:** Playwright (`visual-tests/settings.spec.ts`, new or extended):
+- The overview shows both groups.
+- Manage code opens the code view, and Back returns focus to the row's button.
+- Vendors' "Change code" lands on the code view.
+- 44px floor.
+- Every existing settings and code spec still passes once its navigation goes through the overview.
+
+### B4 — Payout details card (vendor's PayoutDetailsCard, bank + GCash)  ⬜ TODO
+**Files (new):** `affiliate/components/settings/PayoutDetailsCard/{PayoutDetailsCard.tsx, usePayoutDetailsCard.ts,
+PayoutMethodFields.tsx, PayoutSavedView.tsx, RemovePayoutConfirm.tsx, *.module.css}`, from
+`vendor/components/settings/PayoutDetailsCard/`. The structure, copy and states follow the approved preview
+(screens 4–9):
+- radiogroup of 2;
+- per-method fields (native `<select>` for the bank, D15);
+- per-field errors;
+- vendor's "saved details are never shown again" line while changing, with Cancel;
+- the masked saved view with Change and a Remove icon button;
+- the blue review note (preview).
+- **Remove opens a confirm** (D14): "Remove your payout details? You won't be able to withdraw until you add them
+  again." with Cancel / Remove; focus goes into the dialog and back to Remove on cancel.
+- Loading skeleton and load error copied from vendor's card.
+- Data through `affiliateApi` (B5's services), so `/ui-gallery` can fake it.
+- Separation: vendor's card is Tailwind; affiliate uses CSS modules (the app's convention, `affiliate/AGENTS.md`), so
+  classes become module rules and the `.tsx` files carry no `style={{}}`.
+
+**Verify:** Playwright with the gallery fake:
+- empty → save bank → saved view;
+- switch to GCash;
+- field errors show per field;
+- Change → Cancel keeps the old details;
+- Remove → confirm → empty;
+- Remove → Cancel keeps them;
+- a 409 shows the sentence;
+- 44px floor, both themes.
+
+### B5 — Services, `affiliateApi`, the gallery fake, the shared vector  ⬜ TODO
+**Files:** `affiliate/services/payout-method.service.ts` (new: `savePayoutMethod`, `removePayoutMethod` via
+`fetch("/api/payout-method")`), `components/affiliateApi.ts:7,30` (add both), `app/ui-gallery/fakeAffiliateApi.ts`
+(stateful fake), `lib/types.ts` (request/response types). `getMyPayoutDestination` (`services/withdrawals.service.ts:105`)
+stays the reader (`display` only).
+Plus the **shared test vector** in `command/lib/payout/crypto.server.test.ts` (B1).
+
+**Verify:** `npm test` in both apps; the no-ciphertext guard (`lib/servicesSelectNoCiphertext.test.ts`) green.
+
+### B6 — Command: "Changed by the affiliate" in payout history  ⬜ TODO (cross-app)
+**File:** Command's affiliate payout history display (find the component that renders `affiliate_payout_method_log`
+at execution: `command/lib/affiliateWithdrawalDisplay.ts` or the affiliate detail view). When
+`changed_by = user_id`, show **"Changed by the affiliate"**, and "Removed by the affiliate" when `to_type` is null.
+No change to Command's writer or reveal route: same format, same key.
+
+**Verify:** a unit test on the label function; `npm test`, `tsc`, lint, build in Command. Live: S4.4.
+
+### B7 — Withdraw and error copy point to Settings, not support  ⬜ TODO
+**Files:**
+- `affiliate/components/withdraw/DestinationCard/DestinationCard.tsx:16-23`: "Not set yet" → "Add a bank account or
+  GCash in Settings…" plus an **Add payout details** button (opens the payout view). When set, "To change this, contact
+  Ezzy support" → "Change it in Settings" with a link.
+- `lib/affiliateErrors.ts:38` and `lib/affiliateDisplay.ts:126`: "Contact Ezzy support to set where your money goes" →
+  "Add your payout details in Settings."
+- `components/guide/GuideDialog/guideItems.ts`: any Withdraw or Settings text that says support sets payout details.
+
+**Verify:** the existing withdraw specs updated; a grep for "Contact Ezzy support to set" returns nothing.
+
+## IMPORTANT
+
+### I1 — Tests  ⬜ TODO
+Summarised from B1–B7. Unit tests in affiliate and Command, Playwright in affiliate, T1 in backbone. The full suites
+run green before each stage ends. The suites are never piped through `tail`.
+
+### I2 — Docs  ⬜ TODO
+- `affiliate/AGENTS.md:101`: the key rule rewritten. `PAYOUT_ENCRYPTION_KEY` is now server-only, read only by
+  `lib/payout/crypto.server.ts`, used by `app/api/payout-method` only, and must equal Command's per environment.
+- `architecture/auth-and-roles.md`: affiliate self-entry, the D12 controls, I6's updated note.
+- `architecture/schema.md`: M1 row; the two functions; the new notification type.
+- `architecture/production-env-checklist.md` and `architecture/affiliate-staging-guide.md`: the key on the affiliate
+  project, the same value as Command.
+- `architecture/email-notifications-guide.md`: the new type.
+- `architecture/portals.md`: the affiliate inventory.
+- Discovery Q17 / Q26 / Q32: a dated reversal note pointing here.
+- Plan 3b I6 and I10: point here.
+
+## FINDINGS
+
+- **F1 — Vendor's route writes with the service role directly; affiliate can't.** `vendor/app/api/payout-method/route.ts:156-157`
+  updates `vendor_payout_methods` through the admin client. `affiliate_payout_methods` has every write privilege revoked
+  from `service_role` too (`20261118000003…:166-174`, append-only logs). That is why M1 adds definer functions instead of
+  granting writes. Keep it that way.
+- **F2 — Vendor's bank picker is a Radix Combobox** (`vendor/components/ui/Combobox/Combobox.tsx:3`
+  `@radix-ui/react-popover`); affiliate has no Radix (`affiliate/AGENTS.md`, Stack). D15: native `<select>`. The preview's
+  open list (screen 5) is approximate; the real control is the platform's.
+- **F3 — Should Command's own writer also send the change email?** M1 sends it only for self-entry. When Command
+  enters details for an affiliate, no email goes out today. Recommend the same email from Command's writer too, so the
+  affiliate always hears about a change, whoever made it. That changes `set_affiliate_payout_method()`. Not done here: a
+  follow-up for the user to decide (⬜, not a gate for this plan).
+
+## Execution order
+0. **Approval** of the plan, M1, the key and route, the cross-app scope, and the backbone branch (§Approval gates).
+1. **Stage 1 — Data layer (local).** 🤖 write M1 → 👤 `npx supabase migration up` (local) → 🤖 T1 + `db lint`.
+2. **Stage 2 — Server side (local).** 👤 adds `PAYOUT_ENCRYPTION_KEY` to `affiliate/.env.local`. It must be the
+   **same value** as `command/.env.local`; the agent checks this with a hash comparison and never prints the key.
+   🤖 B1, B2, B5 (services + vector). **Verify:** both apps' unit tests, tsc, lint, build; the guards.
+3. **Stage 3 — UI (local).** B3, then B4, B7. **Verify:** affiliate Playwright full suite.
+4. **Stage 4 — Command label (local).** B6. **Verify:** Command's machine checks.
+5. **Stage 5 — Manual local checks** with `/sim-manual-test` (L1–L8). Then I2 and commit drafts per repo; the user
+   commits with `/auto-git`. **Stops** until the user pushes.
+6. **Stage 6 — Staging** (S1–S4). **Stops at the staging gate.**
+7. **Stage 7 — Production, always last** (P1–P5).
+
+Couplings: B2 needs M1 wherever it runs. B4 needs B2/B5. B6 and B1's vector must agree. Within an environment: M1,
+then the key, then the affiliate deploy, then Command.
+
+## Release (§12)
+
+**Safe-pause table**
+
+| State | Safe? | Why / recovery |
+|---|---|---|
+| M1 applied, old apps | ✅ | Uncalled functions, one unused type row. |
+| New affiliate app, M1 missing | ⚠️ | Save/remove fail with "We couldn't save…" (500). Nothing is written. Recover: apply M1. |
+| New affiliate app, key missing | ⚠️ | Save fails "Server configuration error". Nothing written. Recover: add the key, rebuild. |
+| New affiliate app, **key different from Command's** | ⛔ | Saves succeed and **Command can't decrypt them**: found only at payout. Recover: fix the key, then the affiliate re-enters (rows saved with the wrong key are unreadable). Prevent: S2's hash check and S4.4's end-to-end reveal before anyone real uses it. |
+| Command not redeployed (B6) | ⚠️ cosmetic | History shows the affiliate's name instead of "Changed by the affiliate". |
+
+### Staging (production untouched throughout)
+| # | Who | Step | Check |
+|---|---|---|---|
+| S1 | 👤 | `npx supabase migration list --linked` → `db push` (linked = staging) | ⛔ only `20261206000001` pending; 🤖 read-only: functions exist, `authenticated` can't execute them |
+| S2 | 👤 | Affiliate Vercel project, staging: add `PAYOUT_ENCRYPTION_KEY` (**Sensitive**, the same value as Command staging's) | 🤖 the served JavaScript has no key name or value; 👤 confirms the two values match, without pasting either |
+| S3 | 👤 | Deploy affiliate staging (cache off), then Command staging | 🤖 served bundles show the new Settings and the label |
+| S4 | 👤 + 🤖 | Staging checks S4.1–S4.6 below | ⛔ all green |
+
+**S4 checks:**
+1. A staging test affiliate adds a bank account. The saved view is masked, and the email arrives (at the override inbox).
+2. They switch to GCash; the history has two rows.
+3. Remove → confirm. Withdraw shows "Not set yet" with the button.
+4. In Command, an admin reveals that affiliate's details: **decrypts correctly** (the end-to-end key and format check).
+   The history says "Changed by the affiliate".
+5. With a withdrawal processing, a change is refused with the sentence.
+6. Phone width: the Settings overview, the payout form and the confirm.
+
+⛔ **Staging fully green before anything touches production.**
+
+### Production (last stage)
+| # | Who | Step | Check |
+|---|---|---|---|
+| P1 | 👤 | Parity: `migration list --project-ref <prod>` | ⛔ prod = staging minus this plan's migration (and plans 1–3's, if they haven't shipped) |
+| P2 | 👤 | `db push --project-ref <prod>` | ⛔ as S1 |
+| P3 | 👤 | Affiliate production env: `PAYOUT_ENCRYPTION_KEY` = **production Command's** value | as S2 |
+| P4 | 👤 | Vercel **Promote** the tested staging deployments (affiliate, Command) | — |
+| P5 | 👤 + 🤖 | One real self-entry by the user's own affiliate account, then a Command reveal of it, then remove it | ⛔ decrypts; email received |
+
+## Verification
+- **Machine:**
+  - affiliate: `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run test:visual`.
+  - Command: `npm test`, `tsc`, lint, build.
+  - backbone: T1, `db lint`.
+  - Guards: the key scope (B1), the service-role scope, no ciphertext selected, and no key in `.next/static`.
+- **Local live (L, stage 5):**
+  - L1 overview;
+  - L2 code view and entry points;
+  - L3 save bank, with the email in the local notifications;
+  - L4 GCash;
+  - L5 field errors;
+  - L6 remove confirm;
+  - L7 Withdraw link;
+  - L8 Command reveal of a locally entered row (decrypts).
+- **Staging:** S4. **Production:** P5 only (the first real use).
+
+## Docs
+**Docs:** to be recorded at close (I2 lists them).

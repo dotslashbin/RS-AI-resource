@@ -49,7 +49,7 @@ plans 1–3 plus this one go to production together, after staging is green and 
   bump, `release/version-0.2.0`, pushed) **with `NEXT_PUBLIC_VENDOR_URL` set** (F36); Command from `release/version-0.36.0`
   (S5); M1 applied (S1). This rebuild is what plan 3's P3 promotes (`dpl_` id not recorded). **Production:** untouched.
 - **Open, for the user to close:** F22, F27–F29, F31 (fixed in code 2026-12-04, plan 3's fix batch). F36 closed 2026-12-06.
-- **Waiting for approval:** I10, payout details entered by the affiliate. Preview `.plans/previews/affiliate-payout-settings/`; no code until the user approves it and the I10 decisions.
+- **Moved out:** I10 → `.plans/2026-12-06-affiliate-payout-self-entry.md` (its own plan and release).
 - **Next:** plan 3's S6 accounts and S7.1–S7.17 on the same staging build, in a new session from
   `.plans/2026-11-27-affiliate-app.md`. Then production with plans 1–3 (P0–P6 here; P3 needs the production vendor URL).
 
@@ -646,7 +646,7 @@ hamburger menu from vendor (or the other apps) here too, and it should hide/show
   read from the local `notifications` row (read-only SQL, never printed). Change code: `#2563eb` light / `#60a5fa` dark vs grey Copy/Share ✅. Desktop: hide moves the sidebar off-screen with `visibility: hidden`, content at x=0, label/`aria-expanded` flip, **0/25 Tab presses** reached the hidden sidebar, navigating keeps it ✅. 390px from a fresh load: drawer + backdrop; closes by navigation, backdrop tap, ✕, re-selecting ✅. **Found F35** (a desktop toggle carries into the narrow layout).
 - **Not verified:** a real phone (the drawer's touch behaviour), and staging. Check after the next affiliate deploy.
 
-### I10 — Payout details entered by the affiliate, and Settings grouped like vendor's  ⬜ TODO — added 2026-12-06 at the user's request; **preview drawn, waiting for approval**; no code (the user is on another vendor branch)
+### I10 — Payout details entered by the affiliate, and Settings grouped like vendor's  ⏸ MOVED (2026-12-06) — D11–D14 resolved by the user ("go with your recommendations"); the build is its own plan, **`.plans/2026-12-06-affiliate-payout-self-entry.md`** (DRAFT, waiting for approval). Nothing to do here; kept for the record
 The user (2026-12-06): add a "payout settings" page under Settings, grouped "like how it is on vendor", asking where the
 affiliate wants to be paid: a bank account number or GCash, "follow how it is configured on vendor".
 
