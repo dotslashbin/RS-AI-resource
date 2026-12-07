@@ -18,7 +18,7 @@
 ## ▶ RESUME HERE (updated 2026-12-06, end of stage 3 — I1 + I2 ✅)
 - **Done so far:** stage 1 (vendor I1 code + 6 baselines, 233/233 visual) · stage 2 (booker I2, 230/232 visual — 2 stale `step3date`, F7, not ours) · stage 3 live local checks 9/9 (L3.1 on baseline, D4). I1 ✅ · I2 ✅.
 - **Live where:** local — committed 2026-12-06 via `/auto-git`: vendor `c2fe7bb` on `bugfix/kyc_circle`, booker `f3de9c6` on `bugfix/vendor_call_link` (local only, not pushed); this plan committed in root 2026-12-06 · staging — nothing · production — nothing.
-- **Next:** stage 4 (S1–S4) in a new session, once the user has the branches where they want them. Vendor 0.64.2 = I1 `c2fe7bb` + bump `b14acf8` + I3 `e342064` on `release/version-0.64.2`; booker I2 `f3de9c6` on `bugfix/vendor_call_link`. All local, not pushed.
+- **Next:** stage 4 (S1–S4) in a new session, once the user has the branches where they want them. Vendor 0.64.2 = I1 `c2fe7bb` + bump `b14acf8` + I3 `e342064` + I3 revision `e1bdd61` on `release/version-0.64.2`; booker I2 `f3de9c6` on `bugfix/vendor_call_link`. All local, not pushed.
 - **Watch out for:** booker's schedule-closures commit `bd471c2` (`feature/date_blocking`, not yet in `develop`) changes the same hook-destructure line in `OfferingPage.tsx` (adds `notice`). Whichever merges second will likely get a one-line conflict there: keep both, i.e. `directions, phoneHref, nextNote, notice,`. F7's two stale booker baselines will fail any full visual run until re-recorded on their own branch.
 
 ---
@@ -119,6 +119,9 @@ The card title "Individual" and the stored `individual` value are unchanged, so 
 re-recorded 4 baselines — `kycsubmit-{light,dark}` and `kycstatus-none-suspended-{light,dark}` (the latter embeds the same step;
 the label wraps to two lines and the centred card grows ~17px). Both viewed by eye. Full `npm run test:visual` **233 passed**, exit 0.
 Not run live: plain text in a screenshot-covered view; S3 on staging covers it (no separate `/sim-manual-test` asked for).
+✅ **Revised 2026-12-06 (D7)** — examples changed to "Individual service provider (e.g. helpers, cleaners, painters, plumbers)",
+same branch. Same checks re-run: `tsc` clean; lint 0; 616/616; the same 4 baselines re-recorded (still two lines), viewed by eye;
+full `npm run test:visual` **233 passed**, exit 0. Committed as `e1bdd61` on `release/version-0.64.2`, after `e342064`.
 
 ## DECISIONS
 - D1 — vendor: drop only the hollow circle, or both state icons? → **Option B, both** (resolved 2026-12-06,
@@ -128,6 +131,7 @@ Not run live: plain text in a screenshot-covered view; S3 on staging covers it (
 - D4 — L3.1 (two-steps-left modal) unreachable locally → **accept the re-recorded `completionmodal-{light,dark}` baselines as its coverage** (resolved 2026-12-06, user). I1 closed on that basis.
 - D5 — order before release → **commit first, then release** (2026-12-06, user): the user manages the branches before S1.
 - D6 — I3 wording and branch → **"Individual service provider (e.g. freelancers, skilled workers, contractors)"**, made directly on vendor `release/version-0.64.2` so it ships in 0.64.2 with I1 (resolved 2026-12-06, user).
+- D7 — I3 examples revised by the user ("helpers. cleaners, painter. plumber and etc") → tidied to **"(e.g. helpers, cleaners, painters, plumbers)"**: plurals and commas, "and etc" dropped because "e.g." already says the list is open (2026-12-06, user request; tidy-up by Claude, same approach as D6).
 - D3 — two apps in one task (core-rules approval gate) → **approved** (2026-12-06, user asked for both
   fixes in this one plan). The fixes share no code and ship as separate commits and releases per app.
 
