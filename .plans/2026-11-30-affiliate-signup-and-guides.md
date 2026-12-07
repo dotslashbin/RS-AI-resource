@@ -393,6 +393,21 @@ no backdrop; desktop hide → 390px → the menu still opens. **Red on the old h
 green after. `npx tsc --noEmit` 0, `npm run lint` 0, `npm test` 0, `npm run test:visual` **80/80**. Not re-run live
 (a real phone rotation stays with the I9 staging check).
 
+### F36 — Staging's `939cb75` build has no vendor URL, so no link, Copy link or Share link  (user report, 2026-12-06)  ⬜ TODO
+The user found no share links on staging. The code is there (`95bf7f0`/`a14dfb7`; the served bundle holds "Share link"
+and its toast), but the card shows the link, Copy link and Share link only when `NEXT_PUBLIC_VENDOR_URL` is set
+(`lib/referralLink.ts`: unset → no link rather than a wrong one). 🤖 Read-only, staging's served JavaScript
+(2026-12-06): `APP_DOMAIN` and `APP_NAME` are inlined (`staging-affiliate.ezzy.ph`, "Staging Affiliate"), but the
+vendor URL is still `process.env.NEXT_PUBLIC_VENDOR_URL ?? null`, and `staging-vendor` appears nowhere. So the variable
+**was not set when that build ran**. Plan 3's S2 (2026-11-30) set it to `https://staging-vendor.ezzy.ph`, and plan 3's
+earlier staging run showed a link to that host, so it has since been removed, renamed, or not attached to the
+environment this deployment builds in. Nothing in Command turns it on. Local was unaffected (`.env.local` has it).
+**Fix (the user's, Vercel):** on the affiliate project, check `NEXT_PUBLIC_VENDOR_URL=https://staging-vendor.ezzy.ph`
+exists for the environment the staging deployment uses, then **build again with the build cache off** (a
+`NEXT_PUBLIC_` value is fixed at build time; a Redeploy that reuses the build won't pick it up). 🤖 Then re-read the
+bundle for `staging-vendor` and check the card on Vendors, Settings and the guide. **The same applies to production
+(plan 3 P3: `https://vendor.ezzy.ph`).**
+
 ### F16 — Pre-existing: the live sign-in inputs are 42px tall
 `affiliate/components/auth/LoginPage/LoginPage.module.css` `.input` / `.pwInput` (12px padding, 14px text).
 Under the 44px floor (ux-design §5). The preview draws 44px. → I5.
@@ -556,7 +571,7 @@ and that the control is Command's review of withdrawals (Q21, Q46). A flag-only 
 
 ### I7 — Docs  ✅ DONE (2026-11-30) — `architecture/auth-and-roles.md` (new "Affiliate self-registration path", incl. I6 self-referral note), `architecture/schema.md` (migration row, `legal_acceptances` CHECKs, code-change sources), `architecture/portals.md` (Ezzy Affiliate stub), `architecture/affiliate-staging-guide.md` (sign-up test data, the confirm link goes to the override inbox), `architecture/production-env-checklist.md` (affiliate needs the key; never the payout key), `architecture/email-notifications-guide.md` (`affiliate_signup_confirm`), the preview README approval line, discovery Q10 reversal note. Staging/production status lines in these docs update at release
 
-### I8 — Share link on the referral-code card  ✅ DONE in code (2026-12-05, affiliate `95bf7f0`) — added at the user's request ("I forgot one feature"); on staging in the `939cb75` build (deployed 2026-12-05); the user tested it on their phone on staging 2026-12-05: all good
+### I8 — Share link on the referral-code card  ✅ DONE in code (2026-12-05, affiliate `95bf7f0`) — added at the user's request ("I forgot one feature"); on staging in the `939cb75` build (deployed 2026-12-05); the user reported it "all good" on their phone 2026-12-05, then on 2026-12-06 found **no share links on staging**: see F36 (no vendor URL in that build); re-check after the rebuild
 The card that shows the affiliate's code (`components/vendors/ReferralCodeCard/`, used on **Vendors**, **Settings**
 and the guide's "Your code is …" step) gains **Share link** next to Copy code / Copy link, shown only when a link
 exists (`NEXT_PUBLIC_VENDOR_URL` set). It works like vendor's offering share (`vendor/lib/shareLink.ts`): the
