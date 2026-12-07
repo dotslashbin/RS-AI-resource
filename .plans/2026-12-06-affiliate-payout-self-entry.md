@@ -1,7 +1,7 @@
 # Affiliate payout details entered by the affiliate, and Settings grouped like vendor's
 
 **Date:** 2026-12-06
-**App / scope:** `affiliate/` (Settings, Withdraw, a new server route), `backbone/` (one migration), `command/` (one log label) — cross-app
+**App / scope:** `affiliate/` (Settings, Withdraw, a new server route), `backbone/` (one migration) — two repos; **Command, vendor, booker and the mobile apps are not changed** (D17 a, D18)
 **Status:** DRAFT — decisions D11–D14 resolved 2026-12-06 (the user: "go with your recommendations"); **waiting for approval to execute** (the approval gates in §Approval) — release: staging ⬜ · production ⬜
 **TAOCP:** none applicable — UI, a schema function, a server route and copied AES-GCM code (Node `crypto`); no sort, search, structure or numeric routine
 
@@ -23,11 +23,12 @@
 - **Done so far:** preview drawn and committed (root `5bb331a`); D11–D14 resolved; this plan written.
 - **Live where:** local, staging and production: nothing of this plan. The affiliate app shows a masked destination and
   "contact Ezzy support" (`affiliate/components/withdraw/DestinationCard/DestinationCard.tsx:16-23`).
-- **Next:** the user approves the gates (§Approval). Then stage 1: write M1, and the user applies it locally.
+- **Next:** D17 = (a) and D18 = drop B6 resolved 2026-12-07; backbone is now on `develop`. Waiting for the user to **approve the gates** (§Approval) and confirm M1 goes on backbone `develop`. Then stage 1: write M1, and the user applies it locally.
+- **Checked 2026-12-07:** nothing of this plan has run. No migration file exists and nothing is applied anywhere. Cross-app effects are in F4–F6.
 - **Watch out for:**
   1. **The encryption must be byte-compatible with Command's reader.** Copy `command/lib/payout/crypto.server.ts`, not
      vendor's: Command binds the AAD to the affiliate's `user_id` and writes `v2.`, and the table CHECK requires `^v2\.`
-     (`20261123000001`). One shared test vector in both apps' tests proves it (B5).
+     (`20261123000001`). A test vector produced once with Command's `encryptDetails` and checked into affiliate's tests proves it (B1); Command's files aren't edited.
   2. **`PAYOUT_ENCRYPTION_KEY` must be the same value on the affiliate project as on Command, per environment.** A
      different key saves happily, and Command then can't decrypt: a silent failure that only shows at payout time. S3
      checks it end to end.
@@ -58,7 +59,7 @@ reverses `affiliate/AGENTS.md:101`: "`PAYOUT_ENCRYPTION_KEY` never belongs in th
 
 ---
 
-## DECISIONS (all resolved — no OPEN lines)
+## DECISIONS (all resolved 2026-12-07 — no OPEN lines)
 
 - **D11 — Write path** → **(a) an affiliate-app server route, as vendor does** (resolved 2026-12-06, the user: "go with
   your recommendations"). The route checks the session and validates the details. It masks them and encrypts them in
@@ -75,6 +76,16 @@ reverses `affiliate/AGENTS.md:101`: "`PAYOUT_ENCRYPTION_KEY` never belongs in th
 - **D15 — Bank picker** → **native `<select>`** of the banks list, not vendor's Radix Combobox. A Radix dependency would
   be an approval gate, and the native control is accessible and fine on phones (resolved 2026-12-06 under D11–D14's "go
   with your recommendations"; F2). The list is vendor's/Command's `banks.ts`, copied.
+- **D17 — Which key encrypts affiliate rows (F4)** → **(a) the shared `PAYOUT_ENCRYPTION_KEY`** (resolved 2026-12-07,
+  the user: "lets go with a to minimize the required changes"). The affiliate app gets the same value as Command and
+  vendor, per environment, so Command reads affiliate-entered rows with no change. **Accepted risk (F4):** the affiliate
+  server then holds both that key and the service-role key, so a compromise of the affiliate deployment could decrypt
+  every vendor's and affiliate's payout details. This is recorded in `architecture/auth-and-roles.md` and
+  `affiliate/AGENTS.md` (I2), so a later plan can revisit it with options (b), a separate affiliate key, or (c), public-key
+  encryption. Both were offered on 2026-12-07 and not chosen.
+- **D18 — Drop B6** → **yes, dropped** (resolved 2026-12-07 with D17: "minimize the required changes"; recommended under
+  D17 a). Command's existing payout card already reads correctly for a self-entered row (F5). The shared test vector
+  lives in affiliate's tests only (B1).
 - **D16 — Release** → **its own staging → production cycle**, after plan 3's S6/S7 have run on the current staging build
   (so this doesn't change what plan 3 is testing). It may ride along with plan 3's production if staging is green by
   then (resolved 2026-12-06, default; the user can change it).
@@ -86,7 +97,7 @@ reverses `affiliate/AGENTS.md:101`: "`PAYOUT_ENCRYPTION_KEY` never belongs in th
 1. **Schema:** M1 (two definer functions, one notification type row). Drafted below; the file isn't written yet.
 2. **Security / env:** `PAYOUT_ENCRYPTION_KEY` in the affiliate app (server-only), a new server route using the
    service-role client, and the `affiliate/AGENTS.md:101` rule rewritten.
-3. **Cross-app:** `backbone` + `affiliate` + `command` (B6 is a label only).
+3. **Two repos:** `backbone` + `affiliate` (Command untouched, D18).
 4. **Branch for backbone** (Watch out 3).
 
 ---
@@ -146,7 +157,7 @@ begin
     status = 'active', details_enc = excluded.details_enc, display = excluded.display, updated_by = excluded.updated_by;
   insert into public.affiliate_payout_method_log (user_id, changed_by, from_type, from_display, to_type, to_display, identity_confirmation)
   values (p_user_id, p_user_id, v_old_type, v_old_display, p_method_type, p_display,
-          'Entered by the affiliate in the affiliate app (signed-in session)');
+          'the affiliate''s own signed-in session (affiliate app)');
   perform public.affiliate_notify_payout_change(p_user_id, p_display, false);
 end $$;
 
@@ -165,7 +176,7 @@ begin
   if v_old_type is null then return; end if;               -- nothing to remove: no log row, no email
   delete from public.affiliate_payout_methods where user_id = p_user_id;
   insert into public.affiliate_payout_method_log (user_id, changed_by, from_type, from_display, to_type, to_display, identity_confirmation)
-  values (p_user_id, p_user_id, v_old_type, v_old_display, null, null, 'Removed by the affiliate in the affiliate app (signed-in session)');
+  values (p_user_id, p_user_id, v_old_type, v_old_display, null, null, 'the affiliate''s own signed-in session (affiliate app), removed');
   perform public.affiliate_notify_payout_change(p_user_id, v_old_display, true);
 end $$;
 
@@ -184,7 +195,7 @@ grant execute on function public.set_my_affiliate_payout_method(uuid, text, smal
 **Blast radius:**
 - **Data:** none rewritten; additive only.
 - **Locks:** `create function` and one insert, so instant.
-- **Downstream:** hand-written types in affiliate (`lib/types.ts`) and the Command label (B6).
+- **Downstream:** hand-written types in affiliate (`lib/types.ts`) (no Command change, D18).
 - **Reversibility:** drop the three functions, plus the notifier. The type row can only be deleted after its
   notifications are deleted (on delete restrict, as `20261130000001` notes).
 - **Execute-time checks:** the definitive column names (`portals.slug`, `profiles.status`) and the notifier body. These
@@ -211,8 +222,10 @@ grant execute on function public.set_my_affiliate_payout_method(uuid, text, smal
 - `schema.ts` keeps all three method types for parsing (identical to Command's). The route refuses `maya` (B2).
 - `decryptDetails` is copied too, but only for the shared test vector. **No route decrypts or returns details.**
 
-**Verify:** unit tests copied and passing; one **shared test vector** (key, user id, details, expected `v2.` blob)
-added to both `affiliate/lib/payout/crypto.server.test.ts` and `command/lib/payout/crypto.server.test.ts` (B5).
+**Verify:** unit tests copied and passing; one **test vector** (test key, user id, details, and the `v2.` blob that
+Command's `encryptDetails` produced for them, generated once by running Command's code read-only) checked into
+`affiliate/lib/payout/crypto.server.test.ts`. Affiliate's `decryptDetails` must read it, and affiliate's
+`encryptDetails` output must decrypt with the same function. Command's files are not edited (D18).
 
 ### B2 — `app/api/payout-method/route.ts` (PUT save, DELETE remove)  ⬜ TODO
 **File (new):** `affiliate/app/api/payout-method/route.ts`, modelled on `vendor/app/api/payout-method/route.ts`. Rules
@@ -292,11 +305,10 @@ PayoutMethodFields.tsx, PayoutSavedView.tsx, RemovePayoutConfirm.tsx, *.module.c
 `fetch("/api/payout-method")`), `components/affiliateApi.ts:7,30` (add both), `app/ui-gallery/fakeAffiliateApi.ts`
 (stateful fake), `lib/types.ts` (request/response types). `getMyPayoutDestination` (`services/withdrawals.service.ts:105`)
 stays the reader (`display` only).
-Plus the **shared test vector** in `command/lib/payout/crypto.server.test.ts` (B1).
 
 **Verify:** `npm test` in both apps; the no-ciphertext guard (`lib/servicesSelectNoCiphertext.test.ts`) green.
 
-### B6 — Command: "Changed by the affiliate" in payout history  ⬜ TODO (cross-app)
+### B6 — Command: "Changed by the affiliate" in payout history  ✖ ABORTED (2026-12-07) — dropped by D18 to keep Command unchanged; F5 shows Command's card already reads correctly. Kept for the record
 **File:** Command's affiliate payout history display (find the component that renders `affiliate_payout_method_log`
 at execution: `command/lib/affiliateWithdrawalDisplay.ts` or the affiliate detail view). When
 `changed_by = user_id`, show **"Changed by the affiliate"**, and "Removed by the affiliate" when `to_type` is null.
@@ -347,6 +359,27 @@ run green before each stage ends. The suites are never piped through `tail`.
   affiliate always hears about a change, whoever made it. That changes `set_affiliate_payout_method()`. Not done here: a
   follow-up for the user to decide (⬜, not a gate for this plan).
 
+- **F4 — Cross-app: the shared key widens what an affiliate-app compromise exposes (2026-12-07 check).**
+  `architecture/production-env-checklist.md:110` says `PAYOUT_ENCRYPTION_KEY` is byte-identical on vendor and Command.
+  To stay readable by Command, the affiliate app would need that same value. The affiliate server already holds
+  `SUPABASE_SERVICE_ROLE_KEY`, which can read `vendor_payout_methods.details_enc`. With both, a compromised affiliate
+  deployment could decrypt **every vendor's** bank and GCash details, not just affiliates'. The vendor rows' AAD (the
+  vendor id) doesn't stop that: it's not a secret. Today only vendor and Command hold both. → D17.
+- **F5 — Command needs no change to show self-entered rows correctly.**
+  `command/components/affiliates/AffiliatePayoutCard/AffiliatePayoutCard.tsx:39` renders "Entered by {name} on {date}.
+  Identity confirmed by: {identity_confirmation}." With `changed_by` = the affiliate, the name is the affiliate's own.
+  So M1's text is changed to read well there: **"the affiliate's own signed-in session (affiliate app)"** for a save and
+  **"the affiliate's own signed-in session (affiliate app), removed"** for a removal. Command's reveal route
+  (`command/app/api/affiliate-payout/route.ts`) is unchanged, provided the key and format match (D17).
+- **F6 — No change needed in vendor, booker, the mobile apps or the email Edge Function (2026-12-07 check).**
+  The email function falls back to its generic title/body template for any type without an override
+  (`backbone/supabase/functions/send-notification-email/…getRenderer`, `overrides[type] ?? renderGeneric`), so the new
+  type needs no function change or redeploy. Adding it to the documentation union in `types.ts` is optional.
+  Command's notification settings page lists every `notification_type_settings` row
+  (`command/services/notifications-admin.service.ts:13`), so the new type appears there by itself, with an on/off
+  switch: expected and harmless. Vendor, booker and the mobile apps read no affiliate table. M1 is additive: no
+  existing function, table or row changes.
+
 ## Execution order
 0. **Approval** of the plan, M1, the key and route, the cross-app scope, and the backbone branch (§Approval gates).
 1. **Stage 1 — Data layer (local).** 🤖 write M1 → 👤 `npx supabase migration up` (local) → 🤖 T1 + `db lint`.
@@ -354,14 +387,14 @@ run green before each stage ends. The suites are never piped through `tail`.
    **same value** as `command/.env.local`; the agent checks this with a hash comparison and never prints the key.
    🤖 B1, B2, B5 (services + vector). **Verify:** both apps' unit tests, tsc, lint, build; the guards.
 3. **Stage 3 — UI (local).** B3, then B4, B7. **Verify:** affiliate Playwright full suite.
-4. **Stage 4 — Command label (local).** B6. **Verify:** Command's machine checks.
+4. ~~Stage 4 — Command label~~ ✖ dropped (D18).
 5. **Stage 5 — Manual local checks** with `/sim-manual-test` (L1–L8). Then I2 and commit drafts per repo; the user
    commits with `/auto-git`. **Stops** until the user pushes.
 6. **Stage 6 — Staging** (S1–S4). **Stops at the staging gate.**
 7. **Stage 7 — Production, always last** (P1–P5).
 
-Couplings: B2 needs M1 wherever it runs. B4 needs B2/B5. B6 and B1's vector must agree. Within an environment: M1,
-then the key, then the affiliate deploy, then Command.
+Couplings: B2 needs M1 wherever it runs. B4 needs B2/B5. Within an environment: M1, then the key, then the
+affiliate deploy. Command is not deployed by this plan.
 
 ## Release (§12)
 
@@ -373,14 +406,13 @@ then the key, then the affiliate deploy, then Command.
 | New affiliate app, M1 missing | ⚠️ | Save/remove fail with "We couldn't save…" (500). Nothing is written. Recover: apply M1. |
 | New affiliate app, key missing | ⚠️ | Save fails "Server configuration error". Nothing written. Recover: add the key, rebuild. |
 | New affiliate app, **key different from Command's** | ⛔ | Saves succeed and **Command can't decrypt them**: found only at payout. Recover: fix the key, then the affiliate re-enters (rows saved with the wrong key are unreadable). Prevent: S2's hash check and S4.4's end-to-end reveal before anyone real uses it. |
-| Command not redeployed (B6) | ⚠️ cosmetic | History shows the affiliate's name instead of "Changed by the affiliate". |
 
 ### Staging (production untouched throughout)
 | # | Who | Step | Check |
 |---|---|---|---|
 | S1 | 👤 | `npx supabase migration list --linked` → `db push` (linked = staging) | ⛔ only `20261206000001` pending; 🤖 read-only: functions exist, `authenticated` can't execute them |
 | S2 | 👤 | Affiliate Vercel project, staging: add `PAYOUT_ENCRYPTION_KEY` (**Sensitive**, the same value as Command staging's) | 🤖 the served JavaScript has no key name or value; 👤 confirms the two values match, without pasting either |
-| S3 | 👤 | Deploy affiliate staging (cache off), then Command staging | 🤖 served bundles show the new Settings and the label |
+| S3 | 👤 | Deploy affiliate staging (cache off) | 🤖 the served bundle shows the new Settings |
 | S4 | 👤 + 🤖 | Staging checks S4.1–S4.6 below | ⛔ all green |
 
 **S4 checks:**
@@ -400,7 +432,7 @@ then the key, then the affiliate deploy, then Command.
 | P1 | 👤 | Parity: `migration list --project-ref <prod>` | ⛔ prod = staging minus this plan's migration (and plans 1–3's, if they haven't shipped) |
 | P2 | 👤 | `db push --project-ref <prod>` | ⛔ as S1 |
 | P3 | 👤 | Affiliate production env: `PAYOUT_ENCRYPTION_KEY` = **production Command's** value | as S2 |
-| P4 | 👤 | Vercel **Promote** the tested staging deployments (affiliate, Command) | — |
+| P4 | 👤 | Vercel **Promote** the tested affiliate staging deployment | — |
 | P5 | 👤 + 🤖 | One real self-entry by the user's own affiliate account, then a Command reveal of it, then remove it | ⛔ decrypts; email received |
 
 ## Verification
