@@ -1,0 +1,55 @@
+{
+  "topic": "affiliate-payout-settings",
+  "app": "affiliate",
+  "date": "2026-12-07T01:50:14.932Z",
+  "cells": 40,
+  "screens": [
+    {
+      "id": "settings",
+      "label": "1 · Settings, grouped like vendor (payout not set up)"
+    },
+    {
+      "id": "settings-set",
+      "label": "2 · Settings, payout details on file"
+    },
+    {
+      "id": "code",
+      "label": "3 · Referral code (today's Settings content, one level down)"
+    },
+    {
+      "id": "payout-bank",
+      "label": "4 · Payout details · Bank account (empty)"
+    },
+    {
+      "id": "payout-bank-list",
+      "label": "5 · Bank account · choosing the bank"
+    },
+    {
+      "id": "payout-gcash",
+      "label": "6 · Payout details · GCash (filled in)"
+    },
+    {
+      "id": "payout-errors",
+      "label": "7 · Bank account · what's wrong, per field"
+    },
+    {
+      "id": "payout-saved",
+      "label": "8 · Saved: masked, with Change and Remove"
+    },
+    {
+      "id": "payout-change",
+      "label": "9 · Changing: re-enter in full (Cancel keeps the old)"
+    },
+    {
+      "id": "withdraw-none",
+      "label": "10 · Withdraw: not set → link to Payout details"
+    }
+  ],
+  "sheets": [
+    "contact-desktop-light.png",
+    "contact-desktop-dark.png",
+    "contact-mobile-light.png",
+    "contact-mobile-dark.png"
+  ],
+  "failures": []
+}

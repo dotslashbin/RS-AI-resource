@@ -48,7 +48,8 @@ plans 1–3 plus this one go to production together, after staging is green and 
 - **Live where:** **staging** = affiliate rebuilt by the user 2026-12-06 from `939cb75` (v0.3.0 = `a14dfb7` + version
   bump, `release/version-0.2.0`, pushed) **with `NEXT_PUBLIC_VENDOR_URL` set** (F36); Command from `release/version-0.36.0`
   (S5); M1 applied (S1). This rebuild is what plan 3's P3 promotes (`dpl_` id not recorded). **Production:** untouched.
-- **Open, for the user to close:** F36 (fixed on staging). F22, F27–F29, F31 (fixed in code 2026-12-04, plan 3's fix batch).
+- **Open, for the user to close:** F22, F27–F29, F31 (fixed in code 2026-12-04, plan 3's fix batch). F36 closed 2026-12-06.
+- **Waiting for approval:** I10, payout details entered by the affiliate. Preview `.plans/previews/affiliate-payout-settings/`; no code until the user approves it and the I10 decisions.
 - **Next:** plan 3's S6 accounts and S7.1–S7.17 on the same staging build, in a new session from
   `.plans/2026-11-27-affiliate-app.md`. Then production with plans 1–3 (P0–P6 here; P3 needs the production vendor URL).
 
@@ -405,7 +406,7 @@ no backdrop; desktop hide → 390px → the menu still opens. **Red on the old h
 green after. `npx tsc --noEmit` 0, `npm run lint` 0, `npm test` 0, `npm run test:visual` **80/80**. Not re-run live
 (a real phone rotation stays with the I9 staging check).
 
-### F36 — Staging's `939cb75` build has no vendor URL, so no link, Copy link or Share link  (user report, 2026-12-06)  🔄 FIXED ON STAGING (2026-12-06) — the user set the variable and rebuilt; for the user to close
+### F36 — Staging's `939cb75` build has no vendor URL, so no link, Copy link or Share link  (user report, 2026-12-06)  ✅ DONE — closed by the user 2026-12-06; fixed on staging by the user's rebuild with the variable set
 The user found no share links on staging. The code is there (`95bf7f0`/`a14dfb7`; the served bundle holds "Share link"
 and its toast), but the card shows the link, Copy link and Share link only when `NEXT_PUBLIC_VENDOR_URL` is set
 (`lib/referralLink.ts`: unset → no link rather than a wrong one). 🤖 Read-only, staging's served JavaScript
@@ -644,6 +645,47 @@ hamburger menu from vendor (or the other apps) here too, and it should hide/show
   `t9-test-1` / `t9-test-2@example.com` through the form (`POST /api/auth/register` 200), confirmed with the link
   read from the local `notifications` row (read-only SQL, never printed). Change code: `#2563eb` light / `#60a5fa` dark vs grey Copy/Share ✅. Desktop: hide moves the sidebar off-screen with `visibility: hidden`, content at x=0, label/`aria-expanded` flip, **0/25 Tab presses** reached the hidden sidebar, navigating keeps it ✅. 390px from a fresh load: drawer + backdrop; closes by navigation, backdrop tap, ✕, re-selecting ✅. **Found F35** (a desktop toggle carries into the narrow layout).
 - **Not verified:** a real phone (the drawer's touch behaviour), and staging. Check after the next affiliate deploy.
+
+### I10 — Payout details entered by the affiliate, and Settings grouped like vendor's  ⬜ TODO — added 2026-12-06 at the user's request; **preview drawn, waiting for approval**; no code (the user is on another vendor branch)
+The user (2026-12-06): add a "payout settings" page under Settings, grouped "like how it is on vendor", asking where the
+affiliate wants to be paid: a bank account number or GCash, "follow how it is configured on vendor".
+
+**Preview:** `.plans/previews/affiliate-payout-settings/` (10 screens × 2 widths × 2 themes, 9 checks, 0 failures). It shows:
+- Settings regrouped as vendor's overview: **Referral** (Referral code → Manage code) and **Payouts** (Payout details →
+  Add / Manage details).
+- Today's Settings content moved one level down behind "Back to settings".
+- Vendor's PayoutDetailsCard, limited to Bank account / GCash: the form, errors, the masked saved view, Change and Remove.
+- Withdraw's "Not set yet" card links to the payout form instead of "contact Ezzy support".
+
+⚠️ **Reverses discovery Q17 / Q26 / Q32.** Those said Ezzy staff enter payout details in Command after confirming identity
+by phone, with affiliate self-entry "a later version". **This item is that later version.** Today:
+- `affiliate_payout_methods` is written only by `set_affiliate_payout_method()`, with a Command admin's session.
+- It's encrypted with `PAYOUT_ENCRYPTION_KEY`, which only Command holds. `affiliate/AGENTS.md`: the key "never belongs in this app".
+- The affiliate app reads `display` only.
+
+**Decisions needed before planning the build (recommendations first):**
+- **D11 — Write path.** **(a, recommended)** Copy vendor's route: an affiliate-app server route `POST/DELETE
+  /api/payout-method` (from `vendor/app/api/payout-method/route.ts` + `vendor/lib/payout/{schema,crypto.server,banks,phMobile}.ts`).
+  It encrypts with the **same `v2`** format Command writes (bound to `user_id`), so Command's decrypt route keeps working.
+  The new function `set_my_affiliate_payout_method()` (SECURITY DEFINER) lets an **active affiliate write only their own
+  row** and logs `source='affiliate'`. **(b)** A Command endpoint the affiliate app calls: no key in the affiliate app, but
+  a cross-app API with cross-origin auth. Both need approval: a schema change (a new function, possibly a log-column
+  value), a security change, an env var (`PAYOUT_ENCRYPTION_KEY` on the affiliate project), and an `affiliate/AGENTS.md`
+  rule change.
+- **D12 — Safeguards, now that payout details are self-entered (the I6 control weakens).** Recommend:
+  - Email the affiliate whenever the details change or are removed.
+  - Command sees "changed by the affiliate" in the payout log.
+  - Keep Command's review of every withdrawal (Q21).
+  - Optional: hold a withdrawal for N days after a change.
+  - Vendor does none of the extra checks (no password re-entry).
+- **D13 — Settings regroup.** Accept the vendor-style overview with the code content one level down (preview screens 1–3),
+  or keep today's Settings page and add Payouts as a second card on it.
+- **D14 — Remove.** Vendor removes on one press; recommend a confirm step, since removing blocks withdrawing.
+- **Maya:** left out at the user's request. The table already allows `maya`, so it could be added later.
+
+**Cross-app:** if D11 = (a), Command needs no change except the log label and confirming its decrypt route reads
+affiliate-written rows; (b) changes Command. **Next:** the user reviews the preview and D11–D14. Then a separate plan, or
+stages here, written after approval.
 
 ## MIGRATIONS (approval gate — drafted, not written)
 
