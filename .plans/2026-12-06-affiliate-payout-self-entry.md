@@ -35,8 +35,11 @@
   Affiliate: `npm test` 267/267 (new: Command vector 3, route logic 18, key guard 5, plus the copied schema, phMobile and
   crypto suites), `tsc` 0, lint 0, `npm run build` ✓, key absent from `.next`. New finding F7 (sign-up routes, no Origin
   check), left for the user.
-- **Next: stage 3** (B3, B4, B7: the Settings regroup and the payout card), in a new session. No live check of the route
-  yet: L3–L6 run in stage 5, once the UI exists.
+- **Stage 3 ✅ (2026-12-07, local, machine checks).** B3, B4, B7 done in affiliate. Playwright 95/95 (15 new, and the
+  existing Settings/Vendors/guide specs updated for the overview), `npm test` 267/267, `tsc` 0, lint 0, build ✓, key absent
+  from `.next`. New finding F8 (reader can't tell none from failed), left for the user. Not yet seen live or on a phone.
+- **Next: stage 5** (L1–L8 with `/sim-manual-test`, then I1, I2 and commit drafts), in a new session. L8 needs the local
+  Command app to reveal a row the affiliate entered.
 - **Checked 2026-12-07:** nothing of this plan has run. No migration file exists and nothing is applied anywhere. Cross-app effects are in F4–F6.
 - **Watch out for:**
   1. **The encryption must be byte-compatible with Command's reader.** Copy `command/lib/payout/crypto.server.ts`, not
@@ -271,7 +274,12 @@ copied from its header: log `{ stage }` only, never details; never return `detai
 **Verify:** unit tests over a pure handler core (parse → mask → call, with fakes) for each status code; the key-scope
 and no-ciphertext guards stay green. Live: L3–L6.
 
-### B3 — Settings regrouped like vendor's (D13)  ⬜ TODO
+### B3 — Settings regrouped like vendor's (D13)  ✅ DONE (machine checks) (2026-12-07, local: affiliate Playwright 95/95 incl. 15 new in `visual-tests/payout-settings.spec.ts`; `npm test` 267/267, `tsc` 0, lint 0, build ✓; the live look and real keyboard/screen-reader checks are stage 5)
+**Done:** `SettingsPage` is the overview (Referral and Payouts groups) plus the two detail views; today's body moved to
+`components/settings/ReferralCodeSettings/` unchanged. The shell holds the view: `goPage(page, view?)` with
+`SettingsView` in `lib/navigation.ts`; nav entries still land on the overview; history state carries the view.
+Focus goes to the view's heading and back to the row's button (spec). `SettingsPage.tsx` destructures its hook (the
+result holds refs; the React lint refuses `s.x` reads). Existing specs now go through the overview.
 **Files:** `affiliate/components/settings/SettingsPage/{SettingsPage.tsx, useSettingsPage.ts, SettingsPage.module.css}`
 (today `SettingsPage.tsx:13-79` renders the code content directly).
 - **SettingsPage** becomes vendor's overview (`vendor/components/settings/SettingsPage/SettingsPage.tsx`): a **Referral**
@@ -296,7 +304,11 @@ and no-ciphertext guards stay green. Live: L3–L6.
 - 44px floor.
 - Every existing settings and code spec still passes once its navigation goes through the overview.
 
-### B4 — Payout details card (vendor's PayoutDetailsCard, bank + GCash)  ⬜ TODO
+### B4 — Payout details card (vendor's PayoutDetailsCard, bank + GCash)  ✅ DONE (machine checks) (2026-12-07, local: affiliate Playwright 95/95 incl. 15 new in `visual-tests/payout-settings.spec.ts`; `npm test` 267/267, `tsc` 0, lint 0, build ✓; the live look and real keyboard/screen-reader checks are stage 5)
+**Done:** `PayoutDetailsCard` + `usePayoutDetailsCard`, `PayoutMethodFields` (native select of all PH_BANKS, D15),
+`PayoutSavedView`, `RemovePayoutConfirm` + `useRemovePayoutConfirm` (native modal dialog; Cancel gets focus, closing
+returns it to Remove), each with its CSS module, no inline styles. Every case on the verify list has a spec. An
+inline saved message replaces vendor's toast (preview screen 8). See **F8** on the load-error state.
 **Files (new):** `affiliate/components/settings/PayoutDetailsCard/{PayoutDetailsCard.tsx, usePayoutDetailsCard.ts,
 PayoutMethodFields.tsx, PayoutSavedView.tsx, RemovePayoutConfirm.tsx, *.module.css}`, from
 `vendor/components/settings/PayoutDetailsCard/`. The structure, copy and states follow the approved preview
@@ -345,7 +357,11 @@ No change to Command's writer or reveal route: same format, same key.
 
 **Verify:** a unit test on the label function; `npm test`, `tsc`, lint, build in Command. Live: S4.4.
 
-### B7 — Withdraw and error copy point to Settings, not support  ⬜ TODO
+### B7 — Withdraw and error copy point to Settings, not support  ✅ DONE (machine checks) (2026-12-07, local: affiliate Playwright 95/95 incl. 15 new in `visual-tests/payout-settings.spec.ts`; `npm test` 267/267, `tsc` 0, lint 0, build ✓; the live look and real keyboard/screen-reader checks are stage 5)
+**Done:** `DestinationCard` gains **Add payout details** (none) / **Change in Settings** (set), both opening the payout
+view; `lib/affiliateErrors.ts` and `lib/affiliateDisplay.ts` now say "Add a bank account or GCash in Settings."; the
+guide's Settings paragraph names Payouts (the guide's own rule: change it with the page). A grep for "contact Ezzy
+support" in components/lib/app finds nothing. Withdraw's "Tell Ezzy where to pay you." warning is unchanged.
 **Files:**
 - `affiliate/components/withdraw/DestinationCard/DestinationCard.tsx:16-23`: "Not set yet" → "Add a bank account or
   GCash in Settings…" plus an **Add payout details** button (opens the payout view). When set, "To change this, contact
@@ -412,6 +428,11 @@ run green before each stage ends. The suites are never piped through `tail`.
   `app/api/auth/register` and `resend-confirmation` are POSTs with no `Origin` check. Low risk: neither is a
   cookie-session write (sign-up takes the details in the body; resend answers the same for any address), and a
   cross-site JSON POST needs a CORS preflight that fails. The new payout route does check (B2). Recorded, not changed.
+- **F8 — The payout reader can't tell "none" from "failed" (found 2026-12-07, stage 3).** ⬜ OPEN — for the user.
+  `services/withdrawals.service.ts` `getMyPayoutDestination` returns null on a read error as well as when nothing is
+  saved. So the payout card can't show vendor's load-error state: after a failed read it shows the empty form. Saving
+  from it is still correct (the function replaces any existing row), and the overview would say "Not set up". The
+  reader is shared with Withdraw, so it was not changed here.
 
 ## Execution order
 0. **Approval** of the plan, M1, the key and route, the cross-app scope, and the backbone branch (§Approval gates).
