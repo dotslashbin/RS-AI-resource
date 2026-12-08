@@ -23,7 +23,20 @@
 - **Done so far:** preview drawn and committed (root `5bb331a`); D11–D14 resolved; this plan written.
 - **Live where:** local, staging and production: nothing of this plan. The affiliate app shows a masked destination and
   "contact Ezzy support" (`affiliate/components/withdraw/DestinationCard/DestinationCard.tsx:16-23`).
-- **Next:** D17 = (a) and D18 = drop B6 resolved 2026-12-07; backbone is now on `develop`. Waiting for the user to **approve the gates** (§Approval) and confirm M1 goes on backbone `develop`. Then stage 1: write M1, and the user applies it locally.
+- **Stage 1 ✅ (2026-12-07, local).** Gates 1–3 approved by the user; M1 on backbone `develop`. The user applied
+  `20261206000001_affiliate_self_payout_method.sql` locally; T1 (`backbone/supabase/tests/affiliate_data_layer_test.sql`)
+  passed 156/156, including section 11's 29 new cases; plpgsql_check found nothing on the three new functions;
+  `npx supabase db lint` reported no schema errors; the run left no rows (rolled back, checked by SQL). Two small
+  differences from the inline draft: the notifier reuses `affiliate_notify_affiliate()` instead of a new
+  `affiliate_notify_payout_change`, and the target check mirrors `affiliate_assert_affiliate_caller` for a passed-in
+  user id. The first run had 4 failures from the test code itself (`concat_ws` prints a boolean as `t`); fixed with `::text`.
+- **Stage 2 ✅ (2026-12-07, local, machine checks).** B1, B2, B5 done. The user added `PAYOUT_ENCRYPTION_KEY` to
+  `affiliate/.env.local`; it matches `command/.env.local` by SHA-256 and decodes to 32 bytes; the file is gitignored.
+  Affiliate: `npm test` 267/267 (new: Command vector 3, route logic 18, key guard 5, plus the copied schema, phMobile and
+  crypto suites), `tsc` 0, lint 0, `npm run build` ✓, key absent from `.next`. New finding F7 (sign-up routes, no Origin
+  check), left for the user.
+- **Next: stage 3** (B3, B4, B7: the Settings regroup and the payout card), in a new session. No live check of the route
+  yet: L3–L6 run in stage 5, once the UI exists.
 - **Checked 2026-12-07:** nothing of this plan has run. No migration file exists and nothing is applied anywhere. Cross-app effects are in F4–F6.
 - **Watch out for:**
   1. **The encryption must be byte-compatible with Command's reader.** Copy `command/lib/payout/crypto.server.ts`, not
@@ -104,7 +117,7 @@ reverses `affiliate/AGENTS.md:101`: "`PAYOUT_ENCRYPTION_KEY` never belongs in th
 
 ## BUILD
 
-### M1 — `affiliate_self_payout_method` migration  ⬜ TODO (approval gate — drafted, not written)
+### M1 — `affiliate_self_payout_method` migration  ✅ DONE locally 2026-12-07 (applied by the user; T1 156/156 incl. 29 new section-11 cases, plpgsql_check 0 errors on the 3 new functions, `db lint` clean; staging S1 and production P1 still ⬜)
 **File (to write):** `backbone/supabase/migrations/20261206000001_affiliate_self_payout_method.sql`
 
 ```sql
@@ -212,7 +225,13 @@ grant execute on function public.set_my_affiliate_payout_method(uuid, text, smal
 
 `npx supabase db lint` clean.
 
-### B1 — Copy Command's payout library into affiliate  ⬜ TODO
+### B1 — Copy Command's payout library into affiliate  ✅ DONE (2026-12-07, local: affiliate `npm test` 267/267, `tsc` 0, lint 0, `npm run build` ✓; key matched Command's by hash)
+**Done:** `affiliate/lib/payout/{schema,banks,phMobile,crypto.server}.ts` + their three tests, byte-identical to
+Command's below a 4-line header (checked by `diff`). The vector lives in a **separate** file,
+`lib/payout/commandVector.test.ts` (not inside the copied `crypto.server.test.ts`, so the copies stay identical): a blob
+made once by Command's own `encryptDetails` with a throwaway test key decrypts in affiliate, is refused under another
+user id, and affiliate's own blobs round-trip. `lib/payoutKeyScope.test.ts` added. Command's `details.ts` (vendor
+statements) was not copied: not needed.
 **Files (new):** `affiliate/lib/payout/{schema,banks,phMobile,crypto.server}.ts` + their tests, copied from
 `command/lib/payout/` (Command is the reader, so its format is the contract; `command/lib/payout/crypto.server.ts:140`
 `aadFor`, `:162` `encryptDetails`). Header comment on each: "⚠️ A COPY OF command's; change one, change all."
@@ -227,7 +246,12 @@ Command's `encryptDetails` produced for them, generated once by running Command'
 `affiliate/lib/payout/crypto.server.test.ts`. Affiliate's `decryptDetails` must read it, and affiliate's
 `encryptDetails` output must decrypt with the same function. Command's files are not edited (D18).
 
-### B2 — `app/api/payout-method/route.ts` (PUT save, DELETE remove)  ⬜ TODO
+### B2 — `app/api/payout-method/route.ts` (PUT save, DELETE remove)  ✅ DONE (machine checks) (2026-12-07, local: affiliate `npm test` 267/267, `tsc` 0, lint 0, `npm run build` ✓; key matched Command's by hash); live L3–L6 ⬜
+**Done:** the decisions are in `lib/payout/payoutMethodHandler.ts` (pure, 18 unit cases: 200/400/401/403/409/500,
+Maya, body user id ignored, no submitted value echoed, same-origin), and the route only wires the session, the key and
+the RPCs. Same-origin check added (Origin must match `NEXT_PUBLIC_APP_URL`); the sign-up routes have none → **F7**.
+Build: `/api/payout-method` is a server (ƒ) route; the key's value is in no file under `.next`, and neither the key
+name nor the crypto module is in any client bundle.
 **File (new):** `affiliate/app/api/payout-method/route.ts`, modelled on `vendor/app/api/payout-method/route.ts`. Rules
 copied from its header: log `{ stage }` only, never details; never return `details_enc` or details.
 1. `getUser()` with the SSR client (`lib/supabase/server.ts`): no user → 401.
@@ -300,7 +324,12 @@ PayoutMethodFields.tsx, PayoutSavedView.tsx, RemovePayoutConfirm.tsx, *.module.c
 - a 409 shows the sentence;
 - 44px floor, both themes.
 
-### B5 — Services, `affiliateApi`, the gallery fake, the shared vector  ⬜ TODO
+### B5 — Services, `affiliateApi`, the gallery fake, the shared vector  ✅ DONE (2026-12-07, local: affiliate `npm test` 267/267, `tsc` 0, lint 0, `npm run build` ✓; key matched Command's by hash)
+**Done:** `services/payoutMethod.service.ts` (camelCase like the other services, not `payout-method.service.ts`),
+`savePayoutMethod`/`removePayoutMethod` on `affiliateApi`, a stateful gallery fake with the route's refusals, and
+`PayoutDetailsInput` / `PayoutSaveResult` / `PayoutRemoveResult` in `lib/types.ts`. The vector is under B1. Only
+affiliate's tests run: Command is untouched (D18). `affiliate/AGENTS.md`'s key rule was rewritten now (gate 2), as it
+had become false; the rest of I2 stays in stage 5.
 **Files:** `affiliate/services/payout-method.service.ts` (new: `savePayoutMethod`, `removePayoutMethod` via
 `fetch("/api/payout-method")`), `components/affiliateApi.ts:7,30` (add both), `app/ui-gallery/fakeAffiliateApi.ts`
 (stateful fake), `lib/types.ts` (request/response types). `getMyPayoutDestination` (`services/withdrawals.service.ts:105`)
@@ -379,6 +408,10 @@ run green before each stage ends. The suites are never piped through `tail`.
   (`command/services/notifications-admin.service.ts:13`), so the new type appears there by itself, with an on/off
   switch: expected and harmless. Vendor, booker and the mobile apps read no affiliate table. M1 is additive: no
   existing function, table or row changes.
+- **F7 — The sign-up routes don't check Origin (found 2026-12-07, stage 2).** ⬜ OPEN — for the user.
+  `app/api/auth/register` and `resend-confirmation` are POSTs with no `Origin` check. Low risk: neither is a
+  cookie-session write (sign-up takes the details in the body; resend answers the same for any address), and a
+  cross-site JSON POST needs a CORS preflight that fails. The new payout route does check (B2). Recorded, not changed.
 
 ## Execution order
 0. **Approval** of the plan, M1, the key and route, the cross-app scope, and the backbone branch (§Approval gates).
