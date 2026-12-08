@@ -548,6 +548,8 @@ run green before each stage ends. The suites are never piped through `tail`.
   still looks normal. To re-enter (test data): vendors Acme Sports center, Citywide Sports Center, Ezzy Clinic Test,
   Harbor Sports Complex, Inday Roselene Medical Clinic, Papa Domz Car Rental, Referral Test 001, Summit Athletics Club;
   affiliate REF one. Lesson for production: keep the key in a password manager when it is generated.
+  *2026-12-08:* Citywide Sports Center re-entered (made-up BDO account, via the vendor app) during own-key plan S4;
+  8 left (7 vendors + REF one).
 - **F11 — T1 depends on seeded nina having no payout details (found 2026-12-07, I1).** ⬜ OPEN — for the user.
   Case 40 (`backbone/supabase/tests/affiliate_data_layer_test.sql:469`) reads nina's `withdraw_blocker` and expects
   `no_payout_details`, so any manual test that leaves her details makes T1 fail with no code at fault. Nina was put back

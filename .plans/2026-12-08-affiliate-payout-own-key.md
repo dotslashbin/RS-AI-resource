@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-08
 **App / scope:** `affiliate/` and `command/` (cross-app, approved as part of this plan). `vendor/`, `backbone/` untouched.
-**Status:** IN PROGRESS — approved 2026-12-08; stages 1–4 ✅ (local: machine + live L1–L8 8/8; docs); staging next — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — approved 2026-12-08; stages 1–5 ✅ (local L1–L8 8/8; docs; staging S1–S4, checks 3/3 on 2026-12-08) — release: staging ✅ · production ⬜
 **TAOCP:** none applicable — env-var plumbing, crypto via `node:crypto`, and tests; no algorithmic core.
 
 > Revises `.plans/2026-12-06-affiliate-payout-self-entry.md` D17 (a). Production's `PAYOUT_ENCRYPTION_KEY` could
@@ -16,12 +16,15 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-08, plan written)
-- **Done so far:** stages 1–4 ✅ 2026-12-08 (B1–B4; L1–L8 8/8 live on local; docs).
-- **Live where:** local — affiliate, Command and vendor all hold the **same** `PAYOUT_ENCRYPTION_KEY` value (hash
-  compared, 2026-12-08) · staging — the same, since self-entry S2 · production — affiliate payout tables don't exist yet
-  (affiliate data layer parked for production).
-- **Next:** your commits (drafts given 2026-12-08 for affiliate, command, root), push, then stage 5 staging: S1 add `AFFILIATE_PAYOUT_ENCRYPTION_KEY` to staging affiliate + command (the staging affiliate value you saved), S2 deploy Command then affiliate, S3 remove `PAYOUT_ENCRYPTION_KEY` from staging **affiliate only**, S4 checks. Local is ready: ports 3000/3003 free, nina restored. Your own Command dev server was stopped for this run; restart it when you want it.
+## ▶ RESUME HERE (updated 2026-12-08, end of stage 5)
+- **Done so far:** stages 1–4 ✅ 2026-12-08 (B1–B4; L1–L8 8/8 live on local; docs). Stage 5 staging ✅ 2026-12-08:
+  S1–S3 by you (new variable in staging affiliate + Command; Command release `release/version-0.36.1` at `b5ad78a`,
+  affiliate `release/version-0.2.0`; `PAYOUT_ENCRYPTION_KEY` removed from staging affiliate), S4 checks 3/3 green.
+- **Live where:** local — done · staging — both apps on the new key name; affiliate holds only
+  `AFFILIATE_PAYOUT_ENCRYPTION_KEY`; Command holds both (equal values, D2) · production — affiliate payout tables
+  don't exist yet (affiliate data layer parked for production).
+- **Next:** ⛔ staging gate — your go-ahead. Then stage 6, production (P0–P4), together with plans 1–3 and the
+  self-entry plan's production; a **new** key generated at P2 and saved in the password manager first.
 - **Watch out for:**
   - ⚠️ Never remove or change `PAYOUT_ENCRYPTION_KEY` in **Command or vendor**, anywhere. Only the affiliate app drops it.
   - On local and staging the new variable takes the value the affiliate app already has (D2), so both keys are equal
@@ -185,6 +188,14 @@ No OPEN decisions. Plan approved by the user 2026-12-08 ("approved, D5 option (a
   tooling, not the apps). Both visible windows died with "X connection error"; the run continued in headless Chromium
   on the same CDP ports, signing in again, with screenshots via `Page.captureScreenshot`
   (`/tmp/claude-1000/s/263335465455/scratchpad/run.cjs`). Worth folding into the sim-manual-test skill's web reference.
+- **F11 — Another seed password printed during S4 setup** ⬜ (2026-12-08, observation, same cause as F9).
+  `seed.sql` lines 1–40 are a header comment listing every seed account with its plain-text password. A grep for
+  "root" printed root's dev seed password into this session. Dev-only value, already committed. Grep that file only
+  with passwords masked, or not at all.
+- **F12 — Command's vendor list showed the old masked payout badge until reloaded** ⬜ (2026-12-08, S4, observation).
+  The Vendors list was loaded before Citywide changed in the vendor app, and kept showing GCash 09•••••••23. After
+  switching back to the tab it showed the new ••••6655. That's ordinary client caching, probably not a bug; noted
+  for you to judge.
 - **F7 — Unknown: does the production affiliate Vercel project already hold a `PAYOUT_ENCRYPTION_KEY`?** ⬜ [inferred:
   self-entry P3 never ran, so probably not]. Production wasn't observed; you check at P2.
 
@@ -193,7 +204,7 @@ No OPEN decisions. Plan approved by the user 2026-12-08 ("approved, D5 option (a
 2. **Stage 2 — local env (B3)**, with your yes.
 3. **Stage 3 — `/sim-manual-test` on local (L1–L7 below).** ⛔ Nothing goes to staging until this is green.
 4. **Stage 4 — docs (B4)** and commit drafts per repo (affiliate, command, root).
-5. **Stage 5 — staging** (S1–S4).
+5. **Stage 5 — staging** (S1–S4). ✅ 2026-12-08
 6. **Stage 6 — production**, last (P1–P4), together with or after the self-entry plan's production stage.
 
 ## Verification
@@ -223,6 +234,25 @@ L5 Command change, restore removal); `affiliate_payout_view_log` 3 → 6 (L2, L4
 wrote none); the PESONet download's access record. l2-test-1 and Citywide unchanged; nothing marked paid. Shots are in
 `/tmp/claude-1000/s/263335465455/scratchpad/shots/` (`l*.png`).
 
+**Staging checks — S4**  ✅ 3/3 (2026-12-08; visible Chromium over CDP, one profile per app. Command signed in as
+seeded `root@bookdeck.com` from the seed (password piped, not printed); affiliate as the staging test affiliate
+`s6-test-3@example.com` with the password you gave for this run; vendor as seeded `jose@bookdeck.com`. Writes only
+through the apps; SQL read-only as `claude_ro`.)
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| L3s | Affiliate app → Settings → Payout details → add a made-up BDO account | ✅ | `PUT /api/payout-method` 200; masked ••••7788, full number not on the page; SQL: S6TESTTHREE row, `v2.`, self-entered; change log 4 → 5 — `shots/l3b-saved.png`. The affiliate project no longer has `PAYOUT_ENCRYPTION_KEY`, so this also proves the new build |
+| L4s | Command → Affiliates → S6TESTTHREE → Show full details | ✅ | `GET /api/affiliate-payout` 200; bank, name and number match L3 exactly; "Entered by S6 Test Affiliate Three … the affiliate's own signed-in session" — `shots/l4c-reveal.png` |
+| L6s | Vendor path: Citywide re-entered in the vendor app (as jose, made-up BDO account, your yes 2026-12-08), then Command reveal + PESONet | ✅ | vendor `PUT /api/payout-method` 200, `v2.`, ••••6655; Command Vendors → Citywide → payout modal `GET /api/vendor-payout` 200, Reveal shows the made-up account; Payouts → Mark 32 paid → Download PESONet `POST /api/payout-template` 200 (`ezzy-pesonet-20261209-0740.xlsx`, holds the decrypted account; file trashed after) → **Cancel**; newest payout statement still 2026-09-17 — `shots/l6k-vendor-revealed.png`, `l6f-markpaid-open.png` |
+
+Unchanged (fingerprints before = after): REF one (TSTREF2), and the 7 other vendor payout rows. Changed on purpose:
+Citywide's payout row, which is now readable under the current staging key. That's one of self-entry F12's 9 re-entries;
+F12 stays open for you. **Test data left on staging:** S6TESTTHREE's payout row (made-up BDO ••••7788) and its log
+row; Citywide's made-up payout row and its log row; view-log rows (affiliate 3 → 4, vendor 8 → 11); the PESONet
+download's access record. Also: maria@bookdeck.com was made an affiliate (code S7OWNKEY), then removed again through
+Command at your request. SQL confirms no affiliate row, no S7OWNKEY, portals back to vendor only. The affiliate
+portal grant never ran.
+
 **Machine:** B1 and B2 test, type-check, lint and build in each app (listed at each item).
 
 ## Release (§12)
@@ -241,9 +271,9 @@ and the old affiliate variable comes out **after**.
 | # | Who | Step | Check |
 |---|---|---|---|
 | S1 | 👤 | Vercel staging env: add `AFFILIATE_PAYOUT_ENCRYPTION_KEY` (Sensitive) to **affiliate** and **command**, value = the staging affiliate key you saved | ⛔ Command keeps `PAYOUT_ENCRYPTION_KEY`; vendor untouched |
-| S2 | 👤 | Push and deploy Command, then affiliate, to staging | 🤖 chunk scan: new build ids live |
-| S3 | 👤 | Remove `PAYOUT_ENCRYPTION_KEY` from the **affiliate** staging project only, redeploy affiliate | ⛔ never from command or vendor |
-| S4 | 👤 + 🤖 | Staging checks: L3, L4, L6 repeated on staging hosts; REF one and the F12 vendors stay as they were | ⛔ all green |
+| S2 | 👤 | Push and deploy Command, then affiliate, to staging. Command ships as its own patch release: `3923c68` moved to `feature/affiliate_route_fix` (the user, 2026-12-08), then a release branch; deploy staging from that release, so P3 can Promote that exact deployment | 🤖 chunk scan: new build ids live **✅ 2026-12-08** — both hosts served fresh deployments; client chunks can't show a server-only change, so the proof is behavioural: Command's badge reads v0.36.1 (`release/version-0.36.1`, `b5ad78a`), and L3 saved with no `PAYOUT_ENCRYPTION_KEY` in the affiliate project, which only the new affiliate build can do |
+| S3 | 👤 | Remove `PAYOUT_ENCRYPTION_KEY` from the **affiliate** staging project only, redeploy affiliate | ⛔ never from command or vendor **✅ 2026-12-08** — done by you before S4 |
+| S4 | 👤 + 🤖 | Staging checks: L3, L4, L6 repeated on staging hosts; REF one and the F12 vendors stay as they were | ⛔ all green **✅ 2026-12-08 — 3/3**, see "Staging checks — S4" below |
 
 ⛔ **Staging fully green before anything touches production.** Migrations: none.
 

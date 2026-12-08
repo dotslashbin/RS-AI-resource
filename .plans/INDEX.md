@@ -5,13 +5,13 @@
 208 plans — current: ABORTED 3 · BLOCKED 1 · COMPLETE 121 · DRAFT 22 · IN PROGRESS 38 · — 2 · legacy: 21.
 Status and scope come from each plan's own header; open the plan before relying on it.
 
-⚠️ 21 of these are **not committed yet** — listed unlinked and marked `(uncommitted)`, because a link to a file that is not in the repo breaks for everyone else. Each re-links itself once its plan is committed and this script is re-run.
+⚠️ 20 of these are **not committed yet** — listed unlinked and marked `(uncommitted)`, because a link to a file that is not in the repo breaks for everyone else. Each re-links itself once its plan is committed and this script is re-run.
 
 ## Current
 
 | Date | Plan | Status | Scope | Related |
 |---|---|---|---|---|
-| 2026-12-08 | Affiliate payout details get their own encryption key (uncommitted) | IN PROGRESS — approved 2026-12-08; stages 1–4 ✅ (local: machine + live L1–L8 8/8; docs); staging next — release: staging ⬜… | affiliate/ and command/ (cross-app, approved as part of this plan). v… |  |
+| 2026-12-08 | [Affiliate payout details get their own encryption key](2026-12-08-affiliate-payout-own-key.md) | IN PROGRESS — approved 2026-12-08; stages 1–5 ✅ (local L1–L8 8/8; docs; staging S1–S4, checks 3/3 on 2026-12-08) — release:… | affiliate/ and command/ (cross-app, approved as part of this plan). v… |  |
 | 2026-12-06 | [Bug fixes — vendor completion-modal circles, booker "Call vendor" on the offeri…](2026-12-06-vendor-kyc-circle-and-booker-call.md) | COMPLETE (2026-12-07) — release: staging ✅ · production ✅ (vendor 0.64.2, booker 0.35.1; tested and promoted by the us… | cross-app, independent small fixes: vendor/components/onboarding/Acco… |  |
 | 2026-12-06 | [Affiliate payout details entered by the affiliate, and Settings grouped like ve…](2026-12-06-affiliate-payout-self-entry.md) | IN PROGRESS — local ✅ (stages 1–3, 5, M2); staging ✅ 2026-12-07 (S1–S4, S4.5 parked) — waiting at the staging gate; product… | affiliate/ (Settings, Withdraw, a new server route), backbone/ (one m… |  |
 | 2026-12-04 | [Schedule blocking — vendor closes dates on a schedule, with a booker-visible co…](2026-12-04-schedule-blocking.md) | IN PROGRESS — Stages 1–5 ✅ on local (B1–B4, I1–I4, I6, I7 ✅; I5 🔄 only the race check left). Staging: S1 ✅, S3 ✅, S4 🔄 8/9… | backbone/ (schema, RPCs, guards) · vendor/ (schedule page, block form… |  |
