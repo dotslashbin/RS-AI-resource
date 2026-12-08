@@ -1350,7 +1350,8 @@ production with plans 1–3):
   GCash** (no Maya), shown masked only; removal asks first; a save is refused while a withdrawal is open or being
   paid. No notification or email on a change, as for vendors. Withdraw's "Where you're paid" card links there ("Add payout details" /
   "Change in Settings") instead of "contact Ezzy support". Server side in `auth-and-roles.md` → "Affiliate payout
-  self-entry".
+  self-entry". Since `.plans/2026-12-08-affiliate-payout-own-key.md` the details are encrypted with their own key,
+  `AFFILIATE_PAYOUT_ENCRYPTION_KEY` (affiliate + Command), not the vendor key.
 
 ---
 

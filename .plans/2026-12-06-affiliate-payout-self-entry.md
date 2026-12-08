@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06
 **App / scope:** `affiliate/` (Settings, Withdraw, a new server route), `backbone/` (one migration) — two repos; **Command, vendor, booker and the mobile apps are not changed** (D17 a, D18)
-**Status:** IN PROGRESS — local ✅ (stages 1–3, 5, M2); staging ✅ 2026-12-07 (S1–S4, S4.5 parked) — waiting at the staging gate; D19 open (what to do if production's key can't be found) — release: staging ✅ · production ⬜
+**Status:** IN PROGRESS — local ✅ (stages 1–3, 5, M2); staging ✅ 2026-12-07 (S1–S4, S4.5 parked) — waiting at the staging gate; production waits for `2026-12-08-affiliate-payout-own-key.md` (D19 b) — release: staging ✅ · production ⬜
 **TAOCP:** none applicable — UI, a schema function, a server route and copied AES-GCM code (Node `crypto`); no sort, search, structure or numeric routine
 
 > Let an affiliate say where they are paid (a bank account or GCash) from the affiliate app, as vendors do, instead
@@ -108,7 +108,7 @@ reverses `affiliate/AGENTS.md:101`: "`PAYOUT_ENCRYPTION_KEY` never belongs in th
 
 ---
 
-## DECISIONS (D11–D18 resolved; D19 OPEN since 2026-12-07)
+## DECISIONS (all resolved; D17 superseded 2026-12-08 by D19 b)
 
 - **D11 — Write path** → **(a) an affiliate-app server route, as vendor does** (resolved 2026-12-06, the user: "go with
   your recommendations"). The route checks the session and validates the details. It masks them and encrypts them in
@@ -130,6 +130,7 @@ reverses `affiliate/AGENTS.md:101`: "`PAYOUT_ENCRYPTION_KEY` never belongs in th
   be an approval gate, and the native control is accessible and fine on phones (resolved 2026-12-06 under D11–D14's "go
   with your recommendations"; F2). The list is vendor's/Command's `banks.ts`, copied.
 - **D17 — Which key encrypts affiliate rows (F4)** → **(a) the shared `PAYOUT_ENCRYPTION_KEY`** (resolved 2026-12-07,
+  ⚠️ **SUPERSEDED 2026-12-08** by `.plans/2026-12-08-affiliate-payout-own-key.md` (D19 b): production's key could not be recovered, so affiliate details now use their own `AFFILIATE_PAYOUT_ENCRYPTION_KEY` (affiliate + Command). The record below is kept as written.
   the user: "lets go with a to minimize the required changes"). The affiliate app gets the same value as Command and
   vendor, per environment, so Command reads affiliate-entered rows with no change. **Accepted risk (F4):** the affiliate
   server then holds both that key and the service-role key, so a compromise of the affiliate deployment could decrypt
@@ -139,7 +140,7 @@ reverses `affiliate/AGENTS.md:101`: "`PAYOUT_ENCRYPTION_KEY` never belongs in th
 - **D18 — Drop B6** → **yes, dropped** (resolved 2026-12-07 with D17: "minimize the required changes"; recommended under
   D17 a). Command's existing payout card already reads correctly for a self-entered row (F5). The shared test vector
   lives in affiliate's tests only (B1).
-- **D19 — If production's key can't be found** → ⬜ **OPEN — for the user** (raised 2026-12-07; investigated read-only with
+- **D19 — If production's key can't be found** → **(b), the affiliate gets its own key** (resolved 2026-12-08, the user: production's key could not be recovered; built by `.plans/2026-12-08-affiliate-payout-own-key.md`, which supersedes D17 (a)). Raised 2026-12-07; investigated read-only with
   `/reverse-engineering`). Facts:
   - Command decrypts **affiliate** rows in one place only, `command/app/api/affiliate-payout/route.ts` (encrypt `:106`,
     read `:145`, decrypt `:170`) [code]; every other Command read of `affiliate_payout_methods` takes masked columns only.
@@ -530,6 +531,7 @@ run green before each stage ends. The suites are never piped through `tail`.
   `•••• ••• 4567`, which `visual-tests/payout-settings.spec.ts:96` asserts. The tests pass but check a format users never
   see. Fix: make the fake call the copied mask helper and update the assertion. Cosmetic, test-only.
 - **F14 — Production needs production's EXISTING key; never rotate it to unblock (2026-12-07).** ⬜ OPEN — for you,
+  → Handled by `.plans/2026-12-08-affiliate-payout-own-key.md` (2026-12-08): production's vendor key is never touched; affiliate gets its own key. Status left for you to close.
   before stage 7. The staging rotation (F12) does not touch production: each environment has its own key, and only the
   three staging projects changed. Production vendor payout details need no re-entry **as long as production's key is
   left alone**. P3 needs that same production value in the affiliate project. If production Command's copy is Sensitive
@@ -603,7 +605,7 @@ affiliate deploy. Command is not deployed by this plan.
 |---|---|---|---|
 | P1 | 👤 | Parity: `migration list --project-ref <prod>` | ⛔ prod = staging minus this plan's migration (and plans 1–3's, if they haven't shipped) |
 | P2 | 👤 | `db push --project-ref <prod>` | ⛔ as S1 |
-| P3 | 👤 | Affiliate production env: `PAYOUT_ENCRYPTION_KEY` = **production Command's** value. ⛔ **Never a new key here** (F14): first confirm you can get production's existing value; if you can't, stop | as S2 |
+| P3 | 👤 | ⚠️ **Replaced 2026-12-08 by own-key plan P0–P2** (a new `AFFILIATE_PAYOUT_ENCRYPTION_KEY`; the affiliate project gets no `PAYOUT_ENCRYPTION_KEY`). Original text: Affiliate production env: `PAYOUT_ENCRYPTION_KEY` = **production Command's** value. ⛔ **Never a new key here** (F14): first confirm you can get production's existing value; if you can't, stop | as S2 |
 | P4 | 👤 | Vercel **Promote** the tested affiliate staging deployment | — |
 | P5 | 👤 + 🤖 | One real self-entry by the user's own affiliate account, then a Command reveal of it, then remove it | ⛔ decrypts |
 

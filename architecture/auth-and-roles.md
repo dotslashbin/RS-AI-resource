@@ -523,10 +523,12 @@ removes a bank account or GCash in the affiliate app's Settings, as vendors do. 
   `v2` format (AAD = the user id), and calls `set_my_affiliate_payout_method` / `remove_my_affiliate_payout_method`
   with the admin client. Those functions are **`service_role` only** and re-check the affiliate gate for that id.
   No browser role can write the table, and the browser never sees the key or the blob.
-- **The key is shared** (D17): the affiliate app holds the **same** `PAYOUT_ENCRYPTION_KEY` as Command and
-  vendor, per environment, so Command can decrypt at payout time. **Accepted risk (F4):** with the service role
-  key beside it, a breach of the affiliate deployment could decrypt every vendor's payout details too. The key is
-  read only in `affiliate/lib/payout/crypto.server.ts`; `affiliate/lib/payoutKeyScope.test.ts` guards that.
+- **Affiliate details have their own key** (since 2026-12-08, `.plans/2026-12-08-affiliate-payout-own-key.md`, replacing the self-entry plan's
+  shared key, D17): `AFFILIATE_PAYOUT_ENCRYPTION_KEY`, held by the affiliate app and Command only, the same value in
+  both per environment. Command uses it only in `app/api/affiliate-payout` (`encryptAffiliateDetails` /
+  `decryptAffiliateDetails`); vendor details stay on `PAYOUT_ENCRYPTION_KEY` (vendor + Command). So a breach of the
+  affiliate deployment can't decrypt vendor details. The key is read only in `affiliate/lib/payout/crypto.server.ts`;
+  `affiliate/lib/payoutKeyScope.test.ts` guards that and fails if any affiliate file names the vendor key.
 - **Controls that remain (D12):** Command reviews every withdrawal (Q21), and Command's payout card shows who entered the details
   ("Entered by <the affiliate> … Identity confirmed by: the affiliate's own signed-in session (affiliate app)"),
   from `affiliate_payout_method_log`. No hold period and no password re-entry (vendor has neither); a change is

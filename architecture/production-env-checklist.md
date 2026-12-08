@@ -38,6 +38,7 @@ environment this domain actually serves?"*
 | `NEXT_PUBLIC_APP_URL` | ✅ | ✅ | ✅ | config |
 | `NEXT_PUBLIC_APP_NAME` / `NEXT_PUBLIC_APP_DOMAIN` | ✅ | ✅ | ✅ | config |
 | `PAYOUT_ENCRYPTION_KEY` | ✅ | — | ✅ | 🔒 **secret** |
+| `AFFILIATE_PAYOUT_ENCRYPTION_KEY` | ✅ | — | — | 🔒 **secret** |
 | `PAYMONGO_SECRET_KEY` | ✅ | ✅ | — | 🔒 **secret** |
 | `PAYMONGO_WEBHOOK_SECRET` | ❌ **never** | ✅ | — | 🔒 **secret** |
 | `PORTAL_URL_VENDOR` / `_BOOKER` / `_COMMAND` | — | — | ✅ | config |
@@ -62,10 +63,10 @@ Sanity check: a service-role JWT decodes with `"role":"service_role"`.
 **The affiliate app** (not a column above) needs it too since its sign-up routes
 (`.plans/2026-11-30-affiliate-signup-and-guides.md`): `SUPABASE_SERVICE_ROLE_KEY` as a server-only
 secret, plus `NEXT_PUBLIC_SUPABASE_URL`, `_ANON_KEY`, `NEXT_PUBLIC_APP_URL` (the confirm link's origin),
-`NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_DOMAIN` and `NEXT_PUBLIC_VENDOR_URL`. Since payout self-entry
-(`.plans/2026-12-06-affiliate-payout-self-entry.md`, D17) it also needs **`PAYOUT_ENCRYPTION_KEY`**, a server-only
-secret with the **same value as Command's** in that environment (this reverses the earlier "never on the affiliate
-project"). See the key's section below.
+`NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_DOMAIN` and `NEXT_PUBLIC_VENDOR_URL`. Since payout self-entry it also
+needs **`AFFILIATE_PAYOUT_ENCRYPTION_KEY`**, a server-only secret with the **same value as Command's
+`AFFILIATE_PAYOUT_ENCRYPTION_KEY`** in that environment (`.plans/2026-12-08-affiliate-payout-own-key.md`). ⛔ It must
+**never** have `PAYOUT_ENCRYPTION_KEY`, the vendor key. See the two keys' section below.
 
 ⚠️ `NEXT_PUBLIC_VENDOR_URL` (production: `https://vendor.ezzy.ph`) is fixed at **build** time. Without it the app
 builds and runs, but the referral-code card silently drops the link, Copy link and Share link. Staging lost it once
@@ -109,17 +110,26 @@ Unset or invalid is **safe but silent**: the Share button simply does not appear
 after a Promote to production, open a vendor Share link and confirm it points at **production**
 booker, not staging.
 
-### `PAYOUT_ENCRYPTION_KEY` — identical across vendor, command AND affiliate
-One key per Supabase project, **byte-identical** in all three apps; local/staging/production each
-get their own. The affiliate app joined on 2026-12-07 (D17): it encrypts an affiliate's own payout details so
-Command can read them. ⚠️ A different value there is silent: saves succeed and Command can't decrypt them. Compare
-by hash, never by printing. **Accepted risk (plan F4):** a breach of the affiliate deployment could decrypt
-vendor payout details too. Generate with:
+### Payout keys — two of them, each shared by exactly two apps
+| Key | Apps | Encrypts |
+|---|---|---|
+| `PAYOUT_ENCRYPTION_KEY` | vendor + command, **byte-identical** | `vendor_payout_methods.details_enc` |
+| `AFFILIATE_PAYOUT_ENCRYPTION_KEY` | affiliate + command, **byte-identical** | `affiliate_payout_methods.details_enc` |
+
+Local, staging and production each get their own values. Command reads the affiliate key only in
+`app/api/affiliate-payout` (`encryptAffiliateDetails` / `decryptAffiliateDetails`), so the affiliate app never holds
+the vendor key (`.plans/2026-12-08-affiliate-payout-own-key.md`, replacing self-entry D17's shared key). ⚠️ A
+mismatched pair is silent until a reveal: saves succeed and Command says "could not be decrypted"; its log line's
+`reason` names the variable. Compare by hash, never by printing.
+
+⚠️ On local and staging the two keys currently hold the **same value** (that plan's D2, to keep existing rows
+readable). Production has separate values. ⛔ Never remove or change `PAYOUT_ENCRYPTION_KEY` in vendor or command:
+production's copy has no backup outside Vercel (`ISSUES.md` ISS-07). Generate a new key with:
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
-⚠️ **Losing it is unrecoverable** — every stored payout destination becomes permanently
-unreadable. Set it in Vercel, **never** in Supabase: storing it there hands a database dump
+⚠️ **Losing either is unrecoverable** — every payout destination it encrypted becomes permanently
+unreadable. Save each one in the password manager before it goes into Vercel. Set it in Vercel, **never** in Supabase: storing it there hands a database dump
 both the ciphertext and the means to read it.
 
 ---
