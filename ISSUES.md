@@ -110,3 +110,22 @@ reverse-engineering skill ([code] / [run] / [doc] / [inferred]).
 - **Progress:** fixed on booker 2026-11-29 (`f5c9f0a`, one guard in `handleSelectTime`), verified
   locally and on staging (plan S4.4: a day booking submitted, 2026-11-29); released to production in booker v0.33.2
   (2026-11-29).
+
+## ISS-07 — The production payout encryption key may have no recoverable copy
+
+- **Severity:** high · **Status:** Open · **Owner:** the user · **Plan:** `.plans/2026-12-06-affiliate-payout-self-entry.md` (F14, D19)
+- **Found:** 2026-12-07, while copying staging Command's `PAYOUT_ENCRYPTION_KEY` into the affiliate project: the
+  staging value was Sensitive in Vercel and no other copy existed, so staging was given a new key (plan F12).
+- **What it is** [code]: every vendor's payout destination is AES-256-GCM ciphertext in
+  `vendor_payout_methods.details_enc`, readable only with `PAYOUT_ENCRYPTION_KEY`
+  (`command/lib/payout/crypto.server.ts:48`, "LOSING PAYOUT_ENCRYPTION_KEY IS UNRECOVERABLE"). The key is held only in
+  the Vercel environments of command and vendor; the database deliberately never stores it
+  (`architecture/production-env-checklist.md`, the key's section).
+- **The risk** [inferred from the staging case; not checked on production]: if production's value is also Sensitive
+  with no copy elsewhere, it lives only inside Vercel. Deleting or overwriting the variable in both projects, or a
+  mistaken rotation, would make every real vendor's payout details unreadable, with Command's reveal and the PESONet
+  workbook failing for each of them until they re-enter.
+- **Confirm:** the user checks their password manager, and whether vendor's or command's production copy can be revealed.
+- **Fix direction** (needs a plan): keep a copy outside Vercel. If none can be found, a rotation that **re-encrypts**
+  existing rows inside Command, while the old key is still in its runtime, recovers a known key without losing data
+  (the `v2` prefix is the designed rotation point, `crypto.server.ts:76-88`).

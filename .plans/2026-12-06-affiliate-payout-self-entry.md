@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06
 **App / scope:** `affiliate/` (Settings, Withdraw, a new server route), `backbone/` (one migration) — two repos; **Command, vendor, booker and the mobile apps are not changed** (D17 a, D18)
-**Status:** IN PROGRESS — stages 1–3 and 5 ✅ and M2 ✅ (2026-12-07, local; D12 revised: no notice or email, vendor parity); stage 6 (staging) next — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — local ✅ (stages 1–3, 5, M2); staging ✅ 2026-12-07 (S1–S4, S4.5 parked) — waiting at the staging gate; D19 open (what to do if production's key can't be found) — release: staging ✅ · production ⬜
 **TAOCP:** none applicable — UI, a schema function, a server route and copied AES-GCM code (Node `crypto`); no sort, search, structure or numeric routine
 
 > Let an affiliate say where they are paid (a bank account or GCash) from the affiliate app, as vendors do, instead
@@ -49,7 +49,28 @@
   without the notify call and deletes the type and its notifications; T1 section 11 now checks that no notification is
   written (28 cases). The affiliate saved view's "We email you whenever these details change." is gone. ✅ Applied
   locally by the user and verified (T1 155/155, `db lint`, affiliate unit and Playwright suites green).
-- **Next:** commit backbone, affiliate and root, then stage 6 (staging, S1–S4), in a new session, once you have pushed. It stops at the
+- **Stage 6: S1 ✅ (2026-12-07)**, both migrations on staging, checked read-only.
+- **S2 ✅ (2026-12-07), by a new staging key (F12).** Staging Command's key was Sensitive and couldn't be copied, so you
+  generated a new one and set it in command, vendor and affiliate (staging only), then redeployed all three. 🤖 The key
+  name is in none of the 44 served scripts across the three staging hosts. Production's key is untouched.
+- **S3 ✅ (2026-12-07):** first redeploy rebuilt the old commit (affiliate wasn't pushed); after your push and deploy,
+  the new build is live (the served JS has the new screens; the route refuses another Origin with 403 and no session
+  with 401). **Next: S4 together** (you sign in as the staging test affiliate), and the 9 re-entries (F12).
+- **S4 ✅ with S4.5 parked (2026-12-07), visible Chromium over CDP; you signed in (affiliate `s6-test-3@example.com`, Command root).**
+  S4.1 ✅: saved BDO "S4 Test Affiliate" ••••5432 in the affiliate app; saved view masked, full number not on the page;
+  SQL (read-only): one `v2.` row by the affiliate, one log row with the self-entry identity, notifications 1 → 1 (none
+  written). S4.4 ✅: Command (root) → S6 Test Affiliate Three → "Entered by S6 Test Affiliate Three … the affiliate's
+  own signed-in session (affiliate app)"; Show full details → BDO Unibank / S4 Test Affiliate / the number exactly as
+  typed; one view-log row. **The new staging key works across all three apps.** S4.2 ✅: GCash `09•••••••99`; log
+  ∅→bank, bank→gcash; notifications still 1. S4.6 ✅ (390×844, mobile emulation): overview, form and confirm with no
+  sideways scroll and every control ≥ 44px; "Back to settings" wraps to two lines (F13). S4.3 ✅: Remove → confirm →
+  empty form; Withdraw shows "Not set yet" + Add payout details; SQL: no row, a removal log row, notifications still 1.
+  **S4.5 ⏸ PARKED (2026-12-07, the user: "park S4.5"):** needs a processing withdrawal for the test affiliate (₱0, none);
+  making one means a Command manual adjustment plus a withdrawal on staging (permanent money records). Unblock: a staging
+  affiliate with a real processing withdrawal, or a decision to make one. T1 covers the
+  refusal (section 11) and L5 covered the copy locally through the fake. **Staging gate:** production starts only when you
+  confirm staging is green (or park S4.5 with a date).
+- **Earlier:** commit backbone, affiliate and root, then stage 6 (staging, S1–S4), in a new session, once you have pushed. It stops at the
   staging gate. Staging needs `PAYOUT_ENCRYPTION_KEY` on the affiliate Vercel project, the same value as
   staging Command's (your step, compared by hash).
 - **Checked 2026-12-07:** nothing of this plan has run. No migration file exists and nothing is applied anywhere. Cross-app effects are in F4–F6.
@@ -87,7 +108,7 @@ reverses `affiliate/AGENTS.md:101`: "`PAYOUT_ENCRYPTION_KEY` never belongs in th
 
 ---
 
-## DECISIONS (all resolved 2026-12-07 — no OPEN lines)
+## DECISIONS (D11–D18 resolved; D19 OPEN since 2026-12-07)
 
 - **D11 — Write path** → **(a) an affiliate-app server route, as vendor does** (resolved 2026-12-06, the user: "go with
   your recommendations"). The route checks the session and validates the details. It masks them and encrypts them in
@@ -118,6 +139,39 @@ reverses `affiliate/AGENTS.md:101`: "`PAYOUT_ENCRYPTION_KEY` never belongs in th
 - **D18 — Drop B6** → **yes, dropped** (resolved 2026-12-07 with D17: "minimize the required changes"; recommended under
   D17 a). Command's existing payout card already reads correctly for a self-entered row (F5). The shared test vector
   lives in affiliate's tests only (B1).
+- **D19 — If production's key can't be found** → ⬜ **OPEN — for the user** (raised 2026-12-07; investigated read-only with
+  `/reverse-engineering`). Facts:
+  - Command decrypts **affiliate** rows in one place only, `command/app/api/affiliate-payout/route.ts` (encrypt `:106`,
+    read `:145`, decrypt `:170`) [code]; every other Command read of `affiliate_payout_methods` takes masked columns only.
+    Vendor rows are decrypted by `vendor-payout/route.ts:102` and `payout-template/route.ts:151` [code]; vendor's own
+    route encrypts and re-reads them (`vendor/app/api/payout-method/route.ts:136, :283`) [code].
+  - The key is read through one seam, `readKey()` → `process.env[ENV_VAR]` (`command/lib/payout/crypto.server.ts:98-99`,
+    the same in the vendor and affiliate copies) [code]. The `v2.` prefix also names the key generation: rotation is
+    designed as a `v3` with a decrypt branch for `v2` (`crypto.server.ts:76-88`) [code].
+  - `affiliate_payout_methods.details_enc` must match `^v2\.` and has no write grant for any API role;
+    `vendor_payout_methods` has no format CHECK and `service_role` may write it [run, local catalog].
+  - **Production has no affiliate payout rows:** plan 1 (the data layer) is parked for production
+    (`.plans/2026-11-14-affiliate-data-layer.md`, status line) [doc; P1's migration list confirms].
+  Options:
+  - **(a) A new production key for all three apps.** ✖ Not recommended: every real vendor's payout row becomes
+    unreadable; Command's reveal and the PESONet workbook fail until each vendor re-enters.
+  - **(b) Revert D17: the affiliate payout key is its own** (`AFFILIATE_PAYOUT_ENCRYPTION_KEY` in affiliate and Command).
+    ✅ **Recommended if the key can't be found.** No production data is touched (no affiliate rows exist there), no
+    schema change (still `v2`, AAD = user id), and it closes F4: an affiliate-app breach could no longer decrypt vendor
+    rows. Cost: a Command change after all (D18) — its affiliate route reads the second variable, about two files plus
+    tests and the shared vector; the affiliate app renames its variable; the staging and local affiliate rows (made with
+    the shared key) are re-entered (staging: REF one only, already unreadable under F12); docs; the new key goes in a
+    password manager from day one.
+  - **(c) Rotate production's key with re-encryption, keeping D17.** Command, which still holds the old key at runtime,
+    decrypts each vendor row and re-encrypts it under a new key as `v3`; vendor and Command keep a `v2` decrypt branch
+    until done. Recovers a known copy of the vendor key (ISS-07) with no re-entry, but it rewrites every real vendor's
+    payout row in production and touches Command, vendor and affiliate. Worth its own plan for ISS-07; too heavy to
+    unblock this one.
+  - **(d) The affiliate route asks Command to encrypt (server to server).** ✖ Rejected before as D11 (b): a new
+    cross-app API and a new shared secret, for the same result as (b).
+  Note: (b) is also the safer design if the key **is** found; D17 (a) was chosen to minimise changes, accepting F4.
+  Coverage: production not observed (its row counts and whether its key is Sensitive are unknown); staging read
+  through `claude_ro` only; nothing was changed.
 - **D16 — Release** → **its own staging → production cycle**, after plan 3's S6/S7 have run on the current staging build
   (so this doesn't change what plan 3 is testing). It may ride along with plan 3's production if staging is green by
   then (resolved 2026-12-06, default; the user can change it).
@@ -475,6 +529,23 @@ run green before each stage ends. The suites are never piped through `tail`.
   The live route (Command's masking, copied) shows `09•••••••42`; `app/ui-gallery/fakeAffiliateApi.ts` returns
   `•••• ••• 4567`, which `visual-tests/payout-settings.spec.ts:96` asserts. The tests pass but check a format users never
   see. Fix: make the fake call the copied mask helper and update the assertion. Cosmetic, test-only.
+- **F14 — Production needs production's EXISTING key; never rotate it to unblock (2026-12-07).** ⬜ OPEN — for you,
+  before stage 7. The staging rotation (F12) does not touch production: each environment has its own key, and only the
+  three staging projects changed. Production vendor payout details need no re-entry **as long as production's key is
+  left alone**. P3 needs that same production value in the affiliate project. If production Command's copy is Sensitive
+  too, find it first: your password manager, or vendor's production copy if it isn't Sensitive. Rotating production's key
+  would make every real vendor's (and any Command-entered affiliate's) payout details unreadable: Command's reveal and
+  the PESONet workbook would fail for them until each vendor re-entered. If no copy exists, stage 7 needs its own decision.
+- **F13 — "Back to settings" wraps to two lines at phone width (found 2026-12-07, S4.6).** ⬜ OPEN — for you.
+  Cosmetic: at 390px the back button on Settings' detail views (code and payout) is "Back to / settings" on two lines.
+  It still meets the 44px floor and works. Screenshot: S4.6's phone form in the session scratchpad.
+- **F12 — New staging payout key: 9 staging rows can't be decrypted (2026-12-07, S2).** ⬜ OPEN — for you.
+  Staging Command's `PAYOUT_ENCRYPTION_KEY` was Sensitive in Vercel, so it couldn't be copied into the affiliate
+  project. You generated a new key for command, vendor and affiliate (staging only). Every staging payout row saved under
+  the old key is now unreadable: Command's "Show full details" and the PESONet workbook fail for them. The masked display
+  still looks normal. To re-enter (test data): vendors Acme Sports center, Citywide Sports Center, Ezzy Clinic Test,
+  Harbor Sports Complex, Inday Roselene Medical Clinic, Papa Domz Car Rental, Referral Test 001, Summit Athletics Club;
+  affiliate REF one. Lesson for production: keep the key in a password manager when it is generated.
 - **F11 — T1 depends on seeded nina having no payout details (found 2026-12-07, I1).** ⬜ OPEN — for the user.
   Case 40 (`backbone/supabase/tests/affiliate_data_layer_test.sql:469`) reads nina's `withdraw_blocker` and expects
   `no_payout_details`, so any manual test that leaves her details makes T1 fail with no code at fault. Nina was put back
@@ -511,10 +582,10 @@ affiliate deploy. Command is not deployed by this plan.
 ### Staging (production untouched throughout)
 | # | Who | Step | Check |
 |---|---|---|---|
-| S1 | 👤 | `npx supabase migration list --linked` → `db push` (linked = staging) | ⛔ only `20261206000001` and `20261207000001` pending; 🤖 read-only: functions exist, `authenticated` can't execute them |
-| S2 | 👤 | Affiliate Vercel project, staging: add `PAYOUT_ENCRYPTION_KEY` (**Sensitive**, the same value as Command staging's) | 🤖 the served JavaScript has no key name or value; 👤 confirms the two values match, without pasting either |
-| S3 | 👤 | Deploy affiliate staging (cache off) | 🤖 the served bundle shows the new Settings |
-| S4 | 👤 + 🤖 | Staging checks S4.1–S4.6 below | ⛔ all green |
+| S1 | 👤 | `npx supabase migration list --linked` → `db push` (linked = staging) | ⛔ only `20261206000001` and `20261207000001` pending; 🤖 read-only: functions exist, `authenticated` can't execute them **✅ 2026-12-07** — you pushed both; `migration list` shows them applied; 🤖 as `claude_ro` (read-only): the three functions exist, all SECURITY DEFINER; `anon` and `authenticated` can't execute any; `service_role` can execute save and remove but not the target check (as T1 expects); neither function calls the notifier; 0 type rows, 0 notifications |
+| S2 | 👤 | Affiliate Vercel project, staging: add `PAYOUT_ENCRYPTION_KEY` (**Sensitive**, the same value as Command staging's) | 🤖 the served JavaScript has no key name or value; 👤 confirms the two values match, without pasting either **✅ 2026-12-07** — a new key in all three staging projects (F12); key name in 0 of 44 served scripts |
+| S3 | 👤 | Deploy affiliate staging (cache off) | 🤖 the served bundle shows the new Settings **✅ 2026-12-07** — you pushed and deployed (`dpl_94vMfH9X…`); 🤖 the served JS has the new Settings and payout card strings, no "We email you", no old "contact Ezzy support" line, key name in 0 of 14 scripts; `PUT /api/payout-method` from another Origin 403, same Origin without a session 401 |
+| S4 | 👤 + 🤖 | Staging checks S4.1–S4.6 below | ⛔ all green **✅ 2026-12-07 (S4.5 parked)** — S4.1–S4.4 and S4.6 ✅; S4.5 ⏸ parked by you (needs a processing withdrawal) |
 
 **S4 checks:**
 1. A staging test affiliate adds a bank account. The saved view is masked, and no notification is written (SQL, read-only).
@@ -532,7 +603,7 @@ affiliate deploy. Command is not deployed by this plan.
 |---|---|---|---|
 | P1 | 👤 | Parity: `migration list --project-ref <prod>` | ⛔ prod = staging minus this plan's migration (and plans 1–3's, if they haven't shipped) |
 | P2 | 👤 | `db push --project-ref <prod>` | ⛔ as S1 |
-| P3 | 👤 | Affiliate production env: `PAYOUT_ENCRYPTION_KEY` = **production Command's** value | as S2 |
+| P3 | 👤 | Affiliate production env: `PAYOUT_ENCRYPTION_KEY` = **production Command's** value. ⛔ **Never a new key here** (F14): first confirm you can get production's existing value; if you can't, stop | as S2 |
 | P4 | 👤 | Vercel **Promote** the tested affiliate staging deployment | — |
 | P5 | 👤 + 🤖 | One real self-entry by the user's own affiliate account, then a Command reveal of it, then remove it | ⛔ decrypts |
 
