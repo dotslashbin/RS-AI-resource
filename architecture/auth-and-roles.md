@@ -466,7 +466,9 @@ format `v2`) and `20261127000001` (plan 3, `affiliate_my_terms()`). Discovery de
   `affiliate_cancel_withdrawal`; reads `affiliate_balance`, `affiliate_my_vendors`,
   `affiliate_my_upcoming`, `affiliate_my_terms` (rate, tax rate, worked example — the affiliate
   cannot read `platform_fee_settings` itself). Command callers (admin/root, active): terms, code changes, payout
-  details, the withdrawal lifecycle, payroll, manual adjustments, referrer changes.
+  details, the withdrawal lifecycle, payroll, manual adjustments, referrer changes. An affiliate's **own** payout
+  details are written through the affiliate app's server route (see "Affiliate payout self-entry" below), never
+  by a browser role.
 - **No one acts on their own affiliate account in Command** (Q8). One helper,
   `affiliate_assert_command_actor()`, refuses it in every Command function, and a trigger on
   `booking_transaction_corrections` refuses a fee correction by the transaction's own referrer.
@@ -505,8 +507,31 @@ Until confirmed, password sign-in is refused (`email_not_confirmed`) and the app
 before staging.
 
 - ⚠️ **Self-referral is now easier** (plan I6): anyone can sign up as an affiliate and register a vendor
-  with their own code. The money control that remains is Command's review of every withdrawal (Q21) and
-  payout details that only Command enters (Q46).
+  with their own code. The money control that remains is Command's review of every withdrawal (Q21).
+  "Payout details that only Command enters" (Q46) no longer holds since 2026-12-07 (next section, D12).
+
+### Affiliate payout self-entry (2026-12-07)
+
+Plan of record: `.plans/2026-12-06-affiliate-payout-self-entry.md` (backbone `20261206000001`; local ✅, staging
+and production ⬜). It **reverses discovery Q17, Q26 and Q32** for the affiliate's own row: an affiliate saves or
+removes a bank account or GCash in the affiliate app's Settings, as vendors do. Command's own entry
+(`set_affiliate_payout_method()`) is unchanged and still serves support cases.
+
+- **The write path:** the browser sends the details to the affiliate app's `PUT` / `DELETE /api/payout-method`.
+  The route refuses any `Origin` other than `NEXT_PUBLIC_APP_URL` (403) and a request with no session (401). It
+  takes the user from `getUser()`, never from the body, validates and masks the details, encrypts them in Command's
+  `v2` format (AAD = the user id), and calls `set_my_affiliate_payout_method` / `remove_my_affiliate_payout_method`
+  with the admin client. Those functions are **`service_role` only** and re-check the affiliate gate for that id.
+  No browser role can write the table, and the browser never sees the key or the blob.
+- **The key is shared** (D17): the affiliate app holds the **same** `PAYOUT_ENCRYPTION_KEY` as Command and
+  vendor, per environment, so Command can decrypt at payout time. **Accepted risk (F4):** with the service role
+  key beside it, a breach of the affiliate deployment could decrypt every vendor's payout details too. The key is
+  read only in `affiliate/lib/payout/crypto.server.ts`; `affiliate/lib/payoutKeyScope.test.ts` guards that.
+- **Controls that remain (D12):** Command reviews every withdrawal (Q21); every save and removal mails the
+  affiliate a masked `affiliate_payout_details_changed` notice; Command's payout card shows who entered the details
+  ("Entered by <the affiliate> … Identity confirmed by: the affiliate's own signed-in session (affiliate app)"),
+  from `affiliate_payout_method_log`. No hold period and no password re-entry (vendor has neither); a change is
+  refused while a withdrawal is open or being paid.
 
 ## RLS Helper Functions
 

@@ -584,6 +584,10 @@ listing referrals where the affiliate and the vendor look like the same person (
 account). It only flags; Command decides. This is Q21's "soon after v1" item, and needs its own plan (a query, a Command
 view, possibly a read-only function). **C (an automatic block) was not chosen:** a second email gets round it, it needs
 a schema change, and it could refuse real referrals.
+**Update (2026-12-07):** "payout details only Command enters" (Q46) no longer holds: affiliates enter their own
+(`.plans/2026-12-06-affiliate-payout-self-entry.md`, D12). The controls now are Command's review of each withdrawal
+(Q21), a masked email on every payout-detail change, and Command's payout card naming who entered the details.
+`architecture/auth-and-roles.md` is updated to match. B is unchanged; a shared payout account stays one of its signals.
 Not built here. Record in `architecture/auth-and-roles.md` that open sign-up makes self-referral possible
 and that the control is Command's review of withdrawals (Q21, Q46). A flag-only report was already Q21's
 "soon after v1" item.
@@ -646,7 +650,7 @@ hamburger menu from vendor (or the other apps) here too, and it should hide/show
   read from the local `notifications` row (read-only SQL, never printed). Change code: `#2563eb` light / `#60a5fa` dark vs grey Copy/Share ✅. Desktop: hide moves the sidebar off-screen with `visibility: hidden`, content at x=0, label/`aria-expanded` flip, **0/25 Tab presses** reached the hidden sidebar, navigating keeps it ✅. 390px from a fresh load: drawer + backdrop; closes by navigation, backdrop tap, ✕, re-selecting ✅. **Found F35** (a desktop toggle carries into the narrow layout).
 - **Not verified:** a real phone (the drawer's touch behaviour), and staging. Check after the next affiliate deploy.
 
-### I10 — Payout details entered by the affiliate, and Settings grouped like vendor's  ⏸ MOVED (2026-12-06) — D11–D14 resolved by the user ("go with your recommendations"); the build is its own plan, **`.plans/2026-12-06-affiliate-payout-self-entry.md`** (DRAFT, waiting for approval). Nothing to do here; kept for the record
+### I10 — Payout details entered by the affiliate, and Settings grouped like vendor's  ⏸ MOVED (2026-12-06) — D11–D14 resolved by the user ("go with your recommendations"); the build is its own plan, **`.plans/2026-12-06-affiliate-payout-self-entry.md`** (IN PROGRESS: local ✅ 2026-12-07, staging and production ⬜). Nothing to do here; kept for the record
 The user (2026-12-06): add a "payout settings" page under Settings, grouped "like how it is on vendor", asking where the
 affiliate wants to be paid: a bank account number or GCash, "follow how it is configured on vendor".
 

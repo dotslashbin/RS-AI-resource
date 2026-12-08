@@ -1344,6 +1344,13 @@ production with plans 1–3):
 - **Getting Started guide** (the header's compass): opens on "Create your referral code" while there is no
   code, otherwise once per user; tabs for Your code, Overview, Vendors, Commission, Withdraw, Settings.
   Copied from vendor's guide, on a native `<dialog>`.
+- **Settings and payout self-entry** (`.plans/2026-12-06-affiliate-payout-self-entry.md`, local ✅ 2026-12-07,
+  staging and production ⬜): Settings opens on an overview grouped like vendor's (Referral code → Manage code;
+  Payout details → Add / Manage details). The payout view saves or removes the affiliate's own **bank account or
+  GCash** (no Maya), shown masked only; removal asks first; a save is refused while a withdrawal is open or being
+  paid. Every change emails a masked notice. Withdraw's "Where you're paid" card links there ("Add payout details" /
+  "Change in Settings") instead of "contact Ezzy support". Server side in `auth-and-roles.md` → "Affiliate payout
+  self-entry".
 
 ---
 

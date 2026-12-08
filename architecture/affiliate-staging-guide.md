@@ -29,7 +29,7 @@ Do these in order. Each one is a step in the plan's Release table.
 | # | Where | What | Why |
 |---|---|---|---|
 | 1 | Vercel → affiliate project → **Settings → Deployment Protection** | Make it match staging-command / vendor / booker: no **Vercel Authentication** on `staging-affiliate.ezzy.ph` | Today the site redirects everyone to a Vercel login (`vercel.com/sso-api`). Affiliates and set-password links can't get past it (plan F39) |
-| 2 | Vercel (S2–S3) | Six env vars, all **Config**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_DOMAIN`, `NEXT_PUBLIC_APP_URL=https://staging-affiliate.ezzy.ph`, `NEXT_PUBLIC_VENDOR_URL=https://staging-vendor.ezzy.ph`. **No** service role key, **no** payout key | `NEXT_PUBLIC_*` values are baked in at build time: after changing one, redeploy with the build cache off |
+| 2 | Vercel (S2–S3) | Six env vars, all **Config**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_DOMAIN`, `NEXT_PUBLIC_APP_URL=https://staging-affiliate.ezzy.ph`, `NEXT_PUBLIC_VENDOR_URL=https://staging-vendor.ezzy.ph`. Plus two **secrets**, server-only: `SUPABASE_SERVICE_ROLE_KEY` (sign-up routes, plan 3b) and `PAYOUT_ENCRYPTION_KEY` with the **same value as staging Command's** (payout self-entry, `.plans/2026-12-06-affiliate-payout-self-entry.md` D17) | `NEXT_PUBLIC_*` values are baked in at build time: after changing one, redeploy with the build cache off |
 | 3 | Staging Supabase → **Auth → URL Configuration** (S4) | Add exactly `https://staging-affiliate.ezzy.ph` (no trailing slash) to the redirect allow-list | Without it, a set-password link can't send people back to the app |
 | 4 | Vercel → **command** project, staging env (S5) | `PORTAL_URL_AFFILIATE=https://staging-affiliate.ezzy.ph`, then redeploy staging Command from commit `9ed912e` | Until this is set, Command's invitations say "PORTAL_URL_AFFILIATE is not set". Record the new Command deployment in plan 2's P4 |
 | 5 | Staging Supabase + Command (S6) | The accounts in §4 | — |
@@ -125,4 +125,6 @@ Everything below goes through the apps, so it is tested as it would run in produ
   with commission can't be deleted (by design). Suspend instead.
 - **Don't use undeliverable addresses** for accounts you need to sign in with.
 - **Don't change the tax rate expecting to switch commission off.** Once set it can't be cleared.
-- **Don't add `SUPABASE_SERVICE_ROLE_KEY` or `PAYOUT_ENCRYPTION_KEY`** to the affiliate project.
+- **Don't give the affiliate project a `PAYOUT_ENCRYPTION_KEY` that differs from Command's** (since 2026-12-07, D17).
+  Saves still succeed, but Command can't decrypt them. Compare by hash, never by printing the value.
+- **Don't put either secret in a `NEXT_PUBLIC_` variable.**

@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06
 **App / scope:** `affiliate/` (Settings, Withdraw, a new server route), `backbone/` (one migration) — two repos; **Command, vendor, booker and the mobile apps are not changed** (D17 a, D18)
-**Status:** IN PROGRESS — stages 1–3 ✅ and stage 5's local checks ✅ 9/9 (2026-12-07, local); I1, I2 and commit drafts next — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — stages 1–3 and 5 ✅ (2026-12-07, local: machine checks, 9/9 live checks, docs); stage 6 (staging) next — release: staging ⬜ · production ⬜
 **TAOCP:** none applicable — UI, a schema function, a server route and copied AES-GCM code (Node `crypto`); no sort, search, structure or numeric routine
 
 > Let an affiliate say where they are paid (a bank account or GCash) from the affiliate app, as vendors do, instead
@@ -42,8 +42,10 @@
   in visible Chromium; every save, change and remove matched by SQL; Command decrypted a row saved in the affiliate app
   (L5.8, D17 confirmed end to end). New findings F9 (the email can't be seen locally) and F10 (the gallery fake masks GCash
   differently from the route). See "Manual local checks — stage 5" in Verification.
-- **Next: the rest of stage 5:** I1 (summary of the test runs), I2 (docs) and commit drafts per repo, in a new session.
-  Then stage 6 (staging, S1–S4), which also covers the change email (F9).
+- **Stage 5 ✅ (2026-12-07).** I1 (all suites re-run green; F11) and I2 (docs) done; commit draft for root given.
+- **Next: stage 6 (staging, S1–S4)**, in a new session, once you have pushed. It stops at the staging gate. S4 also
+  checks the change email (F9). Staging needs `PAYOUT_ENCRYPTION_KEY` on the affiliate Vercel project, the same value as
+  staging Command's (your step, compared by hash).
 - **Checked 2026-12-07:** nothing of this plan has run. No migration file exists and nothing is applied anywhere. Cross-app effects are in F4–F6.
 - **Watch out for:**
   1. **The encryption must be byte-compatible with Command's reader.** Copy `command/lib/payout/crypto.server.ts`, not
@@ -378,11 +380,11 @@ support" in components/lib/app finds nothing. Withdraw's "Tell Ezzy where to pay
 
 ## IMPORTANT
 
-### I1 — Tests  ⬜ TODO
+### I1 — Tests  ✅ DONE (2026-12-07, local, re-run at the end of the build, no output piped through `tail`: affiliate `npm test` 267/267, `npx tsc --noEmit` 0, `npm run lint` 0, `npm run test:visual` 95/95, `npm run build` ✓, the key's value in 0 files under `.next/static`; backbone T1 156/156 and `npx supabase db lint --local` clean. Command has no changes (D18), so its suites were not part of this. T1's first re-run failed case 40, "blocker: no payout details": it assumes seeded nina has no payout details, and L5.7 had left her a bank row. The agent removed it through the affiliate app (one more log row); the re-run then passed. See F11)
 Summarised from B1–B7. Unit tests in affiliate and Command, Playwright in affiliate, T1 in backbone. The full suites
 run green before each stage ends. The suites are never piped through `tail`.
 
-### I2 — Docs  ⬜ TODO
+### I2 — Docs  ✅ DONE (2026-12-07: `architecture/auth-and-roles.md` (new "Affiliate payout self-entry" section, the writes line, I6's self-referral note), `schema.md` (M1 row, the payout table's writers, the new type in the seeded list), `production-env-checklist.md` and `affiliate-staging-guide.md` (the key on the affiliate project, same value as Command; the staging guide's stale "no service role key" corrected too), `portals.md` (affiliate inventory), discovery Q17/Q26/Q32 (dated reversal notes), plan 3b I6 (update note) and I10 (status pointer). `email-notifications-guide.md` needed no change: it lists only the bespoke-template types, and this one uses the generic template. `affiliate/AGENTS.md` was done in stage 2)
 - `affiliate/AGENTS.md:101`: the key rule rewritten. `PAYOUT_ENCRYPTION_KEY` is now server-only, read only by
   `lib/payout/crypto.server.ts`, used by `app/api/payout-method` only, and must equal Command's per environment.
 - `architecture/auth-and-roles.md`: affiliate self-entry, the D12 controls, I6's updated note.
@@ -446,6 +448,11 @@ run green before each stage ends. The suites are never piped through `tail`.
   The live route (Command's masking, copied) shows `09•••••••42`; `app/ui-gallery/fakeAffiliateApi.ts` returns
   `•••• ••• 4567`, which `visual-tests/payout-settings.spec.ts:96` asserts. The tests pass but check a format users never
   see. Fix: make the fake call the copied mask helper and update the assertion. Cosmetic, test-only.
+- **F11 — T1 depends on seeded nina having no payout details (found 2026-12-07, I1).** ⬜ OPEN — for the user.
+  Case 40 (`backbone/supabase/tests/affiliate_data_layer_test.sql:469`) reads nina's `withdraw_blocker` and expects
+  `no_payout_details`, so any manual test that leaves her details makes T1 fail with no code at fault. Nina was put back
+  (details removed through the app). A sturdier test would delete her row inside its own rolled-back transaction first.
+  Not changed here.
 
 ## Execution order
 0. **Approval** of the plan, M1, the key and route, the cross-app scope, and the backbone branch (§Approval gates).
@@ -539,9 +546,9 @@ Never: staging or production; nothing one-way.
 | L5.8 | D17 | Save a bank account as nina; Command (root) → nina → payout card → reveal | Decrypts to exactly what was typed; card reads "Entered by Nina… Identity confirmed by: the affiliate's own signed-in session (affiliate app)" | ✅ 2026-12-07 — Command: "Entered by Nina Villanueva … Identity confirmed by: the affiliate's own signed-in session (affiliate app)."; Show full details → BDO Unibank / L5 Test Nina Santos / 005512345678, exactly as typed; `GET /api/affiliate-payout 200`; a view-log row by root |
 | L5.9 | B2 | `curl` PUT/DELETE from another Origin, and from the right Origin with no session | 403 Forbidden; then 401; nothing written | ✅ 2026-12-07 — PUT and DELETE: other Origin 403, no Origin 403, right Origin without a session 401 "Please sign in again."; SQL: row and `updated_at` unchanged, log count unchanged |
 
-Test data left (local, nina `…0017`): one active bank row (BDO, "L5 Test Nina Santos", ••••5678, saved in L5.7); 4 rows in
-`affiliate_payout_method_log` (append-only); 4 `affiliate_payout_details_changed` notifications; 1 `affiliate_payout_view_log`
-row by root. Nina no longer starts with no details: remove them in Settings (adds a log row), or a `db reset` (the user's call).
+Test data left (local, nina `…0017`): **no payout row** (the L5.7 bank row was removed through the app on 2026-12-07 for T1, F11); 5 rows in
+`affiliate_payout_method_log` (append-only); 5 `affiliate_payout_details_changed` notifications; 1 `affiliate_payout_view_log`
+row by root. Nina is back to the seed's "no payout details"; the log and notification rows stay until a `db reset` (the user's call).
 
 ## Docs
 **Docs:** to be recorded at close (I2 lists them).

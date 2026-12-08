@@ -62,8 +62,10 @@ Sanity check: a service-role JWT decodes with `"role":"service_role"`.
 **The affiliate app** (not a column above) needs it too since its sign-up routes
 (`.plans/2026-11-30-affiliate-signup-and-guides.md`): `SUPABASE_SERVICE_ROLE_KEY` as a server-only
 secret, plus `NEXT_PUBLIC_SUPABASE_URL`, `_ANON_KEY`, `NEXT_PUBLIC_APP_URL` (the confirm link's origin),
-`NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_DOMAIN` and `NEXT_PUBLIC_VENDOR_URL`. **Never**
-`PAYOUT_ENCRYPTION_KEY` on the affiliate project.
+`NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_DOMAIN` and `NEXT_PUBLIC_VENDOR_URL`. Since payout self-entry
+(`.plans/2026-12-06-affiliate-payout-self-entry.md`, D17) it also needs **`PAYOUT_ENCRYPTION_KEY`**, a server-only
+secret with the **same value as Command's** in that environment (this reverses the earlier "never on the affiliate
+project"). See the key's section below.
 
 ⚠️ `NEXT_PUBLIC_VENDOR_URL` (production: `https://vendor.ezzy.ph`) is fixed at **build** time. Without it the app
 builds and runs, but the referral-code card silently drops the link, Copy link and Share link. Staging lost it once
@@ -107,9 +109,12 @@ Unset or invalid is **safe but silent**: the Share button simply does not appear
 after a Promote to production, open a vendor Share link and confirm it points at **production**
 booker, not staging.
 
-### `PAYOUT_ENCRYPTION_KEY` — identical across vendor AND command
-One key per Supabase project, **byte-identical** in both apps; local/staging/production each
-get their own. Generate with:
+### `PAYOUT_ENCRYPTION_KEY` — identical across vendor, command AND affiliate
+One key per Supabase project, **byte-identical** in all three apps; local/staging/production each
+get their own. The affiliate app joined on 2026-12-07 (D17): it encrypts an affiliate's own payout details so
+Command can read them. ⚠️ A different value there is silent: saves succeed and Command can't decrypt them. Compare
+by hash, never by printing. **Accepted risk (plan F4):** a breach of the affiliate deployment could decrypt
+vendor payout details too. Generate with:
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
