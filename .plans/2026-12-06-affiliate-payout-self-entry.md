@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06
 **App / scope:** `affiliate/` (Settings, Withdraw, a new server route), `backbone/` (one migration) — two repos; **Command, vendor, booker and the mobile apps are not changed** (D17 a, D18)
-**Status:** DRAFT — decisions D11–D14 resolved 2026-12-06 (the user: "go with your recommendations"); **waiting for approval to execute** (the approval gates in §Approval) — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — stages 1–3 ✅ and stage 5's local checks ✅ 9/9 (2026-12-07, local); I1, I2 and commit drafts next — release: staging ⬜ · production ⬜
 **TAOCP:** none applicable — UI, a schema function, a server route and copied AES-GCM code (Node `crypto`); no sort, search, structure or numeric routine
 
 > Let an affiliate say where they are paid (a bank account or GCash) from the affiliate app, as vendors do, instead
@@ -19,7 +19,7 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-06, plan written; nothing executed)
+## ▶ RESUME HERE (updated 2026-12-07, after stage 5's local checks)
 - **Done so far:** preview drawn and committed (root `5bb331a`); D11–D14 resolved; this plan written.
 - **Live where:** local, staging and production: nothing of this plan. The affiliate app shows a masked destination and
   "contact Ezzy support" (`affiliate/components/withdraw/DestinationCard/DestinationCard.tsx:16-23`).
@@ -38,8 +38,12 @@
 - **Stage 3 ✅ (2026-12-07, local, machine checks).** B3, B4, B7 done in affiliate. Playwright 95/95 (15 new, and the
   existing Settings/Vendors/guide specs updated for the overview), `npm test` 267/267, `tsc` 0, lint 0, build ✓, key absent
   from `.next`. New finding F8 (reader can't tell none from failed), left for the user. Not yet seen live or on a phone.
-- **Next: stage 5** (L1–L8 with `/sim-manual-test`, then I1, I2 and commit drafts), in a new session. L8 needs the local
-  Command app to reveal a row the affiliate entered.
+- **Stage 5, local checks ✅ 9/9 (2026-12-07).** `/sim-manual-test` drove the affiliate app (nina) and Command (root)
+  in visible Chromium; every save, change and remove matched by SQL; Command decrypted a row saved in the affiliate app
+  (L5.8, D17 confirmed end to end). New findings F9 (the email can't be seen locally) and F10 (the gallery fake masks GCash
+  differently from the route). See "Manual local checks — stage 5" in Verification.
+- **Next: the rest of stage 5:** I1 (summary of the test runs), I2 (docs) and commit drafts per repo, in a new session.
+  Then stage 6 (staging, S1–S4), which also covers the change email (F9).
 - **Checked 2026-12-07:** nothing of this plan has run. No migration file exists and nothing is applied anywhere. Cross-app effects are in F4–F6.
 - **Watch out for:**
   1. **The encryption must be byte-compatible with Command's reader.** Copy `command/lib/payout/crypto.server.ts`, not
@@ -249,7 +253,7 @@ Command's `encryptDetails` produced for them, generated once by running Command'
 `affiliate/lib/payout/crypto.server.test.ts`. Affiliate's `decryptDetails` must read it, and affiliate's
 `encryptDetails` output must decrypt with the same function. Command's files are not edited (D18).
 
-### B2 — `app/api/payout-method/route.ts` (PUT save, DELETE remove)  ✅ DONE (machine checks) (2026-12-07, local: affiliate `npm test` 267/267, `tsc` 0, lint 0, `npm run build` ✓; key matched Command's by hash); live L3–L6 ⬜
+### B2 — `app/api/payout-method/route.ts` (PUT save, DELETE remove)  ✅ DONE (2026-12-07, live local L5.3–L5.6, L5.9 ✅ via `/sim-manual-test`; machine: local: affiliate `npm test` 267/267, `tsc` 0, lint 0, `npm run build` ✓; key matched Command's by hash); live L3–L6 ⬜
 **Done:** the decisions are in `lib/payout/payoutMethodHandler.ts` (pure, 18 unit cases: 200/400/401/403/409/500,
 Maya, body user id ignored, no submitted value echoed, same-origin), and the route only wires the session, the key and
 the RPCs. Same-origin check added (Origin must match `NEXT_PUBLIC_APP_URL`); the sign-up routes have none → **F7**.
@@ -274,7 +278,7 @@ copied from its header: log `{ stage }` only, never details; never return `detai
 **Verify:** unit tests over a pure handler core (parse → mask → call, with fakes) for each status code; the key-scope
 and no-ciphertext guards stay green. Live: L3–L6.
 
-### B3 — Settings regrouped like vendor's (D13)  ✅ DONE (machine checks) (2026-12-07, local: affiliate Playwright 95/95 incl. 15 new in `visual-tests/payout-settings.spec.ts`; `npm test` 267/267, `tsc` 0, lint 0, build ✓; the live look and real keyboard/screen-reader checks are stage 5)
+### B3 — Settings regrouped like vendor's (D13)  ✅ DONE (2026-12-07, live local L5.1, L5.2 ✅ via `/sim-manual-test`; machine: local: affiliate Playwright 95/95 incl. 15 new in `visual-tests/payout-settings.spec.ts`; `npm test` 267/267, `tsc` 0, lint 0, build ✓; the live look and real keyboard/screen-reader checks are stage 5)
 **Done:** `SettingsPage` is the overview (Referral and Payouts groups) plus the two detail views; today's body moved to
 `components/settings/ReferralCodeSettings/` unchanged. The shell holds the view: `goPage(page, view?)` with
 `SettingsView` in `lib/navigation.ts`; nav entries still land on the overview; history state carries the view.
@@ -304,7 +308,7 @@ result holds refs; the React lint refuses `s.x` reads). Existing specs now go th
 - 44px floor.
 - Every existing settings and code spec still passes once its navigation goes through the overview.
 
-### B4 — Payout details card (vendor's PayoutDetailsCard, bank + GCash)  ✅ DONE (machine checks) (2026-12-07, local: affiliate Playwright 95/95 incl. 15 new in `visual-tests/payout-settings.spec.ts`; `npm test` 267/267, `tsc` 0, lint 0, build ✓; the live look and real keyboard/screen-reader checks are stage 5)
+### B4 — Payout details card (vendor's PayoutDetailsCard, bank + GCash)  ✅ DONE (2026-12-07, live local L5.3–L5.6 ✅ via `/sim-manual-test`; machine: local: affiliate Playwright 95/95 incl. 15 new in `visual-tests/payout-settings.spec.ts`; `npm test` 267/267, `tsc` 0, lint 0, build ✓; the live look and real keyboard/screen-reader checks are stage 5)
 **Done:** `PayoutDetailsCard` + `usePayoutDetailsCard`, `PayoutMethodFields` (native select of all PH_BANKS, D15),
 `PayoutSavedView`, `RemovePayoutConfirm` + `useRemovePayoutConfirm` (native modal dialog; Cancel gets focus, closing
 returns it to Remove), each with its CSS module, no inline styles. Every case on the verify list has a spec. An
@@ -357,7 +361,7 @@ No change to Command's writer or reveal route: same format, same key.
 
 **Verify:** a unit test on the label function; `npm test`, `tsc`, lint, build in Command. Live: S4.4.
 
-### B7 — Withdraw and error copy point to Settings, not support  ✅ DONE (machine checks) (2026-12-07, local: affiliate Playwright 95/95 incl. 15 new in `visual-tests/payout-settings.spec.ts`; `npm test` 267/267, `tsc` 0, lint 0, build ✓; the live look and real keyboard/screen-reader checks are stage 5)
+### B7 — Withdraw and error copy point to Settings, not support  ✅ DONE (2026-12-07, live local L5.7 ✅ via `/sim-manual-test`; machine: local: affiliate Playwright 95/95 incl. 15 new in `visual-tests/payout-settings.spec.ts`; `npm test` 267/267, `tsc` 0, lint 0, build ✓; the live look and real keyboard/screen-reader checks are stage 5)
 **Done:** `DestinationCard` gains **Add payout details** (none) / **Change in Settings** (set), both opening the payout
 view; `lib/affiliateErrors.ts` and `lib/affiliateDisplay.ts` now say "Add a bank account or GCash in Settings."; the
 guide's Settings paragraph names Payouts (the guide's own rule: change it with the page). A grep for "contact Ezzy
@@ -433,6 +437,15 @@ run green before each stage ends. The suites are never piped through `tail`.
   saved. So the payout card can't show vendor's load-error state: after a failed read it shows the empty form. Saving
   from it is still correct (the function replaces any existing row), and the overview would say "Not set up". The
   reader is shared with Withdraw, so it was not changed here.
+- **F9 — The change email couldn't be seen locally (found 2026-12-07, stage 5).** ⬜ OPEN — to check on staging (S4).
+  L5.3 and L5.6 made the in-app notifications (SQL: type `affiliate_payout_details_changed`, masked body, actions `saved`
+  and `removed`; the bell showed them), but no email reached the local mail catcher (0 messages). The local email chain
+  is not running: no `functions serve`, and the seed turns the email trigger off
+  (`architecture/email-local-run-quickstart.md` §1–3). Not a fault in this work; staging delivers to the override inbox.
+- **F10 — The gallery fake masks GCash differently from the route (found 2026-12-07, stage 5).** ⬜ OPEN — for the user.
+  The live route (Command's masking, copied) shows `09•••••••42`; `app/ui-gallery/fakeAffiliateApi.ts` returns
+  `•••• ••• 4567`, which `visual-tests/payout-settings.spec.ts:96` asserts. The tests pass but check a format users never
+  see. Fix: make the fake call the copied mask helper and update the assertion. Cosmetic, test-only.
 
 ## Execution order
 0. **Approval** of the plan, M1, the key and route, the cross-app scope, and the backbone branch (§Approval gates).
@@ -505,6 +518,30 @@ affiliate deploy. Command is not deployed by this plan.
   - L7 Withdraw link;
   - L8 Command reveal of a locally entered row (decrypts).
 - **Staging:** S4. **Production:** P5 only (the first real use).
+
+**Manual local checks — stage 5 (L5)**  ✅ 9/9 (run 2026-12-07) — `/sim-manual-test`, visible Chromium on WSLg over CDP, one profile per app. The agent started affiliate :3003 and Command :3000 and signed in seeded nina and root with the seed passwords (the user's choice for this run; passed by env var, never printed or written). Screenshots in the session scratchpad.
+Setup: local Supabase; affiliate on :3003 and Command on :3000, both started by the agent; visible Chromium on WSLg,
+one profile per app (affiliate AGENTS.md: a shared localhost cookie signs the other app out). **The user signs in**:
+nina (seeded affiliate, `NINAL2TEST`, no payout details) in the affiliate window, root in the Command window. The agent
+never sees a password. Data: nina's payout row, log rows and notifications are created by the checks; nina had none
+before (SQL 2026-12-07). Evidence: screenshots, read-only SQL, the affiliate server log, the local mail catcher.
+Never: staging or production; nothing one-way.
+
+| # | Item | Steps | Expected | Status |
+|---|---|---|---|---|
+| L5.1 | B3 | nina → Settings | Referral group with `NINAL2TEST` and Manage code; Payouts group "Not set up…" (amber) with Add details | ✅ 2026-12-07 — both groups; `NINAL2TEST` · Manage code; "Not set up…" in amber (rgb 180,83,9) · Add details |
+| L5.2 | B3 | Manage code → Back; then Vendors → Change code | Code view, focus on its heading; Back returns focus to Manage code; Change code lands on the code view | ✅ 2026-12-07 — focus H1 "Referral code"; Back → focus on Manage code; Vendors → Change code → code view, focus on H1 |
+| L5.3 | B2, B4 | Add details → Bank: BDO, an L5 test name, a test number → Save | Saved view masked; server log `PUT /api/payout-method 200`; SQL: one `v2.` row by nina, a log row `changed_by` nina with the self-entry text, one masked notification; the bell shows it; mail catcher checked | ✅ 2026-12-07 — `PUT 200`; masked `••••••••5678`, full number absent from the page; SQL: one `v2.` row (161 chars, no plain digits), created/updated by nina, log row with the self-entry text, notification masked; bell "1 unread". Email: F9 |
+| L5.4 | B4 | Change → GCash → name + `09171234567` → Save | Saved view GCash `•••• ••• 4567`-style mask; SQL: row now gcash, two log rows | ✅ 2026-12-07 — form opened empty with the re-enter line; `PUT 200`; saved view `09•••••••42` (F10); SQL: gcash, log ∅→bank, bank→gcash |
+| L5.5 | B4 | Change → bad name and number → Save | An error under each field; no request in the server log | ✅ 2026-12-07 — an error under bank, name and number; "Mobile number can't contain letters." as typed; 0 requests in the server log |
+| L5.6 | B4 | Remove → Cancel; Remove → Remove | Cancel keeps it, focus back on Remove; confirm empties it; SQL: row gone, a removal log row, a "removed" notification | ✅ 2026-12-07 — dialog focus on Cancel; Cancel kept the details, focus back on Remove; Remove → `DELETE 200`, empty form; SQL: no row, log gcash→∅ "…, removed", one `removed` notification |
+| L5.7 | B7 | Withdraw with no details → Add payout details; save; Withdraw → Change in Settings | Each opens Settings' payout view | ✅ 2026-12-07 — no details: "Not set yet" + Add payout details → payout view, focus on H1; after a save: Change in Settings → payout view with `••••••••5678` |
+| L5.8 | D17 | Save a bank account as nina; Command (root) → nina → payout card → reveal | Decrypts to exactly what was typed; card reads "Entered by Nina… Identity confirmed by: the affiliate's own signed-in session (affiliate app)" | ✅ 2026-12-07 — Command: "Entered by Nina Villanueva … Identity confirmed by: the affiliate's own signed-in session (affiliate app)."; Show full details → BDO Unibank / L5 Test Nina Santos / 005512345678, exactly as typed; `GET /api/affiliate-payout 200`; a view-log row by root |
+| L5.9 | B2 | `curl` PUT/DELETE from another Origin, and from the right Origin with no session | 403 Forbidden; then 401; nothing written | ✅ 2026-12-07 — PUT and DELETE: other Origin 403, no Origin 403, right Origin without a session 401 "Please sign in again."; SQL: row and `updated_at` unchanged, log count unchanged |
+
+Test data left (local, nina `…0017`): one active bank row (BDO, "L5 Test Nina Santos", ••••5678, saved in L5.7); 4 rows in
+`affiliate_payout_method_log` (append-only); 4 `affiliate_payout_details_changed` notifications; 1 `affiliate_payout_view_log`
+row by root. Nina no longer starts with no details: remove them in Settings (adds a log row), or a `db reset` (the user's call).
 
 ## Docs
 **Docs:** to be recorded at close (I2 lists them).
