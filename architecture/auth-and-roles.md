@@ -527,11 +527,11 @@ removes a bank account or GCash in the affiliate app's Settings, as vendors do. 
   vendor, per environment, so Command can decrypt at payout time. **Accepted risk (F4):** with the service role
   key beside it, a breach of the affiliate deployment could decrypt every vendor's payout details too. The key is
   read only in `affiliate/lib/payout/crypto.server.ts`; `affiliate/lib/payoutKeyScope.test.ts` guards that.
-- **Controls that remain (D12):** Command reviews every withdrawal (Q21); every save and removal mails the
-  affiliate a masked `affiliate_payout_details_changed` notice; Command's payout card shows who entered the details
+- **Controls that remain (D12):** Command reviews every withdrawal (Q21), and Command's payout card shows who entered the details
   ("Entered by <the affiliate> … Identity confirmed by: the affiliate's own signed-in session (affiliate app)"),
   from `affiliate_payout_method_log`. No hold period and no password re-entry (vendor has neither); a change is
-  refused while a withdrawal is open or being paid.
+  refused while a withdrawal is open or being paid. **No notification and no email** on a change, as for vendors
+  (D12 revised 2026-12-07; `20261207000001` removed the notice `20261206000001` had added).
 
 ## RLS Helper Functions
 

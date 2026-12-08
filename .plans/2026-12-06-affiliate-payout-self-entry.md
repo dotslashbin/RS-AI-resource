@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06
 **App / scope:** `affiliate/` (Settings, Withdraw, a new server route), `backbone/` (one migration) — two repos; **Command, vendor, booker and the mobile apps are not changed** (D17 a, D18)
-**Status:** IN PROGRESS — stages 1–3 and 5 ✅ (2026-12-07, local: machine checks, 9/9 live checks, docs); stage 6 (staging) next — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — stages 1–3 and 5 ✅ and M2 ✅ (2026-12-07, local; D12 revised: no notice or email, vendor parity); stage 6 (staging) next — release: staging ⬜ · production ⬜
 **TAOCP:** none applicable — UI, a schema function, a server route and copied AES-GCM code (Node `crypto`); no sort, search, structure or numeric routine
 
 > Let an affiliate say where they are paid (a bank account or GCash) from the affiliate app, as vendors do, instead
@@ -43,8 +43,14 @@
   (L5.8, D17 confirmed end to end). New findings F9 (the email can't be seen locally) and F10 (the gallery fake masks GCash
   differently from the route). See "Manual local checks — stage 5" in Verification.
 - **Stage 5 ✅ (2026-12-07).** I1 (all suites re-run green; F11) and I2 (docs) done; commit draft for root given.
-- **Next: stage 6 (staging, S1–S4)**, in a new session, once you have pushed. It stops at the staging gate. S4 also
-  checks the change email (F9). Staging needs `PAYOUT_ENCRYPTION_KEY` on the affiliate Vercel project, the same value as
+- **D12 revised (2026-12-07, after stage 5): no notification and no email on a payout change**, because vendor's route
+  has neither (the user: "remove the email", then "remove both" for the bell notice too, via a new migration). M2
+  (`backbone/supabase/migrations/20261207000001_affiliate_payout_self_entry_no_notice.sql`) replaces both functions
+  without the notify call and deletes the type and its notifications; T1 section 11 now checks that no notification is
+  written (28 cases). The affiliate saved view's "We email you whenever these details change." is gone. ✅ Applied
+  locally by the user and verified (T1 155/155, `db lint`, affiliate unit and Playwright suites green).
+- **Next:** commit backbone, affiliate and root, then stage 6 (staging, S1–S4), in a new session, once you have pushed. It stops at the
+  staging gate. Staging needs `PAYOUT_ENCRYPTION_KEY` on the affiliate Vercel project, the same value as
   staging Command's (your step, compared by hash).
 - **Checked 2026-12-07:** nothing of this plan has run. No migration file exists and nothing is applied anywhere. Cross-app effects are in F4–F6.
 - **Watch out for:**
@@ -68,7 +74,7 @@
 - The affiliate enters, changes and removes their own payout details (bank account or GCash) in Settings.
 - Settings is regrouped like vendor's: an overview of grouped rows, with detail views behind "Back to settings".
 - Withdraw's "Not set yet" card links there.
-- An email whenever payout details change or are removed.
+- ~~An email whenever payout details change or are removed.~~ Removed 2026-12-07 (D12 revised, M2): vendor sends none.
 - Command shows "Changed by the affiliate" in its payout history.
 
 **Out:** Maya (left out at the user's request; the table already allows it). Any payout rail or automatic transfer.
@@ -92,6 +98,10 @@ reverses `affiliate/AGENTS.md:101`: "`PAYOUT_ENCRYPTION_KEY` never belongs in th
   Both can be added later without a schema change to the payout table (resolved 2026-12-06). Effect on plan 3b I6:
   the "payout details only Command enters" control is gone. The remaining controls are the review of every withdrawal,
   the change email, and the history label. Recorded in plan 3b I6 and `architecture/auth-and-roles.md` (I2).
+  **Revised 2026-12-07 (the user, after stage 5):** no email and no in-app notice, to match vendor, whose payout route
+  writes its log and notifies no one ("remove the email"; "remove both"). The controls are now Command's review of every
+  withdrawal and Command's payout card naming who entered the details. Done by M2 (a new migration, since M1 was applied
+  locally); the docs and plan 3b I6 were updated to match.
 - **D13 — Settings** → **vendor's grouped overview**, with today's code content one level down (preview screens 1–3)
   (resolved 2026-12-06).
 - **D14 — Remove** → **a confirm step** before removing, because removing blocks withdrawing (resolved 2026-12-06).
@@ -230,9 +240,24 @@ grant execute on function public.set_my_affiliate_payout_method(uuid, text, smal
 - Maya is refused.
 - A processing withdrawal refuses a save; a requested one refuses a remove.
 - Removing nothing is a no-op.
-- One notification per save and per remove, masked.
+- ~~One notification per save and per remove, masked.~~ Since M2: no notification (the count is checked unchanged).
 
 `npx supabase db lint` clean.
+
+### M2 — `affiliate_payout_self_entry_no_notice` migration  ✅ DONE locally 2026-12-07 (applied by the user; recorded in `schema_migrations`; type and notifications gone, save function has no notify call (SQL); T1 155/155, plpgsql_check no errors (one old warning in `sync_affiliate_commission`), `db lint` clean; affiliate `npm test` 267/267, `tsc` 0, lint 0, Playwright 95/95; staging S1 and production P1 still ⬜)
+D12 revised: no notification and no email on a self-entry save or removal (vendor parity).
+`backbone/supabase/migrations/20261207000001_affiliate_payout_self_entry_no_notice.sql`:
+- `create or replace` of `set_my_affiliate_payout_method` and `remove_my_affiliate_payout_method`: M1's bodies minus the
+  `affiliate_notify_affiliate` call (checked by a mechanical diff: only the two notify blocks and one comment differ).
+  Signatures, SECURITY DEFINER, search_path, owner and grants unchanged; comments updated.
+- Deletes the notifications of type `affiliate_payout_details_changed`, then the type row (`on delete restrict`). Locally
+  that is the 5 stage 5 test rows (no `notification_emails` rows; the notifications triggers are AFTER INSERT only, so
+  the delete dispatches nothing). On staging and production it runs straight after M1 and finds none.
+- T1 section 11: a notification count taken before the first save must be unchanged after the saves and the removal;
+  the type must be gone; the "switched off" case is dropped (28 cases, T1 155).
+- Affiliate: `components/settings/PayoutDetailsCard/PayoutSavedView.tsx` no longer says "We email you whenever these
+  details change." Nothing else in the app referred to the notice.
+**Verification (after you apply it):** T1, `db lint`, plpgsql_check; affiliate `npm test`, `tsc`, lint, Playwright.
 
 ### B1 — Copy Command's payout library into affiliate  ✅ DONE (2026-12-07, local: affiliate `npm test` 267/267, `tsc` 0, lint 0, `npm run build` ✓; key matched Command's by hash)
 **Done:** `affiliate/lib/payout/{schema,banks,phMobile,crypto.server}.ts` + their three tests, byte-identical to
@@ -405,7 +430,8 @@ run green before each stage ends. The suites are never piped through `tail`.
 - **F2 — Vendor's bank picker is a Radix Combobox** (`vendor/components/ui/Combobox/Combobox.tsx:3`
   `@radix-ui/react-popover`); affiliate has no Radix (`affiliate/AGENTS.md`, Stack). D15: native `<select>`. The preview's
   open list (screen 5) is approximate; the real control is the platform's.
-- **F3 — Should Command's own writer also send the change email?** M1 sends it only for self-entry. When Command
+- **F3 — Should Command's own writer also send the change email?** (Moot since D12's revision, 2026-12-07: there is no
+  change email any more. Left for you to close.) M1 sends it only for self-entry. When Command
   enters details for an affiliate, no email goes out today. Recommend the same email from Command's writer too, so the
   affiliate always hears about a change, whoever made it. That changes `set_affiliate_payout_method()`. Not done here: a
   follow-up for the user to decide (⬜, not a gate for this plan).
@@ -439,7 +465,8 @@ run green before each stage ends. The suites are never piped through `tail`.
   saved. So the payout card can't show vendor's load-error state: after a failed read it shows the empty form. Saving
   from it is still correct (the function replaces any existing row), and the overview would say "Not set up". The
   reader is shared with Withdraw, so it was not changed here.
-- **F9 — The change email couldn't be seen locally (found 2026-12-07, stage 5).** ⬜ OPEN — to check on staging (S4).
+- **F9 — The change email couldn't be seen locally (found 2026-12-07, stage 5).** ⬜ OPEN — moot since D12's revision
+  (2026-12-07, M2: no email any more; S4 no longer checks one). Left for you to close.
   L5.3 and L5.6 made the in-app notifications (SQL: type `affiliate_payout_details_changed`, masked body, actions `saved`
   and `removed`; the bell showed them), but no email reached the local mail catcher (0 messages). The local email chain
   is not running: no `functions serve`, and the seed turns the email trigger off
@@ -484,13 +511,13 @@ affiliate deploy. Command is not deployed by this plan.
 ### Staging (production untouched throughout)
 | # | Who | Step | Check |
 |---|---|---|---|
-| S1 | 👤 | `npx supabase migration list --linked` → `db push` (linked = staging) | ⛔ only `20261206000001` pending; 🤖 read-only: functions exist, `authenticated` can't execute them |
+| S1 | 👤 | `npx supabase migration list --linked` → `db push` (linked = staging) | ⛔ only `20261206000001` and `20261207000001` pending; 🤖 read-only: functions exist, `authenticated` can't execute them |
 | S2 | 👤 | Affiliate Vercel project, staging: add `PAYOUT_ENCRYPTION_KEY` (**Sensitive**, the same value as Command staging's) | 🤖 the served JavaScript has no key name or value; 👤 confirms the two values match, without pasting either |
 | S3 | 👤 | Deploy affiliate staging (cache off) | 🤖 the served bundle shows the new Settings |
 | S4 | 👤 + 🤖 | Staging checks S4.1–S4.6 below | ⛔ all green |
 
 **S4 checks:**
-1. A staging test affiliate adds a bank account. The saved view is masked, and the email arrives (at the override inbox).
+1. A staging test affiliate adds a bank account. The saved view is masked, and no notification is written (SQL, read-only).
 2. They switch to GCash; the history has two rows.
 3. Remove → confirm. Withdraw shows "Not set yet" with the button.
 4. In Command, an admin reveals that affiliate's details: **decrypts correctly** (the end-to-end key and format check).
@@ -507,7 +534,7 @@ affiliate deploy. Command is not deployed by this plan.
 | P2 | 👤 | `db push --project-ref <prod>` | ⛔ as S1 |
 | P3 | 👤 | Affiliate production env: `PAYOUT_ENCRYPTION_KEY` = **production Command's** value | as S2 |
 | P4 | 👤 | Vercel **Promote** the tested affiliate staging deployment | — |
-| P5 | 👤 + 🤖 | One real self-entry by the user's own affiliate account, then a Command reveal of it, then remove it | ⛔ decrypts; email received |
+| P5 | 👤 + 🤖 | One real self-entry by the user's own affiliate account, then a Command reveal of it, then remove it | ⛔ decrypts |
 
 ## Verification
 - **Machine:**
@@ -548,7 +575,9 @@ Never: staging or production; nothing one-way.
 
 Test data left (local, nina `…0017`): **no payout row** (the L5.7 bank row was removed through the app on 2026-12-07 for T1, F11); 5 rows in
 `affiliate_payout_method_log` (append-only); 5 `affiliate_payout_details_changed` notifications; 1 `affiliate_payout_view_log`
-row by root. Nina is back to the seed's "no payout details"; the log and notification rows stay until a `db reset` (the user's call).
+row by root. Nina is back to the seed's "no payout details". The 5 notifications are deleted when M2 is applied; the log and
+view-log rows stay until a `db reset` (the user's call). These checks ran before M2: L5.3's and L5.6's notification evidence
+describes the notice M2 removes.
 
 ## Docs
 **Docs:** to be recorded at close (I2 lists them).

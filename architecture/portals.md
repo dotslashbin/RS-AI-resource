@@ -1348,7 +1348,7 @@ production with plans 1–3):
   staging and production ⬜): Settings opens on an overview grouped like vendor's (Referral code → Manage code;
   Payout details → Add / Manage details). The payout view saves or removes the affiliate's own **bank account or
   GCash** (no Maya), shown masked only; removal asks first; a save is refused while a withdrawal is open or being
-  paid. Every change emails a masked notice. Withdraw's "Where you're paid" card links there ("Add payout details" /
+  paid. No notification or email on a change, as for vendors. Withdraw's "Where you're paid" card links there ("Add payout details" /
   "Change in Settings") instead of "contact Ezzy support". Server side in `auth-and-roles.md` → "Affiliate payout
   self-entry".
 

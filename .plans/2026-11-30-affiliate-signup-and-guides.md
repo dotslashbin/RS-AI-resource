@@ -586,7 +586,8 @@ view, possibly a read-only function). **C (an automatic block) was not chosen:**
 a schema change, and it could refuse real referrals.
 **Update (2026-12-07):** "payout details only Command enters" (Q46) no longer holds: affiliates enter their own
 (`.plans/2026-12-06-affiliate-payout-self-entry.md`, D12). The controls now are Command's review of each withdrawal
-(Q21), a masked email on every payout-detail change, and Command's payout card naming who entered the details.
+(Q21) and Command's payout card naming who entered the details. (A change email was planned, then dropped on
+2026-12-07 to match vendor.)
 `architecture/auth-and-roles.md` is updated to match. B is unchanged; a shared payout account stays one of its signals.
 Not built here. Record in `architecture/auth-and-roles.md` that open sign-up makes self-referral possible
 and that the control is Command's review of withdrawals (Q21, Q46). A flag-only report was already Q21's
