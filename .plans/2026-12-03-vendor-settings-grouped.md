@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-03
 **App / scope:** Vendor web Settings and its dashboard entry points; Booker web schedule selection and its availability contract.
-**Status:** COMPLETE (2026-12-04) — ready for production; local implementation and staging accepted · release: staging ✅ · production ⏸ PARKED outside this round, user-managed deployment
+**Status:** COMPLETE (2026-12-04) — ready for production; local implementation and staging accepted · release: staging ✅ · production ✅ (2026-12-09, user deployed; vendor v0.65.0 contains these commits; migration `20261203000001` pushed the same day)
 **TAOCP:** B4 — first unavailable unit in a bounded chronological span. Vendor Settings has fixed presentation order.
 
 > ⬜ TODO · 🔄 IN PROGRESS · ✅ DONE · ⏸ PARKED · ✖ ABORTED. Numbers are plan-local. B = blocker, I = important, S = staging deployment/checks, P = production. L4 = local manual check. F = finding.
