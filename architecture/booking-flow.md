@@ -223,6 +223,18 @@ vendors can share an offering code with *different* durations, and the deduped c
 keeps only the cheapest — deriving the grid from it would draw boundaries the trigger
 then rejects.
 
+### Closed dates (schedule blocks, 2026-12)
+
+A vendor can close a schedule for a date range, optionally for a daily window (`schedule_blocks`, see `schema.md`). This applies on top of the occurrences above:
+
+- **Calendar and slots (booker):** the calendar reads `get_schedule_blocks()` and shows a closed day as Unavailable (striped, ×). Tapping it shows the vendor's comment. For a part-day closure only the day's times inside the window disappear; the rest of the day stays bookable. The offering page shows a notice for closures starting within 30 days.
+- **Multi-day bookings:** a date-granular stretch that touches a closed day is disabled at step 1, with the closed day named.
+- **Placement (the real gate):** `check_booking_placement()` refuses a booking that overlaps a live block, under the same `schedules` row lock the vendor's save takes. A booker who had the calendar open when the vendor closed the day gets the vendor's comment in a toast and is sent back to step 1 with the calendar reloaded. The booking is never created.
+- **Kiosk:** a closed day shows "No times".
+- **Vendor save over bookings:** `save_schedule_block()` refuses and returns the overlapping bookings. An unpaid booking can be cancelled from that list (the booker is emailed "Booking Rejected" with the comment); a paid one must go through Command first.
+
+Overlap is compared per blocked date using timestamps, so a booking that crosses midnight is caught. The booker never reads the table directly: it sees only the comment, dates and window.
+
 ### Date-granular offerings
 
 An offering measured in `day`/`week`/`month` has no time of day at all. `isOccurrence()`

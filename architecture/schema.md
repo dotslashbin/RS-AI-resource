@@ -112,6 +112,8 @@ All schema lives in `./backbone/supabase/migrations/`. Migrations are applied in
 | `20261203000001_date_booking_availability.sql` | Additive `get_date_booking_availability(uuid,date,integer)` aggregate RPC for active authenticated callers; stable SECURITY DEFINER with `search_path = public`. Returns ordered `day`, `occupied`, caller-only `own_conflict`, including earlier-start reservations and excluding cancelled/refunded bookings. Requests bounded to 1–4320 days; execute revoked from PUBLIC/anon and granted to authenticated/service_role (active-user gate still applies). No table, policy or placement-trigger changes; the 30-day daily limit is Booker policy. Local verification passed; staging deployment user-confirmed 2026-12-04, team checks pending; production pending. Plan `.plans/2026-12-03-vendor-settings-grouped.md` B4. |
 | `20261206000001_affiliate_self_payout_method.sql` | **Affiliate payout self-entry** (reverses discovery Q17/Q26/Q32 for the affiliate's own row). Additive: (1) notification type **`affiliate_payout_details_changed`** (generic template; masked values; a security notice). (2) `affiliate_assert_self_payout_target(uuid)`: the affiliate gate's three checks (active profile, `affiliate` portal, `affiliates` row) for a passed-in user id, hint `affiliate_not_active` (42501). (3) **`set_my_affiliate_payout_method(uuid, text, smallint, text, jsonb)`** and **`remove_my_affiliate_payout_method(uuid)`** — `SECURITY DEFINER`, **`service_role` only** (revoked from public/anon/authenticated); called only by the affiliate app's `app/api/payout-method` with the session user's id and a `v2.` blob it encrypted. Bank or GCash only (`affiliate_payout_method_unsupported`); refused while a withdrawal is open (`affiliate_withdrawal_open`) or processing (`affiliate_withdrawal_processing`). Each writes `affiliate_payout_method_log` with `changed_by` = the affiliate and identity "the affiliate's own signed-in session (affiliate app)" (", removed" on removal), and notifies the affiliate. Command's `set_affiliate_payout_method()` is unchanged. Test: section 11 of `supabase/tests/affiliate_data_layer_test.sql` (29 cases). Rollback in the file header. ✅ Local (2026-12-07); ⬜ staging; ⬜ production. Plan `.plans/2026-12-06-affiliate-payout-self-entry.md` M1 ⚠️ The notification type and both notify calls were removed by `20261207000001` (vendor parity). |
 | `20261207000001_affiliate_payout_self_entry_no_notice.sql` | **Payout self-entry: no notice** (D12 revised, vendor parity). `create or replace` of `set_my_affiliate_payout_method` and `remove_my_affiliate_payout_method` with the same bodies minus the `affiliate_notify_affiliate` call (grants unchanged); deletes the notifications of type `affiliate_payout_details_changed`, then the type row. Test: section 11 of `supabase/tests/affiliate_data_layer_test.sql` (28 cases). ✅ Local (2026-12-07); ⬜ staging; ⬜ production. Plan `.plans/2026-12-06-affiliate-payout-self-entry.md` M2 |
+| `20261204000001_schedule_blocks.sql` | **Schedule blocks** (vendor closures). `schedule_blocks`: one row per block and schedule, with `group_id` tying one vendor save together. A date range with an optional daily window (time-based schedules only), a required 1–280 character comment shown to bookers, and a soft delete (`removed_at`). Vendor-admin and command-admin SELECT only; no write policy. Triggers: vendor must match the schedule's vendor; a started block is immutable except `removed_at`. Plan: `.plans/2026-12-04-schedule-blocking.md` (B1) |
+| `20261204000002_schedule_block_guard_and_rpcs.sql` | **Schedule blocks: booking guard and RPCs.** `check_booking_placement()` refuses a booking that falls in a live block (copied from `20260828000001` plus the block check), under the same `schedules` row lock the save takes. New: `schedule_block_hits()` (pure overlap rule, per blocked date), `schedule_block_for_booking()`, `save_schedule_block()` and `remove_schedule_block()` (the only write path; they refuse a save over live bookings and return the overlapping ones), `get_schedule_blocks()` (booker read: comment, dates and window only). anon gets none of them. Plan: B2–B4 |
 | `20260819000001_legal_acceptances.sql` | `legal_acceptances` — append-only proof that a user agreed to Ezzy's policies at signup. One row **per document**, not per signup |
 | `20260819000002_legal_acceptances_service_role_grant.sql` | Corrective: grants `service_role` SELECT + INSERT on `legal_acceptances`. `20260819000001` wrongly assumed the `on all tables` grant in `20260620000001` covers new tables — it does not, and **every signup would have failed** at the consent insert. Second occurrence of this gap after `20260816000002` |
 | `20260821000001_account_deletion_requests.sql` | `account_deletion_requests` — vendor-initiated account closure. Actor FKs are **nullable + `set null` with email/name snapshots** (same call as `legal_acceptances`): the row must survive the deletion it records. `authenticated` gets SELECT only — creation snapshots an email and computes eligibility server-side, and execution is destructive, so both are service-role routes. Grants `service_role` **explicitly**, the gap that produced `20260816000002` and `20260819000002` |
@@ -724,6 +726,41 @@ would not see it.
 **Future:** `cancelled_at` for soft-cancellation of a series. A `bookings_count` denormalisation is **no longer the obvious next step** — capacity is now a per-slot overlap question, not a per-occurrence count, so a single counter column could not answer it.
 
 ---
+
+### `schedule_blocks`
+A vendor's closure of one or more schedules for a date range, with an optional daily window. Bookers see the dates as Unavailable and read the comment as the reason. Written only by `save_schedule_block()` and `remove_schedule_block()`, which take the same `schedules` row lock as the booking guard, so a save and a booking on the same schedule cannot both pass.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | `uuid` | PK |
+| `group_id` | `uuid` | One vendor save = one group, across the schedules it chose. Edit and remove act on the group |
+| `vendor_id` | `uuid` | FK → `vendors` ON DELETE CASCADE. Must equal the schedule's vendor (trigger) |
+| `schedule_id` | `uuid` | FK → `schedules` ON DELETE CASCADE |
+| `start_date` / `end_date` | `date` | Inclusive; `end_date >= start_date` |
+| `window_start` / `window_end` | `time` | Both null (whole day) or both set with `window_start < window_end <= 24:00`. Asia/Manila clock time; only on a time-based schedule |
+| `comment` | `text` | Required, 1–280 characters after trimming. Shown to bookers as plain text |
+| `created_by` | `uuid` | FK → `profiles` ON DELETE SET NULL |
+| `removed_at` | `timestamptz` | Soft delete. Only a block that has not started may be removed |
+| `created_at` / `updated_at` | `timestamptz` | |
+
+**Rules enforced in the database:**
+- A block with a window needs a time-based schedule.
+- Once the block has started (first date today or earlier, Manila time), only `removed_at` and `updated_at` may change.
+- A save or removal over a live booking is refused, and the RPC returns the overlapping bookings so the vendor can clear them.
+
+**Access:** `authenticated` has SELECT only. Vendor admins read their own vendor's blocks (including removed history); command admins read all. Bookers have no table policy and read through `get_schedule_blocks()`, which returns active schedules only and at most 400 days ahead. `service_role` has full DML. No `anon` access.
+
+**RPCs** (all `SECURITY DEFINER`; `anon` has no execute):
+
+| Function | Who | Purpose |
+|---|---|---|
+| `save_schedule_block(...)` | Vendor admins of the vendor | Create or edit a group; refuses overlaps with live bookings |
+| `remove_schedule_block(vendor, group)` | Vendor admins of the vendor | Soft-delete a not-yet-started group |
+| `get_schedule_blocks(uuid[], date, date)` | Any active signed-in user | Booker calendar read: comment, dates and window only |
+| `schedule_block_for_booking(...)` | Booker's own insert, via the guard | Returns the comment for a refused booking |
+| `schedule_block_hits(...)` | Pure rule | Overlap test per blocked date; timestamps, so a booking across midnight is caught |
+
+Migrations: `20261204000001` (table, RLS, triggers), `20261204000002` (guard and RPCs).
 
 ### `bookings`
 A booker's reservation of a specific schedule occurrence.
@@ -1564,6 +1601,9 @@ affiliate-readable table carries a booking id or anything about the booker.
 | `offerings` → `staff_specialties` | CASCADE |
 | `staff` → `staff_specialties` | CASCADE |
 | `schedules` → `bookings` | RESTRICT |
+| `vendors` → `schedule_blocks` | CASCADE |
+| `schedules` → `schedule_blocks` | CASCADE |
+| `profiles` → `schedule_blocks.created_by` | SET NULL |
 | `bookings` → `booking_documents` | CASCADE |
 | `bookings` → `booking_status_log` | CASCADE |
 | `bookings` → `booking_transactions` | CASCADE |

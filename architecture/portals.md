@@ -393,6 +393,9 @@ Plan `.plans/2026-11-29-vendor-offerings-share-page.md`. Live in production 2026
   no active offerings → its header and "This vendor has nothing bookable right now."
 - ⚠️ Booker now reads **two** URL parameters, `?offering=` (wins when both are present) and `?vendor=`.
 
+#### Closed dates (2026-12, schedule blocking)
+Plan `.plans/2026-12-04-schedule-blocking.md`. A vendor closure appears as **Unavailable** (striped, ×) on the offering calendar, with the vendor's comment shown when the day is tapped. An offering-page notice covers closures starting within 30 days. A closed day is refused at placement, and a booker who had the calendar open gets the comment in a toast and goes back to step 1. Part-day closures remove only the times inside the window. The booker reads closures only through `get_schedule_blocks()`. Full rules: `architecture/booking-flow.md` → "Closed dates".
+
 ### What Is Live vs. Mock
 
 | Feature | Status |
@@ -655,6 +658,10 @@ A card at the top of **Overview** (the first tab on phones) shows the vendor's p
 > full year. Four copies is forced: `AGENTS.md` forbids cross-app imports and the
 > first is plpgsql. `vendor/lib/occurrence.test.ts` is the drift alarm — if it fails,
 > reconcile all four rather than patching whichever side is red.
+
+- **Blocks — closing dates (2026-12, schedule blocking).** A section under the calendar on wide screens (after the schedule list on phones). **Add a block**: pick one or more time-based or date-based schedules, a first and last date, a whole-day or daily-window closure, and a required comment of 1–280 characters that bookers read. **Review** before **Save**. A saved block shows as striped "Blocked" (or "Part day") on the calendar and as a card: Upcoming, In progress (read-only) or Ended (read-only). Edit and Remove apply to the whole group and only before the block starts.
+  - **Overlaps:** a save over live bookings is refused and lists them. An unpaid booking can be cancelled from the list (the booker is emailed "Booking Rejected" with the comment). A paid booking shows "Paid: Command refunds it first" and has no Cancel; Command refunds it first.
+  - Kiosk: a closed day shows "No times". Booker side: `architecture/booking-flow.md` → "Closed dates".
 
 #### Calendar Page (fully wired)
 - Monthly calendar view showing schedule dots and booking indicators
@@ -928,6 +935,7 @@ solved this; see its header.
 | Offerings CRUD | ✅ Supabase-wired |
 | Offering → Schedule handoff (post-save prompt) | ✅ Live — client-side only, no query; verified in dev 2026-08-15 |
 | Schedules CRUD | ✅ Supabase-wired |
+| Schedule blocks (closures) | ✅ Supabase-wired (2026-12): add, edit, remove; overlap list; kiosk shows closed days |
 | Staff CRUD | ✅ Supabase-wired |
 | Vendor profile | ✅ Supabase-wired |
 | Incoming bookings list | ✅ Supabase-wired; new bookings + status/payment changes appear **live** via Realtime (no refresh) |
@@ -1332,8 +1340,8 @@ modules, so the Expo apps keep the render/hook split but override the `.module.c
 ## Ezzy Affiliate (`./affiliate`)
 
 The affiliate dashboard (plan 3, `.plans/2026-11-27-affiliate-app.md`; its full inventory is that plan's
-I4). Added by `.plans/2026-11-30-affiliate-signup-and-guides.md` (local ✅ 2026-11-30, staging and
-production with plans 1–3):
+I4). Added by `.plans/2026-11-30-affiliate-signup-and-guides.md` (local ✅ 2026-11-30, staging ✅ 2026-12-06,
+production 2026-12-09 with plans 1–3):
 
 - **Sign-up** on the sign-in page ("Create an account"): name, email, password, one required agreement to
   the referral terms (Deals & Rewards Policy), Terms of Use and Privacy Policy; then a confirm-your-email
@@ -1366,6 +1374,7 @@ Some features need to be built in multiple portals to be complete end-to-end:
 | Document upload | ⚠️ In-memory | ❌ (view only) | — |
 | Transactions / payouts | ✅ Live as **Payments** (renamed 2026-09-26) — booker's own spend, from bookings; filters, CSV, print, pagination. The overstated total is **fixed**: totals count money received over the filtered set | ✅ Live — payout ledger + fee split + print/PDF, from `booking_transactions` | ⚠️ Fee % setting and the **Payouts** page live; the separate platform-wide *Transactions* page is still mock (unblocked) |
 | Platform fee configuration | — | Read-only (shown per transaction) | ✅ Live — sets the global rate |
+| Schedule closures (blocks) | ✅ Calendar, offering notice, placement refusal, toast (2026-12) | ✅ Schedule Maker → Blocks (2026-12). Mobile vendor client not yet | — (reads all blocks in the database; no screen) |
 | Shared offering links | ✅ Share + public page for signed-out visitors (2026-11-19); public vendor page `?vendor=` (2026-11-29) | ✅ Share on the offering card, links to Booker (2026-11-19); "Share your offerings" card on Overview (2026-11-29) | — |
 | Notifications | ✅ Live | ✅ Live | ✅ Live + Type Settings admin |
 | Map / coordinates | ❌ Removed 2026-09-22 (Leaflet uninstalled). No `lat`/`lng` on `vendors`. ⚠️ Web gained **city-level** proximity 2026-10-15 (tiered ranking, no distances); mobile has not — parity item | — | — |

@@ -512,8 +512,7 @@ before staging.
 
 ### Affiliate payout self-entry (2026-12-07)
 
-Plan of record: `.plans/2026-12-06-affiliate-payout-self-entry.md` (backbone `20261206000001`; local ✅, staging
-and production ⬜). It **reverses discovery Q17, Q26 and Q32** for the affiliate's own row: an affiliate saves or
+Plan of record: `.plans/2026-12-06-affiliate-payout-self-entry.md` (backbone `20261206000001`; local ✅, staging ✅ 2026-12-07; production: migrations pushed and the affiliate app live 2026-12-09, Command's side of the key rollout still pending). It **reverses discovery Q17, Q26 and Q32** for the affiliate's own row: an affiliate saves or
 removes a bank account or GCash in the affiliate app's Settings, as vendors do. Command's own entry
 (`set_affiliate_payout_method()`) is unchanged and still serves support cases.
 
@@ -731,6 +730,17 @@ checks** — RLS will not do it for you.
 using (true)
 ```
 
+### Schedule blocks: SELECT policies only, writes through RPCs (2026-12)
+`schedule_blocks` (`20261204000001`) follows the write-pattern above. `authenticated` gets SELECT
+only, and no insert, update or delete policy exists. Vendor admins read their own vendor's rows
+and command admins read all rows. Writes go through `save_schedule_block()` and
+`remove_schedule_block()`, both `SECURITY DEFINER`, restricted to vendor admins of the vendor
+they name, and the only write path (plan D12). Bookers have no table policy at all: a booker's
+own insert cannot see the table through RLS, so the booking guard reads it through
+`schedule_block_for_booking()` (`SECURITY DEFINER`, returns only the comment).
+`get_schedule_blocks()` returns comment, dates and window for active schedules only, to any
+active signed-in user. `anon` has no grant on the table or any of these functions.
+
 ### Booker browsing pattern (vendors, schedules)
 ```sql
 -- Active bookers can read active records from any vendor
@@ -793,6 +803,7 @@ The second anon-callable function: a vendor's public page, opened from a shared 
 | `vendors` | Active only | Own vendor | All |
 | `offerings` | Active only | Own vendor | All |
 | `schedules` | Active only | Own vendor (all statuses) | All |
+| `schedule_blocks` | None (reads via `get_schedule_blocks()`: comment, dates, window, active schedules) | Own vendor (incl. removed history) | All (read) |
 | `staff` | Active only | Own vendor | All |
 | `bookings` | Own bookings | Own vendor bookings | All |
 | `booking_documents` | Own | Own vendor's | All |
