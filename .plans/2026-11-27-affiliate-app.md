@@ -7,7 +7,7 @@ gate) and **env vars on Command** in the release. ⚠️ **Cross-app:** (1) `bac
 test cases; (2) Command's `PORTAL_URL_AFFILIATE` on staging and production, plus a Command
 redeploy so the value takes effect (F15); (3) **only if D3 = (a)**, one line in
 `backbone/supabase/config.toml` (local Auth allowlist). No Command, vendor or booker **code** changes.
-**Status:** IN PROGRESS — stage 5 (staging) started 2026-11-29 — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean); stages 2–3 ✅ (2026-11-28, local: machine + live L2/L3 13/13); stage 4 ✅ (2026-11-29, local: machine + live L4 12/12) — release: staging 🔄 (S1–S3 ✅, S4–S5 🔄, S6–S7 ⬜; sign-up and guides join this release: `2026-11-30-affiliate-signup-and-guides.md`, S7 waits for it) · production ⬜
+**Status:** IN PROGRESS — stage 5 (staging) started 2026-11-29 — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean); stages 2–3 ✅ (2026-11-28, local: machine + live L2/L3 13/13); stage 4 ✅ (2026-11-29, local: machine + live L4 12/12) — release: staging 🔄 (S1–S3 ✅, S4–S5 🔄, S6–S7 ⬜; sign-up and guides join this release: `2026-11-30-affiliate-signup-and-guides.md`, S7 waits for it) · production ⬜ · **2026-12-10: production 🔄** — migrations and the affiliate app live 2026-12-09; Command promoted 2026-12-10; production checks to run
 
 **TAOCP:** B1 (`lib/money.ts`: money in integer centavos), B6 (`lib/commissionFilters.ts` scans; the vendor-name lookup in `services/commissions.service.ts`). Every other item is UI, schema, RLS or framework work — no TAOCP line (added 2026-11-27, when plan-authoring §3/§6 gained the rule).
 
@@ -1080,6 +1080,23 @@ user decision here before P1. **The run stops here.**
 
 
 ### Production (last stage) — ⏸ PARKED (2026-11-27): plans 1–3 go to production together, in order, after this plan's staging checks are green and the user says go.
+
+> **Production progress (2026-12-10)**, shared by the affiliate plans (plans 1–3, sign-up, self-entry, own key):
+> - ✅ Migrations pushed to production on 2026-12-09 (the user's `db push`, confirmed by the user 2026-12-10; the agent
+>   doesn't read the production database).
+> - ✅ The affiliate app is live at `affiliate.ezzy.ph`. The user set the production env vars (screenshot 2026-12-09: all 8,
+>   the payout key and the service-role key Sensitive, no `PAYOUT_ENCRYPTION_KEY`). A read-only external check on
+>   2026-12-09 found the bundle pointing only at production Supabase, `vendor.ezzy.ph` baked in, no key names, and a
+>   same-origin save with no session refused with 401.
+> - ⬜ **Command is not promoted** (own-key plan F13): on 2026-12-10, production `/api/affiliate-payout` gives 404 (staging
+>   gives 403) and the home page is about 14½ days old, so production Command predates v0.35.0. Its
+>   `AFFILIATE_PAYOUT_ENCRYPTION_KEY` and `PORTAL_URL_AFFILIATE` aren't confirmed either.
+> - ✅ **Update, 2026-12-10:** Command promoted (`b5ad78a`, `release/version-0.36.1`). Read-only external check:
+>   `/api/affiliate-payout` now gives 403 like staging (it was 404), the home page is freshly built, and the CSP names
+>   only production Supabase. The bundle has no staging host and no key names. Command's env vars are proven only by the production checks.
+> - ⬜ Production checks (each plan's own) haven't run. Not confirmed yet: vendor promote (plan 1 P4), the
+>   `send-notification-email` deploy (plan 1 P3), the production Auth allowlist (plan 3 P4), and the sign-up SMTP and
+>   template (sign-up P3).
 
 Runs **after** plan 1's P1–P5 and plan 2's P1, P2, P4; plan 2's P3 (`PORTAL_URL_AFFILIATE`) is this
 table's P5, because it needs this plan's app confirmed first.

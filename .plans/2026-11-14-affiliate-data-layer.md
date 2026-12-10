@@ -5,7 +5,7 @@
 `send-notification-email` Edge Function) and **one file in `vendor/`**
 (`lib/referralLookup.ts` + a test). ⚠️ **Cross-app:** backbone + vendor ship together (P5
 approved this split). No `command/`, `affiliate/` or `booker/` code changes.
-**Status:** IN PROGRESS — approved 2026-11-15; stage 1 ✅ verified locally 2026-11-21 (M1–M7, T1
+**Status:** IN PROGRESS — approved 2026-11-15; stage 1 ✅ verified locally 2026-11-21 (M1–M7, T1 · **2026-12-10: production 🔄** — migrations and the affiliate app live 2026-12-09; Command promoted 2026-12-10; production checks to run
 105/105); stage 2 ✅ (E1, deno 42/42); stage 3 ✅ (V1; L1 aborted, F23);
 stage 4 ✅ (staging, 2026-11-24) — release: staging ✅ · production ⏸ PARKED (2026-11-24: deferred until the affiliate app is deployed and tested on staging)
 
@@ -1390,6 +1390,23 @@ bookers can read active vendors" (M6); `bookings_sync_affiliate_commission` pres
 dated user decision here before P1.
 
 ### Production (last stage)
+
+> **Production progress (2026-12-10)**, shared by the affiliate plans (plans 1–3, sign-up, self-entry, own key):
+> - ✅ Migrations pushed to production on 2026-12-09 (the user's `db push`, confirmed by the user 2026-12-10; the agent
+>   doesn't read the production database).
+> - ✅ The affiliate app is live at `affiliate.ezzy.ph`. The user set the production env vars (screenshot 2026-12-09: all 8,
+>   the payout key and the service-role key Sensitive, no `PAYOUT_ENCRYPTION_KEY`). A read-only external check on
+>   2026-12-09 found the bundle pointing only at production Supabase, `vendor.ezzy.ph` baked in, no key names, and a
+>   same-origin save with no session refused with 401.
+> - ⬜ **Command is not promoted** (own-key plan F13): on 2026-12-10, production `/api/affiliate-payout` gives 404 (staging
+>   gives 403) and the home page is about 14½ days old, so production Command predates v0.35.0. Its
+>   `AFFILIATE_PAYOUT_ENCRYPTION_KEY` and `PORTAL_URL_AFFILIATE` aren't confirmed either.
+> - ✅ **Update, 2026-12-10:** Command promoted (`b5ad78a`, `release/version-0.36.1`). Read-only external check:
+>   `/api/affiliate-payout` now gives 403 like staging (it was 404), the home page is freshly built, and the CSP names
+>   only production Supabase. The bundle has no staging host and no key names. Command's env vars are proven only by the production checks.
+> - ⬜ Production checks (each plan's own) haven't run. Not confirmed yet: vendor promote (plan 1 P4), the
+>   `send-notification-email` deploy (plan 1 P3), the production Auth allowlist (plan 3 P4), and the sign-up SMTP and
+>   template (sign-up P3).
 | # | Who | Step | Check |
 |---|---|---|---|
 | P1 | 👤 | Parity: `npx supabase migration list --remote=<prod-ref>` (the `# prod` ref in `backbone/.env`, never re-link) and `--remote` (staging) — CLI 3.2.0 | ⛔ production = staging minus M1–M7; function and vendor versions match what staging tested ⏸ PARKED (2026-11-24, the user): production deferred until the affiliate app is deployed and tested on staging. Unblocks when plans 2 (Command) and 3 (affiliate app) are built and the user has tested them on staging. |

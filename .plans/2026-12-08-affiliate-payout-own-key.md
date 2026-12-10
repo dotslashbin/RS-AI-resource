@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-08
 **App / scope:** `affiliate/` and `command/` (cross-app, approved as part of this plan). `vendor/`, `backbone/` untouched.
-**Status:** IN PROGRESS — approved 2026-12-08; stages 1–5 ✅ (local L1–L8 8/8; docs; staging S1–S4, checks 3/3 on 2026-12-08) — release: staging ✅ · production ⬜
+**Status:** COMPLETE (2026-12-10) — stages 1–6 done: local L1–L8 8/8; docs; staging S1–S4 3/3; production P1–P3 ✅ and P4.1 ✅. P4.2 ⏸ by your decision (covered by staging L4). Findings F1–F13 left open for you. — release: staging ✅ · production ✅ (P4.2 parked, see P4)
 **TAOCP:** none applicable — env-var plumbing, crypto via `node:crypto`, and tests; no algorithmic core.
 
 > Revises `.plans/2026-12-06-affiliate-payout-self-entry.md` D17 (a). Production's `PAYOUT_ENCRYPTION_KEY` could
@@ -16,15 +16,12 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-08, end of stage 5)
-- **Done so far:** stages 1–4 ✅ 2026-12-08 (B1–B4; L1–L8 8/8 live on local; docs). Stage 5 staging ✅ 2026-12-08:
-  S1–S3 by you (new variable in staging affiliate + Command; Command release `release/version-0.36.1` at `b5ad78a`,
-  affiliate `release/version-0.2.0`; `PAYOUT_ENCRYPTION_KEY` removed from staging affiliate), S4 checks 3/3 green.
-- **Live where:** local — done · staging — both apps on the new key name; affiliate holds only
-  `AFFILIATE_PAYOUT_ENCRYPTION_KEY`; Command holds both (equal values, D2) · production — affiliate payout tables
-  don't exist yet (affiliate data layer parked for production).
-- **Next:** ⛔ staging gate — your go-ahead. Then stage 6, production (P0–P4), together with plans 1–3 and the
-  self-entry plan's production; a **new** key generated at P2 and saved in the password manager first.
+## ▶ RESUME HERE (updated 2026-12-10, plan COMPLETE)
+- **Done:** every stage. Production: migrations 2026-12-09, affiliate 2026-12-09, Command `b5ad78a` 2026-12-10, P4.1 ✅.
+- **Parked:** P4.2 (your decision 2026-12-10). The first real affiliate payout reveal in production Command is the
+  live proof. If it says "could not be decrypted", re-paste Command's `AFFILIATE_PAYOUT_ENCRYPTION_KEY` from the
+  password manager and redeploy.
+- **Left for you:** findings F1–F13 (F8 is the only code fix), ISS-07, self-entry F12's 8 staging re-entries.
 - **Watch out for:**
   - ⚠️ Never remove or change `PAYOUT_ENCRYPTION_KEY` in **Command or vendor**, anywhere. Only the affiliate app drops it.
   - On local and staging the new variable takes the value the affiliate app already has (D2), so both keys are equal
@@ -196,6 +193,13 @@ No OPEN decisions. Plan approved by the user 2026-12-08 ("approved, D5 option (a
   The Vendors list was loaded before Citywide changed in the vendor app, and kept showing GCash 09•••••••23. After
   switching back to the tab it showed the new ••••6655. That's ordinary client caching, probably not a bug; noted
   for you to judge.
+- **F13 — Production Command is not on the tested release** ⬜ (2026-12-10, [run]). Read-only public check:
+  `https://command.ezzy.ph/api/affiliate-payout` gives 404, but staging gives 403. `/api/affiliates` gives 403 on both. The
+  route was added in command `6eba784` (v0.35.0), so production Command predates v0.35.0. Production affiliate
+  payout details can be saved, but Command can't reveal them, and none of plan 2's money-out screens are live.
+  Fix: Promote the tested staging Command deployment (`release/version-0.36.1`, `b5ad78a`) after setting its
+  `AFFILIATE_PAYOUT_ENCRYPTION_KEY` and `PORTAL_URL_AFFILIATE`, then re-run this check and P4.
+  *2026-12-10:* you promoted `b5ad78a`, and the re-check now gives 403 (fixed). Left open for you to close.
 - **F7 — Unknown: does the production affiliate Vercel project already hold a `PAYOUT_ENCRYPTION_KEY`?** ⬜ [inferred:
   self-entry P3 never ran, so probably not]. Production wasn't observed; you check at P2.
 
@@ -205,7 +209,7 @@ No OPEN decisions. Plan approved by the user 2026-12-08 ("approved, D5 option (a
 3. **Stage 3 — `/sim-manual-test` on local (L1–L7 below).** ⛔ Nothing goes to staging until this is green.
 4. **Stage 4 — docs (B4)** and commit drafts per repo (affiliate, command, root).
 5. **Stage 5 — staging** (S1–S4). ✅ 2026-12-08
-6. **Stage 6 — production**, last (P1–P4), together with or after the self-entry plan's production stage.
+6. **Stage 6 — production**, last (P1–P4), together with or after the self-entry plan's production stage. ✅ 2026-12-10 (P4.2 parked by you)
 
 ## Verification
 
@@ -281,10 +285,10 @@ and the old affiliate variable comes out **after**.
 | # | Who | Step | Check |
 |---|---|---|---|
 | P0 | 👤 | **Gate (F6):** production for affiliate plans 1–3 and the self-entry plan goes out in the same release. Those plans are not on production yet, so this plan's production is their production, not a separate step. This table **replaces** self-entry P3 (which said "production Command's value… never a new key") | ⛔ all four plans staging-green |
-| P1 | 👤 | Parity: `migration list --project-ref <prod>` shows only plans 1–3 and self-entry migrations pending; this plan adds none | ⛔ |
-| P2 | 👤 | Generate a new key (D3), **save it in your password manager first**, then add `AFFILIATE_PAYOUT_ENCRYPTION_KEY` to production **affiliate** and **command**. In the production affiliate project, confirm there is **no** `PAYOUT_ENCRYPTION_KEY` (delete it if one was added earlier, F7) | ⛔ Command's and vendor's `PAYOUT_ENCRYPTION_KEY` untouched |
-| P3 | 👤 | Vercel **Promote** the tested staging deployments, Command before or with affiliate | — |
-| P4 | 👤 + 🤖 | P4.1 vendor payout reveal still works; P4.2 an affiliate saves details and Command reveals them (first proof the keys differ correctly, F1) | ⛔ all green |
+| P1 | 👤 | Parity: `migration list --project-ref <prod>` shows only plans 1–3 and self-entry migrations pending; this plan adds none | ⛔ **✅ 2026-12-09** — `db push` ran on production (the user, confirmed 2026-12-10) |
+| P2 | 👤 | Generate a new key (D3), **save it in your password manager first**, then add `AFFILIATE_PAYOUT_ENCRYPTION_KEY` to production **affiliate** and **command**. In the production affiliate project, confirm there is **no** `PAYOUT_ENCRYPTION_KEY` (delete it if one was added earlier, F7) | ⛔ Command's and vendor's `PAYOUT_ENCRYPTION_KEY` untouched **🔄 2026-12-10** (Command's half is proven only by P4.2) — affiliate ✅ (your screenshot 2026-12-09: the key Sensitive, no `PAYOUT_ENCRYPTION_KEY`); Command ⬜ not confirmed |
+| P3 | 👤 | Vercel **Promote** the tested staging deployments, Command before or with affiliate | — **✅ 2026-12-10** — affiliate ✅: a public read-only check on 2026-12-09 found a production build that points only at production Supabase, has `vendor.ezzy.ph` baked in, contains no key names, and gives 401 to a same-origin save with no session. Command ✅ 2026-12-10: you promoted `b5ad78a`; production `/api/affiliate-payout` now gives 403 like staging (was 404), fresh build, CSP names only production Supabase |
+| P4 | 👤 + 🤖 | P4.1 vendor payout reveal still works; P4.2 an affiliate saves details and Command reveals them (first proof the keys differ correctly, F1) | ⛔ all green **P4.1 ✅ 2026-12-10** — production Command (you signed in): Vendors → a vendor's payout badge → `GET /api/vendor-payout` 200 → Reveal replaced both masked fields, no error. Only status and masking were recorded; no values were captured, and the screenshot showing the vendor list was trashed. **P4.2 ⏸ PARKED 2026-12-10 (your decision):** not run on production. You accepted staging L4 (2026-12-08, the same flow) instead. Risk: production's two copies of `AFFILIATE_PAYOUT_ENCRYPTION_KEY` were typed separately and are unproven. A mismatch would first show as "could not be decrypted" the first time Command reveals an affiliate's details (Command's log names the cause, D5). Fix: re-paste the value from the password manager into Command and redeploy. Unblocks: the first real affiliate payout reveal on production, which counts as P4.2 |
 
 ## Docs
 **Docs:** affiliate/AGENTS.md, command/README.md, architecture/production-env-checklist.md, architecture/affiliate-staging-guide.md, architecture/auth-and-roles.md, architecture/conventions.md, architecture/schema.md, architecture/portals.md

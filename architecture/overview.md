@@ -35,10 +35,10 @@ An operations dashboard for vendors. Each vendor's admin can define what service
 
 An internal ops portal. Command staff approve new vendors (verifying accreditation where applicable), grant or revoke portal access for users, and monitor platform-wide activity. It is the only portal with the authority to change user and vendor status — and, since 2026-08, the only one that can resolve a flagged booking, release a vendor payout, or override a booking's status (with a reason on record).
 
-### The Affiliate portal (`./affiliate`, built, not yet deployed)
-**Status (2026-11-29):** the app is **built and verified on local** (Overview, Vendors, Commission, Withdraw, Settings, notifications; `.plans/2026-11-27-affiliate-app.md`, stages 1–4) and **not yet deployed**: staging (its own Vercel project, `staging-affiliate.ezzy.ph`) is that plan's stage 5, in progress. **Its data layer** is on local and staging (production parked): the `affiliate` portal row, the commission ledger, code history, payout details and withdrawals (`.plans/2026-11-14-affiliate-data-layer.md`), plus `affiliate_my_terms()` (`20261127000001`). **Command's side** (plan 2, `.plans/2026-11-23-affiliate-command.md`) is on staging. Plans 1–3 go to production together, after plan 3 is tested on staging.
+### The Affiliate portal (`./affiliate`, on production since 2026-12-09)
+**Status (2026-12-10):** **live on production** at `affiliate.ezzy.ph` (its own Vercel project), and on staging at `staging-affiliate.ezzy.ph`. It's the app from `.plans/2026-11-27-affiliate-app.md`, plus sign-up (`.plans/2026-11-30-affiliate-signup-and-guides.md`) and payout self-entry with its own key (`.plans/2026-12-06-affiliate-payout-self-entry.md`, `.plans/2026-12-08-affiliate-payout-own-key.md`). **Its data layer** (`.plans/2026-11-14-affiliate-data-layer.md` and the migrations of the plans above) was pushed to production on 2026-12-09 (the user's `db push`). **Command's side** (plan 2, `.plans/2026-11-23-affiliate-command.md`) went to production on 2026-12-10 (`b5ad78a`, release 0.36.1). Production checks for all of these plans are still to run.
 
-Invite-only: Command creates affiliates (Users page, with a referral code) and mails a set-password link to `PORTAL_URL_AFFILIATE`; there is no sign-up. The gate requires an active profile, the `affiliate` portal **and** an `affiliates` row, with no role check (an affiliate is a capability, not a role; see `auth-and-roles.md`). Locally the app runs on port 3003. Hosts (`staging-affiliate.ezzy.ph`, `affiliate.ezzy.ph`) are added to the domain tables below when they are live. Setup: `.plans/2026-11-02-affiliate-app-setup.md`.
+Two ways in: Command creates affiliates (Users page, with a referral code) and mails a set-password link to `PORTAL_URL_AFFILIATE`, or people sign up themselves on the sign-in page (since `.plans/2026-11-30-affiliate-signup-and-guides.md`). The gate requires an active profile, the `affiliate` portal **and** an `affiliates` row, with no role check (an affiliate is a capability, not a role; see `auth-and-roles.md`). Locally the app runs on port 3003. Hosts: `affiliate.ezzy.ph` (production) and `staging-affiliate.ezzy.ph` (staging), both in the domain tables below. Setup: `.plans/2026-11-02-affiliate-app-setup.md`.
 
 ---
 
@@ -92,12 +92,14 @@ All three portals **and the mobile clients** connect to the same Supabase projec
 | `command.ezzy.ph` | **production** `pdkejyjidrfxksaczvfy` | live |
 | `vendor.ezzy.ph` | **production** `pdkejyjidrfxksaczvfy` | live |
 | `booker.ezzy.ph` | **production** `pdkejyjidrfxksaczvfy` | ✅ repointed 2026-09-07, measured via CSP. **Deployed, not launched** — booker exists on production because vendor's kiosk cannot settle payments without a booker on the production database, not because customers are being sent to it. `PORTAL_URL_BOOKER` was set in production Command *after* this host was confirmed on production, in the required order (a production-minted recovery token cannot validate against a staging booker). See `auth-and-roles.md` → "How a Command-created user gets a password" |
+| `affiliate.ezzy.ph` | **production** `pdkejyjidrfxksaczvfy` | live since 2026-12-09 |
 | `staging-command.ezzy.ph` | staging `fbxbwnfeimzhgxpshdpa` | |
 | `staging-vendor.ezzy.ph` | staging `fbxbwnfeimzhgxpshdpa` | |
 | `staging-booker.ezzy.ph` | staging `fbxbwnfeimzhgxpshdpa` | |
+| `staging-affiliate.ezzy.ph` | staging `fbxbwnfeimzhgxpshdpa` | |
 | local dev | local stack on `127.0.0.1:54321` | `supabase start` in `backbone/` |
 
-**Six hosted domains, three apps × two environments.** Every `staging-` prefixed host is
+**Eight hosted domains, four apps × two environments** (affiliate added 2026-12-09). Every `staging-` prefixed host is
 backed by the **staging** project and every unprefixed one by **production**. That rule now
 holds without exception — `booker.ezzy.ph` was the last host out of line, and was repointed
 on 2026-09-07.
@@ -107,6 +109,7 @@ on 2026-09-07.
 | command | `command.ezzy.ph` | `staging-command.ezzy.ph` |
 | vendor | `vendor.ezzy.ph` | `staging-vendor.ezzy.ph` |
 | booker | `booker.ezzy.ph` *(deployed, not launched)* | `staging-booker.ezzy.ph` |
+| affiliate | `affiliate.ezzy.ph` | `staging-affiliate.ezzy.ph` |
 
 ⚠️ **Verify, do not assume, which project a host serves.** The CSP header names it, because
 `connect-src` is derived from `NEXT_PUBLIC_SUPABASE_URL` at build:
@@ -131,6 +134,8 @@ be freshly deployed and answering every request correctly while wired to the wro
 | `staging-command.ezzy.ph` | `fbxbwnfeimzhgxpshdpa` | ✅ staging |
 | `staging-vendor.ezzy.ph` | `fbxbwnfeimzhgxpshdpa` | ✅ staging |
 | `staging-booker.ezzy.ph` | `fbxbwnfeimzhgxpshdpa` | ✅ staging |
+| `affiliate.ezzy.ph` | `pdkejyjidrfxksaczvfy` | ✅ production — measured 2026-12-09 from the served JavaScript, not CSP |
+| `staging-affiliate.ezzy.ph` | `fbxbwnfeimzhgxpshdpa` | ✅ staging — measured 2026-12-10, same way |
 
 Both booker hosts also return `robots.txt` → `Disallow: /`, and neither leaks
 `localhost:3000` into its HTML.

@@ -2,7 +2,7 @@
 
 **Written:** 2026-11-29 · **Plan:** [`.plans/2026-11-27-affiliate-app.md`](../.plans/2026-11-27-affiliate-app.md)
 (stage 5, S1–S7) · **App:** <https://staging-affiliate.ezzy.ph> · **Database:** staging Supabase
-`fbxbwnfeimzhgxpshdpa` · **Production:** not live (plans 1–3 go to production together, later).
+`fbxbwnfeimzhgxpshdpa` · **Production:** live at <https://affiliate.ezzy.ph> since 2026-12-09 (this guide covers staging only).
 
 How to get into the staging affiliate app, which accounts to use, how to make test data the real way,
 and what to check when something looks wrong.

@@ -5,7 +5,7 @@
 payout-detail routes, an import route) — plus **one corrective migration and one SQL test
 fixture line in `backbone/`** (D1 = a, 2026-11-24). `vendor/` is not touched (D20). ⚠️ **Cross-app** only through
 that migration (B1); everything else is Command.
-**Status:** IN PROGRESS — approved by the user 2026-11-25; stage 1 ✅ (2026-11-25, local); stage 2 ✅ on local (2026-11-25: machine + manual L2.1–L2.15); stage 3 ✅ on local (2026-11-25: machine + manual L3.1–L3.13, L2.16; L3.14 self and the closure blocker machine-covered only); stage 4 ✅ on local (2026-11-26: machine + manual L4, 11/13; L4.10/L4.12 fixture-only); stage 5 ✅ on local (2026-11-27: machine + manual L5, 6/7); C4 ✅ (2026-11-27); stage 6 ✅ on staging (2026-11-28: S1 M1 applied, S2 blank, S3 deployed (`command-d3esxbe7y…`, commit `9ed912e`), S4 14/16 with S4.12 ⏸ by dated user decision) — release: staging ✅ (gate reached 2026-11-28) · production ⏸ PARKED (plans 1–3 go to production together, after the affiliate side is tested on staging)
+**Status:** IN PROGRESS — approved by the user 2026-11-25; stage 1 ✅ (2026-11-25, local); stage 2 ✅ on local (2026-11-25: machine + manual L2.1–L2.15); stage 3 ✅ on local (2026-11-25: machine + manual L3.1–L3.13, L2.16; L3.14 self and the closure blocker machine-covered only); stage 4 ✅ on local (2026-11-26: machine + manual L4, 11/13; L4.10/L4.12 fixture-only); stage 5 ✅ on local (2026-11-27: machine + manual L5, 6/7); C4 ✅ (2026-11-27); stage 6 ✅ on staging (2026-11-28: S1 M1 applied, S2 blank, S3 deployed (`command-d3esxbe7y…`, commit `9ed912e`), S4 14/16 with S4.12 ⏸ by dated user decision) — release: staging ✅ (gate reached 2026-11-28) · production ⏸ PARKED (plans 1–3 go to production together, after the affiliate side is tested on staging) · **2026-12-10: production 🔄** — migrations and the affiliate app live 2026-12-09; Command promoted 2026-12-10; production checks to run
 
 > Command's half of the affiliate feature: the screens and routes that run the programme on
 > top of plan 1's database functions. Theme to optimise: **Command draws, the database
@@ -1324,6 +1324,23 @@ user decision here before P1.
   **Stopped here.** Production (stage 7) stays ⏸ until plans 1–3 are tested on staging and the user says go.
 
 ### Production (last stage) — ⏸ PARKED (2026-11-23): plans 1–3 go to production together, after the affiliate side (plan 3) is tested on staging. Unblocks when plan 3's staging checks are green and the user says go. Plan 1's P-table runs first.
+
+> **Production progress (2026-12-10)**, shared by the affiliate plans (plans 1–3, sign-up, self-entry, own key):
+> - ✅ Migrations pushed to production on 2026-12-09 (the user's `db push`, confirmed by the user 2026-12-10; the agent
+>   doesn't read the production database).
+> - ✅ The affiliate app is live at `affiliate.ezzy.ph`. The user set the production env vars (screenshot 2026-12-09: all 8,
+>   the payout key and the service-role key Sensitive, no `PAYOUT_ENCRYPTION_KEY`). A read-only external check on
+>   2026-12-09 found the bundle pointing only at production Supabase, `vendor.ezzy.ph` baked in, no key names, and a
+>   same-origin save with no session refused with 401.
+> - ⬜ **Command is not promoted** (own-key plan F13): on 2026-12-10, production `/api/affiliate-payout` gives 404 (staging
+>   gives 403) and the home page is about 14½ days old, so production Command predates v0.35.0. Its
+>   `AFFILIATE_PAYOUT_ENCRYPTION_KEY` and `PORTAL_URL_AFFILIATE` aren't confirmed either.
+> - ✅ **Update, 2026-12-10:** Command promoted (`b5ad78a`, `release/version-0.36.1`). Read-only external check:
+>   `/api/affiliate-payout` now gives 403 like staging (it was 404), the home page is freshly built, and the CSP names
+>   only production Supabase. The bundle has no staging host and no key names. Command's env vars are proven only by the production checks.
+> - ⬜ Production checks (each plan's own) haven't run. Not confirmed yet: vendor promote (plan 1 P4), the
+>   `send-notification-email` deploy (plan 1 P3), the production Auth allowlist (plan 3 P4), and the sign-up SMTP and
+>   template (sign-up P3).
 
 | # | Who | Step | Check |
 |---|---|---|---|

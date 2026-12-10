@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06
 **App / scope:** `affiliate/` (Settings, Withdraw, a new server route), `backbone/` (one migration) — two repos; **Command, vendor, booker and the mobile apps are not changed** (D17 a, D18)
-**Status:** IN PROGRESS — local ✅ (stages 1–3, 5, M2); staging ✅ 2026-12-07 (S1–S4, S4.5 parked) — waiting at the staging gate; production waits for `2026-12-08-affiliate-payout-own-key.md` (D19 b) — release: staging ✅ · production ⬜
+**Status:** IN PROGRESS — local ✅ (stages 1–3, 5, M2); staging ✅ 2026-12-07 (S1–S4, S4.5 parked) — staging ✅; production 🔄 (migrations pushed 2026-12-09; affiliate app live 2026-12-09 per `2026-12-08-affiliate-payout-own-key.md`; Command promoted 2026-12-10) — release: staging ✅ · production 🔄
 **TAOCP:** none applicable — UI, a schema function, a server route and copied AES-GCM code (Node `crypto`); no sort, search, structure or numeric routine
 
 > Let an affiliate say where they are paid (a bank account or GCash) from the affiliate app, as vendors do, instead
@@ -603,6 +603,23 @@ affiliate deploy. Command is not deployed by this plan.
 ⛔ **Staging fully green before anything touches production.**
 
 ### Production (last stage)
+
+> **Production progress (2026-12-10)**, shared by the affiliate plans (plans 1–3, sign-up, self-entry, own key):
+> - ✅ Migrations pushed to production on 2026-12-09 (the user's `db push`, confirmed by the user 2026-12-10; the agent
+>   doesn't read the production database).
+> - ✅ The affiliate app is live at `affiliate.ezzy.ph`. The user set the production env vars (screenshot 2026-12-09: all 8,
+>   the payout key and the service-role key Sensitive, no `PAYOUT_ENCRYPTION_KEY`). A read-only external check on
+>   2026-12-09 found the bundle pointing only at production Supabase, `vendor.ezzy.ph` baked in, no key names, and a
+>   same-origin save with no session refused with 401.
+> - ⬜ **Command is not promoted** (own-key plan F13): on 2026-12-10, production `/api/affiliate-payout` gives 404 (staging
+>   gives 403) and the home page is about 14½ days old, so production Command predates v0.35.0. Its
+>   `AFFILIATE_PAYOUT_ENCRYPTION_KEY` and `PORTAL_URL_AFFILIATE` aren't confirmed either.
+> - ✅ **Update, 2026-12-10:** Command promoted (`b5ad78a`, `release/version-0.36.1`). Read-only external check:
+>   `/api/affiliate-payout` now gives 403 like staging (it was 404), the home page is freshly built, and the CSP names
+>   only production Supabase. The bundle has no staging host and no key names. Command's env vars are proven only by the production checks.
+> - ⬜ Production checks (each plan's own) haven't run. Not confirmed yet: vendor promote (plan 1 P4), the
+>   `send-notification-email` deploy (plan 1 P3), the production Auth allowlist (plan 3 P4), and the sign-up SMTP and
+>   template (sign-up P3).
 | # | Who | Step | Check |
 |---|---|---|---|
 | P1 | 👤 | Parity: `migration list --project-ref <prod>` | ⛔ prod = staging minus this plan's migration (and plans 1–3's, if they haven't shipped) |

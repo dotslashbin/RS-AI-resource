@@ -12,7 +12,7 @@ states). ⚠️ **Cross-app, flagged up front (approval gate: more than one app)
 5. **Possibly `backbone/supabase/config.toml`**: local `enable_confirmations`, only if D10's path needs it locally.
 
 No vendor or booker code changes.
-**Status:** IN PROGRESS — stages 1–4 ✅ and this plan's staging checks ✅ (S1–S6 all ✅ 2026-12-06; I8, I9 and F35 added 2026-12-05 and passed on the user's phone on the `939cb75` staging build). B1 ⏸ (D10 resolved as (b) 2026-11-30 without the probe); I6 decided 2026-12-06 (A for launch, B after). Approved 2026-11-30 (stages 0–4). — release: staging ✅ for this plan (plan 3's S6/S7 still to run on the same build) · production ⬜ (joins plan 3's release)
+**Status:** IN PROGRESS — stages 1–4 ✅ and this plan's staging checks ✅ (S1–S6 all ✅ 2026-12-06; I8, I9 and F35 added 2026-12-05 and passed on the user's phone on the `939cb75` staging build). B1 ⏸ (D10 resolved as (b) 2026-11-30 without the probe); I6 decided 2026-12-06 (A for launch, B after). Approved 2026-11-30 (stages 0–4). — release: staging ✅ for this plan (plan 3's S6/S7 still to run on the same build) · production ⬜ (joins plan 3's release) · **2026-12-10: production 🔄** — migrations and the affiliate app live 2026-12-09; Command promoted 2026-12-10; production checks to run
 **TAOCP:** M1 (starter-code generation: random code with a retry on collision). Every other item is UI,
 auth, schema or framework work, so no TAOCP line.
 
@@ -996,6 +996,23 @@ before or after). The app must not deploy before M1: the route's `rpc` would 404
 ⛔ **Staging fully green (this plan's S6 + plan 3's S7) before anything touches production.**
 
 ### Production (last stage) — ⏸ PARKED (2026-11-30): with plans 1–3, after staging is green, P0 is done, and the user says go
+
+> **Production progress (2026-12-10)**, shared by the affiliate plans (plans 1–3, sign-up, self-entry, own key):
+> - ✅ Migrations pushed to production on 2026-12-09 (the user's `db push`, confirmed by the user 2026-12-10; the agent
+>   doesn't read the production database).
+> - ✅ The affiliate app is live at `affiliate.ezzy.ph`. The user set the production env vars (screenshot 2026-12-09: all 8,
+>   the payout key and the service-role key Sensitive, no `PAYOUT_ENCRYPTION_KEY`). A read-only external check on
+>   2026-12-09 found the bundle pointing only at production Supabase, `vendor.ezzy.ph` baked in, no key names, and a
+>   same-origin save with no session refused with 401.
+> - ⬜ **Command is not promoted** (own-key plan F13): on 2026-12-10, production `/api/affiliate-payout` gives 404 (staging
+>   gives 403) and the home page is about 14½ days old, so production Command predates v0.35.0. Its
+>   `AFFILIATE_PAYOUT_ENCRYPTION_KEY` and `PORTAL_URL_AFFILIATE` aren't confirmed either.
+> - ✅ **Update, 2026-12-10:** Command promoted (`b5ad78a`, `release/version-0.36.1`). Read-only external check:
+>   `/api/affiliate-payout` now gives 403 like staging (it was 404), the home page is freshly built, and the CSP names
+>   only production Supabase. The bundle has no staging host and no key names. Command's env vars are proven only by the production checks.
+> - ⬜ Production checks (each plan's own) haven't run. Not confirmed yet: vendor promote (plan 1 P4), the
+>   `send-notification-email` deploy (plan 1 P3), the production Auth allowlist (plan 3 P4), and the sign-up SMTP and
+>   template (sign-up P3).
 
 Runs inside plan 3's production stage. The changes to plan 3's P-table are noted there.
 

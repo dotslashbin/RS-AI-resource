@@ -38,10 +38,10 @@ environment this domain actually serves?"*
 | `NEXT_PUBLIC_APP_URL` | ✅ | ✅ | ✅ | config |
 | `NEXT_PUBLIC_APP_NAME` / `NEXT_PUBLIC_APP_DOMAIN` | ✅ | ✅ | ✅ | config |
 | `PAYOUT_ENCRYPTION_KEY` | ✅ | — | ✅ | 🔒 **secret** |
-| `AFFILIATE_PAYOUT_ENCRYPTION_KEY` | ✅ | — | — | 🔒 **secret** |
+| `AFFILIATE_PAYOUT_ENCRYPTION_KEY` | — | — | ✅ (and the affiliate app) | 🔒 **secret** |
 | `PAYMONGO_SECRET_KEY` | ✅ | ✅ | — | 🔒 **secret** |
 | `PAYMONGO_WEBHOOK_SECRET` | ❌ **never** | ✅ | — | 🔒 **secret** |
-| `PORTAL_URL_VENDOR` / `_BOOKER` / `_COMMAND` | — | — | ✅ | config |
+| `PORTAL_URL_VENDOR` / `_BOOKER` / `_COMMAND` / `_AFFILIATE` | — | — | ✅ | config |
 | `NEXT_PUBLIC_BOOKER_URL` | ✅ | — | — | config |
 
 Optional, decide deliberately: `ALLOW_INDEXING` (`"1"` allows robots — **leave unset on
