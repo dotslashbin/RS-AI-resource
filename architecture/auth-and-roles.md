@@ -447,7 +447,7 @@ rows**, so every portal gate refuses them by the ordinary rule in this document
 ### The affiliate portal and its data layer (2026-11-18)
 
 Plan of record: `.plans/2026-11-14-affiliate-data-layer.md` (migrations `20261118000001`–`06`,
-`20261121000001`; local and staging, production parked), with `20261123000001` (plan 2, payout
+`20261121000001`; local, staging, and production since 2026-12-09), with `20261123000001` (plan 2, payout
 format `v2`) and `20261127000001` (plan 3, `affiliate_my_terms()`). Discovery decisions:
 `.plans/2026-11-02-affiliate-dashboard-discovery.md`. The app: `.plans/2026-11-27-affiliate-app.md`.
 
