@@ -513,7 +513,10 @@ before staging.
 ### Affiliate payout self-entry (2026-12-07)
 
 Plan of record: `.plans/2026-12-06-affiliate-payout-self-entry.md` (backbone `20261206000001`; local ✅, staging ✅ 2026-12-07; production: migrations pushed and the affiliate app live 2026-12-09, Command's side of the key rollout still pending). It **reverses discovery Q17, Q26 and Q32** for the affiliate's own row: an affiliate saves or
-removes a bank account or GCash in the affiliate app's Settings, as vendors do. Command's own entry
+removes a bank account, GCash or Maya wallet in the affiliate app's Settings, as vendors do. Maya was added
+later (`.plans/2026-12-12-affiliate-maya-payout-method.md`; backbone `20261212000001` lets `set_my_affiliate_payout_method`
+accept `maya`, and the stored row is the same masked shape). Affiliate payouts are made by hand, so Maya affiliates are
+not in the PESONet file. Command's own entry
 (`set_affiliate_payout_method()`) is unchanged and still serves support cases.
 
 - **The write path:** the browser sends the details to the affiliate app's `PUT` / `DELETE /api/payout-method`.

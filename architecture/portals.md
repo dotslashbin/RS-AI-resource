@@ -1354,8 +1354,8 @@ production 2026-12-09 with plans 1–3):
   Copied from vendor's guide, on a native `<dialog>`.
 - **Settings and payout self-entry** (`.plans/2026-12-06-affiliate-payout-self-entry.md`, local ✅ 2026-12-07,
   staging and production ⬜): Settings opens on an overview grouped like vendor's (Referral code → Manage code;
-  Payout details → Add / Manage details). The payout view saves or removes the affiliate's own **bank account or
-  GCash** (no Maya), shown masked only; removal asks first; a save is refused while a withdrawal is open or being
+  Payout details → Add / Manage details). The payout view saves or removes the affiliate's own **bank account,
+  GCash or Maya wallet** (Maya since 2026-12-14, `.plans/2026-12-12-affiliate-maya-payout-method.md`; affiliates are not in the PESONet file), shown masked only; removal asks first; a save is refused while a withdrawal is open or being
   paid. No notification or email on a change, as for vendors. Withdraw's "Where you're paid" card links there ("Add payout details" /
   "Change in Settings") instead of "contact Ezzy support". Server side in `auth-and-roles.md` → "Affiliate payout
   self-entry". Since `.plans/2026-12-08-affiliate-payout-own-key.md` the details are encrypted with their own key,

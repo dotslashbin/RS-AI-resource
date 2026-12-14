@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-12
 **App / scope:** `affiliate/` (form, handler, route) · `command/` (PESONet file rule, affiliate payout route, affiliate payout modal) · `backbone/` (one new migration for `affiliate_self_payout_method`)
-**Status:** IN PROGRESS (build stage, 2026-12-12) — release: none yet; staging ⬜ · production ⬜
+**Status:** IN PROGRESS (2026-12-14) — release: staging ✅ affiliate and Command, vendor PESONet parked · production ⬜ (user to run P1–P4)
 **TAOCP:** none applicable — form, validation and SQL function work; no algorithmic core
 
 > One-line framing: decide whether affiliates may save a Maya wallet as their payout destination, and if so, make the three layers (form, route, database function) accept it without letting Command produce a PESONet file that PayMongo may reject.
@@ -38,12 +38,13 @@
   - **B. Not until PayMongo confirms Maya's PESONet route.** Keeps the current behaviour. Nothing changes until command F14 is resolved.
   - **Recommendation: A**, if the 2026-12-06 exclusion was about the file, not about Maya itself. Confirm which. If you're not sure, choose B; it is a one-line reversal later.
 - **D2 — Should Command's PESONet file include Maya?** → **ON, resolved 2026-12-12 (user): "treat Maya like gcash… a phone number is the account".** Risk accepted by the user: PayMongo's current bank list marks Maya's receiver Y (command F14 is stale), but PayMongo does not state an e-wallet account format. The first real Maya row in a PayMongo upload is the proof; if PayMongo rejects it, set `maya` back to false (one line in `command/lib/payout/pesonetBanks.ts`). The flag is flipped in this build (`PESONET_WALLETS_ENABLED.maya = true`), with the tests updated to match. My earlier recommendation was to keep it off until the test upload.
+- **D4 — Staging gate for production (2026-12-14, user):** production may go ahead with the vendor PESONet check (M5, S3 vendor half) parked, because payouts are sent by hand and the file is not used for Maya yet. Follow-up: `.plans/2026-08-16-payout-deferred-followups.md` D6.
 - **D3 — Affiliate Maya fields.** → **resolved 2026-12-12 (default taken):** Copy and fields follow the vendor form (`vendor/components/settings/PayoutDetailsCard/PayoutMethodFields.tsx:32`, `WALLET_COPY`): account name and mobile number, with the "Formerly PayMaya" hint. Recommendation: reuse that copy, not invent new copy. Decided by default unless you object.
 
 ---
 
 ## BLOCKERS
-### B1 — The database function refuses `maya`  🔄 IN PROGRESS (2026-12-12): migration written, not applied
+### B1 — The database function refuses `maya`  ✅ DONE (staging 2026-12-14; local 2026-12-13): migration applied locally, DB check passed (F-M3); staging: the affiliate Maya save succeeded (S2). Production: ⬜ P2
 **File:** `backbone/supabase/migrations/20261206000001_affiliate_self_payout_method.sql:95–96`
 `p_method_type not in ('bank', 'gcash')` raises for Maya.
 **Fix approach:** a **new** migration (`backbone/supabase/migrations/20261212000001_affiliate_payout_maya.sql`) that `create or replace`s the function (its latest body is in `20261207000001`, not `20261206000001`) with `('bank', 'gcash', 'maya')`. Do not edit the applied migration (core-rules invariant). It is a schema change, so it stops for approval (core-rules → Ask Before) and needs the blast-radius note in §8 before it is written.
@@ -59,7 +60,7 @@
 **Fix approach:** widen the method type to include `maya`, add the Maya option, reuse the wallet field component for GCash and Maya. `PayoutSavedView.tsx:9` already has a Maya label. Strings that say "bank or GCash" (`affiliate/lib/affiliateDisplay.ts:126`) change to match.
 **Depends on:** D1 = A.
 
-### B4 — Command must read the Maya destination without failing  ✅ DONE (2026-12-13): code read + local manual check M3; staging check ⬜
+### B4 — Command must read the Maya destination without failing  ✅ DONE (2026-12-13 code read and local M3; 2026-12-14 staging): Sofia's Maya row shows in Command's Affiliates record
 **Correction 2026-12-13:** affiliate withdrawals are NOT in the PESONet file. The file is built only for vendor statements (`command/app/api/vendor-payout/route.ts`, `payout-template/route.ts`, `usePayoutsPage.ts`). So a Maya *affiliate* is not put in the file, and the earlier "goes in the file" wording and S3's check for affiliates were wrong. The D2 flag change affects **vendors** only.
 **File:** `command/app/api/affiliate-payout/route.ts:90` (accepts `maya` already) and `:223` (label); `command/components/affiliates/PayoutDetailsModal/PayoutDetailsModal.tsx:20,31,84` (labels already cover Maya).
 **Check (code read):** `command/app/api/affiliate-payout/route.ts:90` accepts `maya`; `:223` labels it; `PayoutDetailsModal.tsx:20,31,84` labels and explains it. No code change needed. Still to verify on a live environment (staging): the modal shows a Maya affiliate's row.
@@ -67,7 +68,7 @@
 ---
 
 ## IMPORTANT
-### I1 — Tests  ✅ DONE (2026-12-13): unit tests (affiliate 268/268, Command 348/348); visual: affiliate payout-settings 16/16 incl. the new Maya test; Command payouts 28/28 incl. the Maya Mark Paid test (after fix F-M4)
+### I1 — Tests  ✅ DONE (2026-12-13): unit tests (affiliate 268/268, Command 348/348); visual: affiliate payout-settings 16/16 incl. the new Maya test; Command payouts 28/28 incl. the Maya Mark Paid test (after fix F-M4); full Command payouts spec re-run 2026-12-14: 28 passed, exit 0
 - `affiliate/lib/payout/schema.test.ts` (or the nearest existing): Maya parses, masks and saves like GCash.
 - Handler test: Maya is accepted; Maya Bank (`MAYABANK`) is still not a Maya wallet.
 - Database: a SQL check (local only, read-only where possible) that the function accepts `maya` and still refuses unknown values.
@@ -76,8 +77,8 @@
 ### I2 — Copy  ✅ DONE (2026-12-12): "bank account or GCash" → "bank account, GCash or Maya" in `affiliateDisplay.ts`, `affiliateErrors.ts`, `DestinationCard.tsx`, and the affiliate visual spec's expected text. Not yet seen in the browser.
 Strings that say "bank or GCash" move to "bank, GCash or Maya" in the form hint, the Withdraw card and the Overview notice (`affiliate/lib/affiliateDisplay.ts:126`). Check each one; do not change unrelated copy.
 
-### I3 — Documentation  ⬜ TODO
-`architecture/portals.md:1358` ("GCash (no Maya)") and `architecture/auth-and-roles.md` (affiliate payout self-entry). Update at close (plan-authoring → Closing a plan), not before.
+### I3 — Documentation  ✅ DONE (2026-12-14)
+Done 2026-12-14: `architecture/portals.md` (Settings line: bank, GCash or Maya; was "no Maya") and `architecture/auth-and-roles.md` (affiliate payout self-entry: Maya added, `20261212000001`, not in the PESONet file). Checked by reading the edited lines; no other docs needed for this plan.
 
 ---
 
@@ -94,8 +95,8 @@ Strings that say "bank or GCash" move to "bank, GCash or Maya" in the form hint,
 | S1 | 👤 | `migration list --linked` → `db push` (the new migration only) | ⛔ only this plan's migration pending. ⬜ `migration list` not re-run; the staging Maya save succeeding (2026-12-14, S2 row) shows the function accepts `maya` |
 | S2 | 👤 | Deploy the affiliate app | ⛔ Maya saves and shows on Settings. ✅ 2026-12-14: deployed by user (tag `v0.4.2` contains `d4353d3`); sim check on staging: Sofia (seeded, affiliate `SOFIASTG01`) saved Maya, Settings shows "Maya Wallet 09•••••••67", "Payout details saved"; Command's record for her shows the same card, entered by her own session
 | S2b | 👤 | Deploy the Command app (`command/`, commit `3c3b503`). Needed for the vendor PESONet change; no database step for it | ⛔ Command's PESONet download includes a test Maya vendor (S3); the affiliate Maya row shows in Command (M3). ✅ 2026-12-14: deployed by user (tag `v0.36.2` contains `3c3b503`); footer shows v0.36.2; root login works; the affiliate Maya row shows (see S2). PESONet download not yet checked (S3)
-| S3 | 👤 + 🤖 | Staging checks: a test affiliate saves Maya; Command's affiliate payout modal shows it. A test **vendor** with Maya appears in the PESONet file with `MAYA PHILIPPINES, INC.` and the mobile number as the account (D2, vendors only) | ⛔ all green. 🔄 2026-12-14: affiliate half passed (saved and shown in Command, see S2). Vendor half not run: needs a Maya vendor with a statement | 
-| S3a | 👤 | PayMongo test upload with one Maya **vendor** row (and one GCash row) on staging. Accepted = PayMongo takes the file | ⛔ accepted before any real Maya vendor payout (command F14) |
+| S3 | 👤 + 🤖 | Staging checks: a test affiliate saves Maya; Command's affiliate payout modal shows it. A test **vendor** with Maya appears in the PESONet file with `MAYA PHILIPPINES, INC.` and the mobile number as the account (D2, vendors only) | ⛔ affiliate half ✅ 2026-12-14 (see S2). Vendor half ⏸ PARKED 2026-12-14 with M5 (follow-up D6) | 
+| S3a | 👤 | PayMongo test upload with one Maya **vendor** row (and one GCash row) on staging. Accepted = PayMongo takes the file | ⏸ PARKED (2026-12-14, user: "not for now"). Unblock: the first file-based Maya vendor payout, which must not happen before PayMongo accepts a Maya row (command F14). Follow-up: D6 |
 
 ⛔ **Staging fully green before anything touches production.**
 
@@ -122,7 +123,7 @@ Strings that say "bank or GCash" move to "bank, GCash or Maya" in the form hint,
 | M2 | B3 / I1 | Same save | Audit log row written by the affiliate | ✅ 2026-12-13 — `affiliate_payout_method_log`: to_type `maya`, changed_by = the affiliate, identity_confirmation "the affiliate's own signed-in session (affiliate app)" |
 | M3 | B4 | Command, root: Affiliates → Sofia → "Where they are paid" | Maya Wallet with masked number, "Entered by … affiliate app" | ✅ 2026-12-13 — screenshot `c2_sofia_payout_card.png` |
 | M4 | B4 | Command: "Show full details" | Full details decrypt for a Maya row, and the reveal is logged | ✅ 2026-12-13 (your OK) — screenshot `m4_full_details.png`: account name and mobile shown; `affiliate_payout_view_log`: 1 row for the affiliate, viewed by root |
-| M5 | D2 | Vendor Maya row in a PESONet file | Included with `MAYA PHILIPPINES, INC.` | ⏸ staging only (S3, S3a) |
+| M5 | D2 | Vendor Maya row in a PESONet file | Included with `MAYA PHILIPPINES, INC.` | ⏸ PARKED (2026-12-14): payouts are sent by hand, so the file is not used for Maya yet. Unblock: the first file-based payout to a Maya vendor. Follow-up: `.plans/2026-08-16-payout-deferred-followups.md` D6 |
 
 **Test data left (local):** Sofia (`00000000-0000-0000-0000-000000000011`, code SOFIATRIAL1) has one `affiliate_payout_methods` row (maya), one `affiliate_payout_method_log` row, and one `affiliate_payout_view_log` row (from M4), all from this run. To restore the earlier state (no payout row, no log rows), those two rows would need deleting. Not done, pending your OK.
 

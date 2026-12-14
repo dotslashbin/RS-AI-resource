@@ -199,6 +199,11 @@ rule. That is a test-infrastructure change, not a code one.
 
 ---
 
+### D6 — Maya vendors in the PESONet file are not checked on staging ⏸ PARKED
+**Deferred by:** the user, 2026-12-14, in `.plans/2026-12-12-affiliate-maya-payout-method.md` (M5, S3).
+**Why:** payouts are sent by hand, so the file is not used for Maya yet. The check would need a staging Maya vendor with a statement and a real PESONet download. Affiliate Maya is not in the file.
+**Unblock:** the first file-based payout to a Maya vendor. The PayMongo test upload (S3a, in the Maya plan) must be accepted before that.
+
 ## DECISIONS
 
 <!-- Nothing here may execute while an OPEN: line remains. There are none — every item
