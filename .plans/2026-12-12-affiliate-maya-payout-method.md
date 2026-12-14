@@ -91,12 +91,15 @@ Strings that say "bank or GCash" move to "bank, GCash or Maya" in the form hint,
 ### Staging (production untouched)
 | # | Who | Step | Check |
 |---|---|---|---|
-| S1 | 👤 | `migration list --linked` → `db push` (the new migration only) | ⛔ only this plan's migration pending |
-| S2 | 👤 | Deploy the affiliate app | ⛔ Maya saves and shows on Settings |
-| S3 | 👤 + 🤖 | Staging checks: a test affiliate saves Maya; Command's affiliate payout modal shows it. A test **vendor** with Maya appears in the PESONet file with `MAYA PHILIPPINES, INC.` and the mobile number as the account (D2, vendors only) | ⛔ all green |
+| S1 | 👤 | `migration list --linked` → `db push` (the new migration only) | ⛔ only this plan's migration pending. ⬜ `migration list` not re-run; the staging Maya save succeeding (2026-12-14, S2 row) shows the function accepts `maya` |
+| S2 | 👤 | Deploy the affiliate app | ⛔ Maya saves and shows on Settings. ✅ 2026-12-14: deployed by user (tag `v0.4.2` contains `d4353d3`); sim check on staging: Sofia (seeded, affiliate `SOFIASTG01`) saved Maya, Settings shows "Maya Wallet 09•••••••67", "Payout details saved"; Command's record for her shows the same card, entered by her own session
+| S2b | 👤 | Deploy the Command app (`command/`, commit `3c3b503`). Needed for the vendor PESONet change; no database step for it | ⛔ Command's PESONet download includes a test Maya vendor (S3); the affiliate Maya row shows in Command (M3). ✅ 2026-12-14: deployed by user (tag `v0.36.2` contains `3c3b503`); footer shows v0.36.2; root login works; the affiliate Maya row shows (see S2). PESONet download not yet checked (S3)
+| S3 | 👤 + 🤖 | Staging checks: a test affiliate saves Maya; Command's affiliate payout modal shows it. A test **vendor** with Maya appears in the PESONet file with `MAYA PHILIPPINES, INC.` and the mobile number as the account (D2, vendors only) | ⛔ all green. 🔄 2026-12-14: affiliate half passed (saved and shown in Command, see S2). Vendor half not run: needs a Maya vendor with a statement | 
 | S3a | 👤 | PayMongo test upload with one Maya **vendor** row (and one GCash row) on staging. Accepted = PayMongo takes the file | ⛔ accepted before any real Maya vendor payout (command F14) |
 
 ⛔ **Staging fully green before anything touches production.**
+
+**Staging test data left (2026-12-14, sim run):** Sofia Bautista (seeded `sofia@bookdeck.com`) given an affiliate record with code `SOFIASTG01` (made by root in Command) and the Affiliate portal; her payout is Maya 09•••••••67 (entered by her own session). On S6 Test Affiliate Two (`s6-test-2@example.com`, code `S6TESTTWO`), Maya payout recorded by root with the confirmation "Phone call to the number on file" and the note "STAGING TEST DATA, no call was made". That confirmation is not a real call: the user owns cleanup. Nothing was emailed.
 
 ### Production (last stage)
 | # | Who | Step | Check |
