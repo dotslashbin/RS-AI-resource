@@ -362,6 +362,10 @@ Installable to a home screen on Android and iOS. `app/manifest.ts` declares name
 - Offerings with **no bookable date** carry a "No dates yet" chip (`get_unbookable_offerings`).
   Marked, not hidden: 25 of 35 in local seed data are unbookable, mostly because a vendor has
   published no schedule yet, and hiding them would erase most of the catalogue.
+  ⚠️ **Date-range offerings (day / week / month) count as bookable while `end_date` is null or
+  today or later, whatever their `start_date`** (migration `20261216000001`, ISS-09). Before that
+  migration a one-time schedule needed `start_date >= today`, so a range that had started was
+  chipped while its Dates step offered it. Time-granular one-time schedules keep the old rule.
 
 #### Shared offering links (2026-11-19)
 Plan `.plans/2026-11-19-offering-share-links.md`; design preview `.plans/previews/offering-share/`.
