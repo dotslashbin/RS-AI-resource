@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-15
 **App / scope:** booker/ web only — frontend only (no backbone/, no migration, no schema, no RLS, no env, no vendor/command change)
-**Status:** IN PROGRESS — approved by the user 2026-12-15 ("approve the plan and start I1 - I3"). I1–I3 built and machine-verified 2026-12-15. Staging (S1–S2) not started; the user deploys it. Production out of scope.
+**Status:** IN PROGRESS — approved by the user 2026-12-15 ("approve the plan and start I1 - I3"). I1–I3 built and machine-verified 2026-12-15. Staging: S2 checks T.1–T.5 ✅ on 2026-12-15 (run on staging by the agent); S1 deploy confirmation still the user's; T.6 ⏸ parked (PayMongo). Production out of scope.
 **TAOCP:** none applicable — UI rendering, copy and a date format only
 **Release:** staging only. Production is out of scope by the user's instruction (2026-12-15): "we are not going to be testing it on production, so skip that." Recorded as a dated decision, not a silent omission of plan-authoring §12.
 
@@ -127,9 +127,32 @@ Each item is a separate stage in the run so the user can check it; one stage at 
 | # | Who | Step | Check |
 |---|---|---|---|
 | S1 | 👤 | Deploy booker to staging (version bump per booker's release convention) | — |
-| S2 | 👤 + 🤖 | Check on staging: I1 (no-requirement offering → no body; required offering → bar unchanged; optional-only → list, no bar); I2 (free booking → "Closed"); I3 (Up next date matches the stored date) | ⛔ all five cases match |
+| S2 | 👤 + 🤖 | Check on staging: I1 (no-requirement offering → no body; required offering → bar unchanged; optional-only → list, no bar); I2 (free booking → "Closed"); I3 (Up next date matches the stored date) | ✅ 2026-12-15 — T.1–T.5 pass on staging (below); T.6 ⏸ |
 
-⛔ Staging checks green before the plan is closed. No production step (user instruction, 2026-12-15).
+**Staging checks — 2026-12-15 (`sim-manual-test`, instructions mode, hosted staging, run by the agent in the user's open browser)**
+
+The user approved these runs on staging. The booker was signed in as a test account created on staging, `sim-staging-booker@example.com` (sign-up form, 2026-12-15). The vendor was signed in by the user as Maria (Citywide Sports Center), and the agent drove that session. Every staging write is listed under "Test data left on staging".
+
+| # | Item | Result | Evidence |
+|---|---|---|---|
+| T.1 | I3 — Up next date | ✅ | Activity → Up next: "Dec 16, 2026" for the Pickleball lesson (`stg-t1-activity.png`). |
+| T.2 | I2 — free detail note | ✅ | Vendor approved and marked done; booker confirmed "Yes, all done". Detail timeline: "Completed · Closed", price Free, no payment-released wording (`stg-t2-detail.png`). |
+| T.3 | I1 — no-requirements step 2 | ✅ | "Intro Lesson on Pickleball" (no requirements): step 2 shows no heading, bar or card (`stg-step2-nreq.png`). |
+| T.4 | I1 — required item keeps the bar | ✅ | "Consultation" (one required ID): "0 of 1 required selected", 0%, upload row, Next disabled (`stg-t4-consultation.png`). Draft only, no booking. |
+| T.5 | I1 — optional-only, no bar | ✅ | Pickleball temporarily set to "Valid ID — Optional" in the vendor app. Booker step 2: "Valid ID Optional" row, no bar (`stg-t5b-pickleball.png` / `stg-t5b.png`). Reverted afterwards: the requirement was removed and saved, and the vendor card shows no requirements. |
+| T.6 | I2 — paid note unchanged | ⏸ | Still needs a paid booking with PayMongo. Not attempted on staging. |
+
+Notes from the run:
+- A first booker check showed a blank step 2 for the optional-only offering. The cause was stale data in the booker session, not the change. A service-worker and cache clear, then a reload, showed the expected result.
+- Staging's footer read `v0.36.1` throughout, so the build that holds this change is not confirmed by version. The behaviour above shows the change is live on staging. S1 is still the user's to confirm.
+- F2 is confirmed on staging: the optional-only step still reads "Submit the required documents for your Intro Lesson on Pickleball." Not fixed here.
+
+**Test data left on staging:**
+- User `sim-staging-booker@example.com` (booker account, created on staging 2026-12-15). Password stored in a scratch file only: `/tmp/claude-1000/s/631611822113/scratchpad/steps/stg_signup.cjs`, which the user asked to keep. Move it to a password manager.
+- One booking, "Intro Lesson on Pickleball", Citywide Sports Center, 2026-12-16 13:00–14:00, free, now Completed. Its id was not recorded.
+- Offering "Intro Lesson on Pickleball" (Citywide Sports Center): requirements were added and then removed, and the test left the requirement list as it was.
+
+⛔ Staging checks green before the plan is closed. No production step (user instruction, 2026-12-15). T.6 is still parked, so the plan is not closed.
 
 ## Verification
 
