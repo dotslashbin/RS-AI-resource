@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-15
 **App / scope:** booker/ web only — frontend only (no backbone/, no migration, no schema, no RLS, no env, no vendor/command change)
-**Status:** IN PROGRESS — approved by the user 2026-12-15 ("approve the plan and start I1 - I3"). I1–I3 built and machine-verified 2026-12-15. Staging: S2 checks T.1–T.5 ✅ on 2026-12-15 (run on staging by the agent); S1 deploy confirmation still the user's; T.6 ⏸ parked (PayMongo). Production out of scope.
+**Status:** COMPLETE (closed 2026-12-16 by the user's decision) — I1–I3 and F1 ✅; F2 ✖ aborted by the user; T.6 ⏸ parked and closed with it parked. Release: staging ✅ (S1 confirmed by the user, S2 T.1–T.5 run 2026-12-15) · production: none (user instruction 2026-12-15, out of scope).
 **TAOCP:** none applicable — UI rendering, copy and a date format only
 **Release:** staging only. Production is out of scope by the user's instruction (2026-12-15): "we are not going to be testing it on production, so skip that." Recorded as a dated decision, not a silent omission of plan-authoring §12.
 
@@ -90,8 +90,8 @@
 
 ## Findings from the 2026-12-15 review and manual checks
 
-- **F1 — The empty card shell still shows on a no-requirements step.** ✅ DONE (2026-12-15). `useBookingWizard.ts` returns `documentStepEmpty` (step 2 with no requirements); `BookingWizard.tsx` drops the `db-card p-6` class when it is true. Verified: tsc 0, eslint 0, `npm test` 404/404; live check on E2E Free Consult shows no card (DOM probe and screenshot `f1-step2-empty-fixed.png`), required-item Cooking class keeps its card and bar (`f1-required-kept.png`); full visual suite 232/232. Note: the first live check still showed the box because the browser's service worker had cached the old bundle; clearing it fixed the check. (found 2026-12-15, `sim-manual-test` T.3, screenshot `wizard-step2-e2e.png`). `BookingWizard.tsx:74` wraps every step in `<div className="db-card p-6">`. I1 hides the step's content, so an empty rounded box remains above Back/Next. **Fix direction (not applied):** render the shell only when the step has content, or have the wizard ask the step whether it renders (e.g. skip the shell on step 2 when there are no requirements). It touches the wizard's shell, so it needs a decision. Surface it before changing.
-- **F2 — The optional-only subtitle says "required".** ⬜ TODO (found 2026-12-15 in review). With only optional items, `Step4Documents.tsx` still reads "Submit the required documents for your …". Copy-only fix.
+- **F1 — The empty card shell still shows on a no-requirements step.** ✅ DONE (2026-12-15). `useBookingWizard.ts` returns `documentStepEmpty` (step 2 with no requirements); `BookingWizard.tsx` drops the `db-card p-6` class when it is true. Verified: tsc 0, eslint 0, `npm test` 404/404; live check on E2E Free Consult shows no card (DOM probe and screenshot `f1-step2-empty-fixed.png`), required-item Cooking class keeps its card and bar (`f1-required-kept.png`); full visual suite 232/232. Note: the first live check still showed the box because the browser's service worker had cached the old bundle; clearing it fixed the check. (found 2026-12-15, `sim-manual-test` T.3, screenshot `wizard-step2-e2e.png`). `BookingWizard.tsx:74` wraps every step in `<div className="db-card p-6">`. I1 hides the step's content, so an empty rounded box remains above Back/Next. **Fix direction (applied 2026-12-15 as `documentStepEmpty`):** render the shell only when the step has content, or have the wizard ask the step whether it renders (e.g. skip the shell on step 2 when there are no requirements). It touches the wizard's shell, so it needs a decision. Surface it before changing.
+- **F2 — The optional-only subtitle says "required".** ✖ ABORTED (2026-12-16). Reason: the user chose to skip it. With only optional items, `Step4Documents.tsx` still reads "Submit the required documents for your …". Copy-only; reopen as a new item if the wording matters later.
 
 ## Manual local checks — 2026-12-15 (`sim-manual-test`, instructions mode, local only)
 
@@ -126,7 +126,7 @@ Each item is a separate stage in the run so the user can check it; one stage at 
 ### Staging (production untouched)
 | # | Who | Step | Check |
 |---|---|---|---|
-| S1 | 👤 | Deploy booker to staging (version bump per booker's release convention) | — |
+| S1 | 👤 | Deploy booker to staging (version bump per booker's release convention) | ✅ 2026-12-16 — confirmed by the user; staging shows the change (T.3, T.5 on staging) |
 | S2 | 👤 + 🤖 | Check on staging: I1 (no-requirement offering → no body; required offering → bar unchanged; optional-only → list, no bar); I2 (free booking → "Closed"); I3 (Up next date matches the stored date) | ✅ 2026-12-15 — T.1–T.5 pass on staging (below); T.6 ⏸ |
 
 **Staging checks — 2026-12-15 (`sim-manual-test`, instructions mode, hosted staging, run by the agent in the user's open browser)**
@@ -152,7 +152,7 @@ Notes from the run:
 - One booking, "Intro Lesson on Pickleball", Citywide Sports Center, 2026-12-16 13:00–14:00, free, now Completed. Its id was not recorded.
 - Offering "Intro Lesson on Pickleball" (Citywide Sports Center): requirements were added and then removed, and the test left the requirement list as it was.
 
-⛔ Staging checks green before the plan is closed. No production step (user instruction, 2026-12-15). T.6 is still parked, so the plan is not closed.
+⛔ Staging checks green before the plan is closed. No production step (user instruction, 2026-12-15). Staging checks are green apart from T.6, and the user closed the plan on 2026-12-16 with T.6 parked (PayMongo). **Unblock T.6 later:** an approved paid test booking on staging, or a decision that the unit test is enough.
 
 ## Verification
 
@@ -168,4 +168,4 @@ Notes from the run:
 
 ## Docs
 
-**Docs:** none needed yet — frontend behaviour only; no architecture document describes these. Re-check at close (I3 may touch `architecture/conventions.md` if `fmtDate`'s zone becomes a stated convention).
+**Docs:** `architecture/booking-flow.md` — Step 4 now says what the step shows in each of the three cases, and "Free offerings" records the Closed timeline note (I2) and the UTC rule for plain booking dates (I3). `architecture/conventions.md` was checked and has no date section, so it is unchanged.

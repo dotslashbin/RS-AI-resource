@@ -297,6 +297,11 @@ Document requirements come directly from `offering.requirements` — the `Requir
 
 **`canNext`:** All required documents (those with `required: true`) have an entry. Optional documents do not block progression. If an offering has no requirements, `canNext` is immediately true.
 
+**What the step shows (2026-12-15, `.plans/2026-12-15-booker-hide-empty-requirements.md`):**
+- **No requirements:** the step renders nothing: no heading, no card and no "0 of 0" bar. `useBookingWizard` returns `documentStepEmpty`, and `BookingWizard.tsx` drops the wrapping `db-card` for that step. The step still counts in the stepper.
+- **Required items present:** the heading, the "N of M required selected" bar and each row as before.
+- **Optional items only:** the rows show with an "Optional" badge, and the bar is hidden because nothing is required. The subtitle still reads "Submit the required documents…"; that copy was left as it is (plan F2, skipped 2026-12-16).
+
 ---
 
 ## Step 5 — Confirm & Book  *(now wizard step 3, "Review"; component `Step6Confirm`)*
@@ -498,6 +503,8 @@ Plan `.plans/2026-11-11-booker-free-offerings.md`. Modelled on the vendor kiosk'
   "Free"; never in Needs you; no "Payment pending"; detail "Price · Free" with Cancel but no Pay now
   or refund request; Payments has a "Free" state and chip outside both totals (receipt, CSV, print
   follow); the offering page's next-step note says there is nothing to pay.
+- **Timeline (2026-12-15, plan I2):** a free booking's final step reads **"Closed"**, not "payment released to vendor". `bookingTimeline(status, pattern, log, free)` takes the `free` flag from `isFree(booking)`.
+- **Dates (2026-12-15, plan I3):** a plain `YYYY-MM-DD` booking date (the `booked_date`) is formatted in **UTC** by `fmtDate`, so it reads the same wherever the booker is. A timestamp is still formatted in the viewer's zone. Before this, a booking on 16 Dec showed as 15 Dec behind UTC.
 - **Notifications:** the vendor gets `new_booking` on insert and no `payment_confirmed`; the booker
   gets `booking_confirmed` when the vendor confirms. A paid booker booking gets no email at payment
   time either, so free bookings need no extra email (unlike the kiosk's H1b).
