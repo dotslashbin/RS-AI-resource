@@ -227,7 +227,7 @@ tab tells vendors to price kiosk offerings above ₱0 meanwhile.
 reason, plus a `kioskEligibility.test.ts` case; (b) larger — support free kiosk bookings
 (skip payment), a product decision.
 
-### F6 — Editing a document's text does not bump its version ✅ LOCAL 2026-12-17 (`.plans/2026-12-17-f6-f22-followups.md` step 1; staging check pending; the user closes)
+### F6 — Editing a document's text does not bump its version 🔄 OPEN — local ✅ 2026-12-17 (`.plans/2026-12-17-f6-f22-followups.md` step 1); vendor staging check and promotion not confirmed
 **Origin:** bookings F10 (found 2026-09-12). **Unblocks when:** the user wants the evidence
 gap closed. `vendor/services/offeringAttachments.service.ts:193-208` (`updateAttachment`)
 patches `title`/`body`/`requires_signature`/`sort_order` and never `version`, while
@@ -477,7 +477,7 @@ The three that were in `useLoginPage.ts` were fixed under the recovery plan's K2
 > first step, or its stage checks will not match what the linter reports and a "green" stage will
 > mean nothing. The error breakdown above was not re-derived here — only the totals.
 
-### F22 — Booker and Command web reset links only work in the browser that requested them ✅ LOCAL 2026-12-17 — **cross-app** (`.plans/2026-12-17-f6-f22-followups.md` steps 2–3; staging check pending; callback guard not ported, D5; the user closes)
+### F22 — Booker and Command web reset links only work in the browser that requested them ✅ DONE — **cross-app** (booker and command on staging and production, 2026-12-18; closed on the user's instruction; `.plans/2026-12-17-f6-f22-followups.md`; callback guard not ported, D5)
 **Origin:** `.plans/2026-09-25-vendor-password-recovery-cross-browser-fix.md` F1 (2026-09-25).
 **What:** `booker/services/auth.service.ts:35` and `command/services/auth.service.ts:16` request the
 reset through the `@supabase/ssr` browser client, which forces PKCE. The emailed `?code=` link then

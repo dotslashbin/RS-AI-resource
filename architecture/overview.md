@@ -306,7 +306,7 @@ None of the web stack above applies to the mobile clients. There is no Next.js, 
 | Session storage | `expo-secure-store` behind a **chunking adapter** | The OS keystore caps values near 2 KB on iOS; a Supabase session exceeds it |
 | Icons | `lucide-react-native` | Same icon set as the web, different package |
 | Lists | `@shopify/flash-list` | |
-| Auth flow | `flowType: "pkce"` | A mobile client cannot hold a secret. ⚠️ This is **not** a divergence from the web portals: they pass `flowType: "implicit"` but `@supabase/ssr` overrides it to `pkce`, so every client in the platform is PKCE. See `auth-and-roles.md` → "Two link shapes". |
+| Auth flow | `flowType: "pkce"` | A mobile client cannot hold a secret. ⚠️ This is **not** a divergence from the web portals: they pass `flowType: "implicit"` but `@supabase/ssr` overrides it to `pkce`, so every long-lived client is PKCE. The one exception is the reset-request client (`recoveryRequestClient.ts`, implicit) in each web portal, so reset links open in any browser. See `auth-and-roles.md` → "Two link shapes". |
 | Push | `expo-notifications` + Expo Push API | Needs a **development or production build and a physical device** — removed from Expo Go at SDK 53. See `schema.md`'s `device_push_tokens` |
 | Build / distribution | EAS Build | See `ezzy-vendor-mobile/EAS-SETUP.md` |
 | Tests | `node --test` with `--experimental-strip-types` | No test framework dependency. Pure logic is extracted into importable modules so tests never load the RN runtime |
