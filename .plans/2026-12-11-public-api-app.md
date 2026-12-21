@@ -14,11 +14,11 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-21, end of stage 3)
-- **Done so far:** design, reviews and preview; stage 1 (B1, `backbone` c94ee81); stage 2 (B5, `command` 4cc30b8); stage 3 (B2 + B4, the `api/` app, built and checked locally, **no git repository yet**).
-- **Live where:** local: B1 applied with `public_api_secret`, Command tab, `api/` runs on 3004 · staging nothing · production nothing
-- **Next:** 👤 runs `git init` in `api/` and makes its first commit (the agent drafts it). Then stage 4, B3: the PHP guide and examples, checked against the local API with a fresh key from Command.
-- **Watch out for:** `api/.env.local` holds the local secret (mode 600, ignored by git); rebuild it from the local Vault after a `db reset`. Run the API with `npx next start -p 3004` after `next build`, or `npm run dev`. B3 is a guide, not a plugin (D23).
+## ▶ RESUME HERE (updated 2026-12-21, end of stage 4)
+- **Done so far:** design, reviews and preview; stage 1 (B1, `backbone` c94ee81); stage 2 (B5, `command` 4cc30b8); stage 3 (B2 + B4, the `api/` app); stage 4 (B3, the PHP guide and examples in `api/docs/`). **`api/` still has no git repository**: the user runs `git init` and commits it from the stage 3 draft plus `docs/`.
+- **Live where:** local: B1 applied with `public_api_secret`, Command tab, `api/` · staging nothing · production nothing
+- **Next:** stage 5, I2: `api/README.md` (endpoint reference, linking `docs/php-guide.md`) and `api/AGENTS.md`; the workspace lists (core rules, `auto-git` script and skill, `commit-drafting`, their `.codex` copies); `architecture/` docs; the custom-authentication wording (D17).
+- **Watch out for:** `api/.env.local` holds the local secret (mode 600, ignored by git); rebuild it from the local Vault after a `db reset`. `check.php` reaches a local API through `host.docker.internal` (`--add-host=host.docker.internal:host-gateway`); `--network host` does not work on this machine.
 
 **Approval gates in this plan (all approved by the user 2026-12-20):** a new table `api_keys` with its row security, grants and trigger, plus five new functions, one of them the trigger's (B1, schema) · access keys, the database secret and Command creating keys (B4, B5, security) · a new app and its dependencies (B2) · work across more than one app.
 
@@ -298,7 +298,9 @@ grant execute on function public.api_key_lookup(text) to anon, service_role;
 **Tests:** `node --test` units for `params`, `respond` and `keyCache`, plus a source check that no file mentions the service-role key and only `lib/supabase.ts` reads `PUBLIC_API_DB_SECRET` (as `affiliate/lib/serviceRoleKeyScope.test.ts`).
 **To settle during the build:** whether Next 16 builds cleanly with route handlers and no root layout. If not, add the smallest layout it accepts.
 
-### B3 — Guide for PHP and WordPress callers  ⬜ TODO
+### B3 — Guide for PHP and WordPress callers  ✅ DONE (2026-12-21, local)
+**✅ Verified 2026-12-21, local:** `php -l` clean on all three files; `check.php` in Docker (`php:8.3-cli`) against the local API (`next start` on 3004, plus a copy with a wrong database secret on 3005) with a throwaway local key, since deleted: **plain 17/17, WordPress 18/18**. Covered: good answers; 5-minute reuse with no request; unreachable API → last good copy, logged, no retry within 60 s; copy over 24 h → reported (plain) / admin notice for admins only (WordPress); no copy → nothing shown; wrong and missing key → `401` reported / admin notice, last good copy kept; wrong database secret → `503` handled; `404` → nothing; `400` → logged; vendor text with HTML escaped; a good answer clears both notices; the key in no output or log (also grepped outside the container). **Still to do:** run it against staging (S7). The link from `api/README.md` comes with I2.
+**As built:** the WordPress example has two shortcodes, `[ezzy_stat]` and `[ezzy_vendors]` (the plan said one), so escaping is tested through a real list. `check.php` simulates outages in its stand-in for `wp_remote_get`, because the example's address and key are constants.
 Replaces the plugin first planned here (✖ ABORTED 2026-12-20, D23: the user wants a guide instead). We write how to connect; whoever runs the WordPress site, or any other PHP app, builds their own integration from it.
 
 **Files (all in `api/`):**
@@ -503,7 +505,7 @@ Order in each environment: database and its secret, then API and Command (Comman
 | S4 | 👤 + 🤖 | All endpoints: `200`, `400`, `404`; no contact details; totals match read-only SQL; second request shows `x-vercel-cache: HIT`. **Then, while that answer is cached: no key → `401`, wrong key → `401`.** The deployment's own `*.vercel.app` address with no key → refused, by our `401` or Vercel's login. `get_public_stats`, `get_public_vendors` and `api_key_lookup` called on Supabase with only the public key → `null`. "Test key" works, then gets `401` within 60 seconds of being revoked in Command, with no redeploy. A staging admin who isn't root sees no tab. The key appears in no log. 👤 supplies the test keys through the shell, never in a file or chat | ⛔ All green | ⬜ |
 | S5 | 👤 + 🤖 | Clear one tag with `vercel cache invalidate --tag stats` and watch `x-vercel-cache` | Result recorded; a failure doesn't block this release | ⬜ |
 | S6 | 👤 | Add the firewall rule (I1), log mode then deny | ⛔ Over the limit is refused; normal use isn't | ⬜ |
-| S7 | 👤 + 🤖 | `check.php` against `staging-api.ezzy.ph` with the "Guide check (staging)" key, then with a wrong address and a wrong key | ⛔ Good answers; last good copy used on failure; key absent from all output | ⬜ |
+| S7 | 👤 + 🤖 | `check.php plain` and `check.php wp` in Docker against `staging-api.ezzy.ph` with the "Guide check (staging)" key, then with a wrong address and a wrong key | ⛔ Good answers; last good copy used on failure; key absent from all output | ⬜ |
 
 ⛔ **Staging fully green before anything touches production.** S7 runs in Docker, as in B3.
 
