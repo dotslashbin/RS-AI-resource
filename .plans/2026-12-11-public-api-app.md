@@ -2,13 +2,13 @@
 
 **Date:** 2026-12-11
 **App / scope:** new `api/` app, `command/` (an "API Keys" settings tab), `backbone/` (one table and five functions, one of them a trigger), a guide for PHP and WordPress callers (in `api/`). ⚠️ **Cross-app** (approval gate). No `booker/`, `vendor/`, `affiliate/` or mobile change.
-**Status:** IN PROGRESS — approved by the user 2026-12-20; design agreed 2026-12-11 (Q1–Q16), reviewed for gaps (G1–G13), access keys added 2026-12-11, Command key management added 2026-12-17 (B5, D18–D22), that revision reviewed and fixed 2026-12-20 (G25–G36) — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — approved by the user 2026-12-20; design agreed 2026-12-11 (Q1–Q16), reviewed for gaps (G1–G13), access keys added 2026-12-11, Command key management added 2026-12-17 (B5, D18–D22), that revision reviewed and fixed 2026-12-20 (G25–G36), a manual local stage added before staging 2026-12-21 (stage 6, L6) — release: staging ⬜ · production ⬜
 **TAOCP:** B4 only, standard library (a `Map`). Otherwise SQL aggregation, HTTP routing and caching.
 
 > One-line framing: a small, read-only, cached API that only the parties the user gives a key to can read vendor and offering data from, starting with the WordPress site, which connects itself by following our guide, with the fewest moving parts that work.
 
 > **Status legend:** ⬜ TODO · 🔄 IN PROGRESS · ✅ DONE · ⏸ PARKED · ✖ ABORTED.
-> **Numbering legend (plan-local):** B# = Blocker, I# = Important, D# = Decision, F# = Finding, G# = gap found in review, M# = local manual check, S# / P# = staging / production release step. 👤 = user, 🤖 = agent.
+> **Numbering legend (plan-local):** B# = Blocker, I# = Important, D# = Decision, F# = Finding, G# = gap found in review, M# = local manual check (scripted), L# = manual local check run with `/sim-manual-test` (stage 6), S# / P# = staging / production release step. 👤 = user, 🤖 = agent.
 
 > **Out of scope:** building a WordPress plugin or the site's integration (D23), moving Booker to the API, browser access (CORS), database-triggered cache clearing, user logins or expiring tokens, key expiry, "last used" tracking, write access (every key is read-only), per-party rate limits, Redis, any write endpoint, vendor contact details, non-active vendors, vendor slugs or logos, mobile apps.
 
@@ -17,7 +17,7 @@
 ## ▶ RESUME HERE (updated 2026-12-21, end of stage 5)
 - **Done so far:** stages 1–5, all local: B1 (`backbone` c94ee81), B5 (`command` 4cc30b8), B2 + B4 + B3 (the `api/` app with its guide), I2 (docs and workspace lists). **`api/` still has no git repository**: the user runs `git init` in it, then commits (now possible with `/auto-git api`).
 - **Live where:** local: everything · staging nothing · production nothing
-- **Next:** stage 6, staging (S1–S7, I1). All steps are the user's except the checks: `db push` to staging, the staging Vault secret, a new Vercel project for `api/` with its three variables and `staging-api.ezzy.ph`, then Command to staging. ⛔ S4 (a cached answer still refuses a missing or wrong key) decides whether the design holds.
+- **Next:** stage 6, the manual local run: `/sim-manual-test .plans/2026-12-11-public-api-app.md stage 6`, checklist L6 in "Manual local checks — stage 6" below. It asks your permission first, and you sign in to Command yourself. Then stage 7, staging (S1–S7, I1). All steps are the user's except the checks: `db push` to staging, the staging Vault secret, a new Vercel project for `api/` with its three variables and `staging-api.ezzy.ph`, then Command to staging. ⛔ S4 (a cached answer still refuses a missing or wrong key) decides whether the design holds.
 - **Watch out for:** `api/.env.local` holds the local secret (mode 600, ignored by git); rebuild it from the local Vault after a `db reset`. `check.php` reaches a local API through `host.docker.internal` (`--add-host=host.docker.internal:host-gateway`); `--network host` does not work on this machine. `architecture/` and the core rules say the API is local only: update them as each environment goes live.
 
 **Approval gates in this plan (all approved by the user 2026-12-20):** a new table `api_keys` with its row security, grants and trigger, plus five new functions, one of them the trigger's (B1, schema) · access keys, the database secret and Command creating keys (B4, B5, security) · a new app and its dependencies (B2) · work across more than one app.
@@ -406,7 +406,7 @@ Vercel dashboard, `api` project: 100 requests per 60 seconds per IP on `/v1/`. S
 - ✅ 2026-12-21 `api/AGENTS.md` (+ `CLAUDE.md` importing it, as in affiliate), `api/README.md`, including the endpoint reference, the `/v1` rule, `401`/`503` meanings and replacing a key. Claims checked against the code (function names, test coverage, ports); one port claim corrected before saving.
 - ✅ 2026-12-21 `auto-git` (`SKILL.md`, `scripts/auto-commit.sh`), `commit-drafting`, core rules (workspace tree, D17 wording in both places): `api` added; `.codex/` copies are byte-identical (`cmp`). Script checked: `bash -n` clean; on a scratch workspace with an `api` repository the dry run accepts `api`; on the real workspace it refuses `api/` as "not its own repository root" until `git init`; an unknown name is still refused.
 - ✅ 2026-12-21 `architecture/`: `overview.md` (new API section, planned hosts, the auth constraint's exception), `auth-and-roles.md` (new section "API keys for outside servers"; the `anon` lines in Table Grants, What Each Portal Can See and Security Notes now name the three secret-closed functions), `schema.md` (migration row, `api_keys` table, two SET NULL rows), `portals.md` (Command's API Keys tab, its Live row, a new Ezzy API section), `production-env-checklist.md` (the `api` app's three variables, names only). `command/README.md` lists the route. `api/` tests 32/32, eslint and `tsc` clean after the doc files were added.
-- **Left for later:** `affiliate-staging-guide`-style hosted notes belong to stage 6; the "local only" wording in these docs changes as each environment goes live.
+- **Left for later:** `affiliate-staging-guide`-style hosted notes belong to stage 7 (staging); the "local only" wording in these docs changes as each environment goes live.
 - `.claude/skills/core-rules/SKILL.md`: workspace table. `auto-git` (including `scripts/auto-commit.sh`) and `commit-drafting`: their project lists need `api`. Each has a `.codex/skills/` copy to match (G4).
 - `architecture/`: `overview.md` (app, domains), `portals.md`, `auth-and-roles.md` (two open `anon` functions plus three that need the API's secret, lines 624, 801 and 823), `schema.md` (migration row), `production-env-checklist.md` (new variables and the Vault secret, names only).
 - Core rules: clarify that "never implement custom authentication" is about user sign-in (D17).
@@ -479,8 +479,9 @@ One stage at a time, with a report after each.
 3. `.gitignore` line from I2 **first**, then **B2 and B4 together**: the app, checked against the local database with a key from stage 2, then M1.5–M1.6.
 4. **B3:** write the guide and examples, then run `check.php` against the local API with that key.
 5. **I2:** docs.
-6. **Staging release.**
-7. **Production release**, always last.
+6. **Manual local run (L6),** with `/sim-manual-test`, in a visible browser the user watches and signs in to. Everything built in stages 1–5, end to end, as a person would use it. ⛔ All L6 checks ✅ (or ⏸ with a reason the user accepts) before staging starts. A failure goes back to the stage that built it, then L6 runs again.
+7. **Staging release.**
+8. **Production release**, always last.
 
 ### M1 — Local checks (🤖, local only)
 **M1.5–M1.6 ✅ 2026-12-21**, part of a 35/35 run (script in the session scratchpad, not kept): a key made in Command's tab read all four endpoints (totals 14/46 equal to SQL; photo URL loads); after revoking it in Command the API refused it after 60 s (polled every 3 s); a second API instance with a wrong `PUBLIC_API_DB_SECRET` gave the valid key `503`, logging "database secret missing or wrong". The key was deleted afterwards.
@@ -493,6 +494,27 @@ One stage at a time, with a report after each.
 | M1.4 | 2 | Light and dark, desktop and 390px: matches the preview, tabs 44px, the new tab reachable |
 | M1.5 | 3 | The key reads all four endpoints; after revoking it in Command, the API refuses it within 60 seconds |
 | M1.6 | 3 | With a wrong `PUBLIC_API_DB_SECRET`, a valid key gets `503`, not `401`, and the log says why |
+
+**Manual local checks — stage 6 (L6)**  ⬜ TODO (added 2026-12-21; none run yet)
+Why, beside M1: M1 was a headless script written by the agent that built the code. L6 is the whole flow driven in a **visible** browser the user watches, each step backed by a screenshot and, where data changes, read-only SQL or a server log (`.claude/skills/sim-manual-test/SKILL.md`).
+**Setup:** local only. Local Supabase running, with this plan's migration and the local `public_api_secret`. Command on `http://localhost:3000` (dev server). The API with `next start` on 3004 (`npm run build` first) and, for L6.9 only, a second copy on 3005 started with a wrong `PUBLIC_API_DB_SECRET`. **The user signs in to Command themselves**, as root, and for L6.2 as an admin who isn't root (one must exist locally; if not, L6.2 is ⏸). API calls are made with `curl` from the terminal, the key passed through an environment variable and never printed; the browser only opens API URLs for L6.6. Test keys are labelled `L6 …`. **Never:** print, screenshot or log a full key outside the one-time dialog; stop a server the agent didn't start; change a vendor's status (activation is guarded by the KYC trigger).
+
+| # | Item | Steps | Expected | Status |
+|---|---|---|---|---|
+| L6.1 | B5 | As root: Settings → API Keys → Create, label "L6 Test Key" | Dialog shows a 64-character key once with Copy; after closing it the list shows "L6 Test Key", its first 8 characters, Active, created by you | ⬜ |
+| L6.2 | B5 | Sign in as an admin who isn't root → Settings | No API Keys tab; the other four tabs work | ⬜ |
+| L6.3 | B1, B5 | Read-only SQL on `api_keys` for "L6 Test Key" | One row: 64-hex hash and 8-character prefix that match the key; the key itself appears in no column | ⬜ |
+| L6.4 | B2 | `curl` `/v1/stats` with the key | `200`; vendor and offering totals equal read-only SQL counts (bookable vendors, active offerings) | ⬜ |
+| L6.5 | B2 | `curl` `/v1/vendors?bookable=true&limit=25`, then one listed vendor's `/offerings`, then one `/v1/offerings/{id}`; open its photo URL in the browser | `200` each; `meta.total` equals SQL; no phone, email or address in any answer; the photo shows | ⬜ |
+| L6.6 | B2, B4 | In the browser: `http://localhost:3004/v1/stats` (no key) | JSON `401` with the "Send your key in the X-API-Key header" message; no data; no `Access-Control-Allow-Origin` header | ⬜ |
+| L6.7 | B2 | `curl` with the key: `?limit=10`, `?page=01`, a repeated parameter, an upper-case ID, `/v1/nothing`, and a non-active vendor's ID (picked by read-only SQL) | `400` for the first four; JSON `404` for the last two | ⬜ |
+| L6.8 | B3 | `check.php plain` and `check.php wp` in Docker with a fresh key "L6 Guide check" (made in Command) | 17/17 and 18/18 PASS; the key in no output | ⬜ |
+| L6.9 | B4 | `curl` `/v1/stats` with a valid key against the copy on 3005 | `503`, not `401`; its log says "database secret missing or wrong" | ⬜ |
+| L6.10 | B4, B5 | In Command, revoke "L6 Test Key" (confirm the dialog); poll `/v1/stats` with it every few seconds | List shows Revoked with your name; the API answers `401` within about 60 seconds | ⬜ |
+| L6.11 | B4 | Search the Command, API and Docker output for both test keys and their hashes | Neither key nor hash appears anywhere; the API log shows the key's ID and label for allowed calls | ⬜ |
+| L6.12 | B5 | Command at 390px wide, light and dark: Settings tabs and the API Keys list | Tabs scroll sideways; nothing overflows; text readable in both themes | ⬜ |
+
+**After the run:** revoke "L6 Guide check" too (keys can't be deleted, so both stay in the local list as Revoked, which is expected). Stop only the servers the run started. Record each result here with the date and evidence.
 
 ## Release
 Order in each environment: database and its secret, then API and Command (Command makes the key the checks need), then the checks, then the guide is handed over. Nothing live depends on the new parts until a caller uses them, so stopping between steps is safe.
