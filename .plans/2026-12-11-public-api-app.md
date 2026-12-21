@@ -14,11 +14,11 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-20, end of stage 1)
-- **Done so far:** design, three gap reviews, the approved Command preview, and stage 1 (B1): migration `20261220000001` applied locally by the user, tested there and over local HTTP.
-- **Live where:** local B1 applied, with the local `public_api_secret` · staging nothing · production nothing
-- **Next:** stage 2, B5: the Command "API Keys" tab (root only), then M1.1–M1.4. Nothing to wait on.
-- **Watch out for:** a missing database secret makes the new functions return `NULL`, not an error (B1). A `db reset` wipes the local Vault secret and every local key. `api/.env.local` (stage 3) needs the same secret; read it back from the local Vault, never into a chat or a tracked file. B3 is now a guide, not a plugin (D23).
+## ▶ RESUME HERE (updated 2026-12-21, end of stage 2)
+- **Done so far:** design, three gap reviews, the approved Command preview; stage 1 (B1, committed `backbone` c94ee81); stage 2 (B5, the Command API Keys tab, uncommitted in `command/`).
+- **Live where:** local B1 applied with the local `public_api_secret`; B5 runs on local Command · staging nothing · production nothing
+- **Next:** stage 3: the `.gitignore` line from I2 **first**, then the user creates the `api/` folder's git repository, then B2 and B4 together, then M1.5–M1.6. Make a fresh local key in Command (Settings → API Keys, as root) for its checks.
+- **Watch out for:** a missing database secret makes the new functions return `NULL`, not an error (B1). A `db reset` wipes the local Vault secret and every local key. `api/.env.local` needs the same secret; read it back from the local Vault, never into a chat or a tracked file. The API's hash must match Command's: SHA-256, lower-case hex, of the key's UTF-8 bytes (`command/lib/apiKeyMaterial.ts`). B3 is a guide, not a plugin (D23).
 
 **Approval gates in this plan (all approved by the user 2026-12-20):** a new table `api_keys` with its row security, grants and trigger, plus five new functions, one of them the trigger's (B1, schema) · access keys, the database secret and Command creating keys (B4, B5, security) · a new app and its dependencies (B2) · work across more than one app.
 
@@ -367,7 +367,9 @@ Replaces the plugin first planned here (✖ ABORTED 2026-12-20, D23: the user wa
 
 **Test:** units for a right key, wrong key, missing key, wrong length, upper case, a revoked key after 60 seconds, many made-up keys not displacing a valid one, `NULL` giving `503`, and a database failure not being remembered. The cached-answer case can only be proven on staging (S4).
 
-### B5 — "API Keys" tab in Command (root only)  ⬜ TODO  (approval gate: security, cross-app)
+### B5 — "API Keys" tab in Command (root only)  ✅ DONE (2026-12-21)  (approval gate: security, cross-app)
+**✅ Verified 2026-12-21, local:** `tsc --noEmit` clean, eslint clean on every changed file, `npm test` 361/361 (13 new), and M1.1–M1.4 26/26 in a headless browser against local Command and the local database (details under M1). Uncommitted in `command/`, which is on branch `release/version-0.36.3`.
+**As built:** the label rule moved to its own browser-safe `lib/apiKeyLabel.ts`, because the create dialog can't import `lib/apiKeyMaterial.ts` (Node `crypto`). The two dialogs (`CreateApiKeyModal`, `ApiKeyCreatedModal`) are pure render files with their own `.module.css`; all state is in `useApiKeysSettingsPage.ts`. The source test lives in `lib/apiKeyMaterial.test.ts` (no `console` in the route; every answer goes through one `no-store` reply).
 **Design:** the reviewed preview `.plans/previews/command-api-keys/` (screens `list`, `empty`, `create`, `created`, `revoke`; approved by the user on 2026-12-17).
 **Files (`command/`):**
 - `components/settings/ApiKeysSettingsPage/ApiKeysSettingsPage.tsx` (render only), `useApiKeysSettingsPage.ts` (list, create, revoke, the one-time key, the copy state), `ApiKeysSettingsPage.module.css`. Component separation as the skill requires: no `useState` or inline style in the `.tsx`.
@@ -413,6 +415,8 @@ Vercel dashboard, `api` project: 100 requests per 60 seconds per IP on `/v1/`. S
 - **F8 [code] Division totals can add up to less than the overall total:** `vendors.division_id` may be null for older vendors.
 - **F9 [code] The partner-routing plugin in this repo is not the version its plan says is live.** Root commit `eaa5e5a` (2026-09-18, "Updated plans for referral") took `partner_routing/ezzy-partner-routing.php` from 1.3.0 back to 1.2.2 and removed the 30-day referral cookie and the code that captures `ezzy_referral_code`. Its plan says 1.3.0 was deployed on 2026-09-17. Which one is live wasn't checked. Out of scope and not touched. **Don't upload the repo copy until that's settled:** it could stop affiliate referral tracking on ezzy.ph.
 - **F10 [doc] The CDN cache is separate in each Vercel region.** Each region fetches its own first copy. WordPress calls from one server, so it should mostly use one region.
+- **F12 [code, pre-existing] Command's phone menu button has no accessible name** (`command/components/layout/AppHeader/AppHeader.tsx:41`, an icon-only `<button>`). Screen readers announce it as "button". Found during M1.4; not fixed here.
+- **F13 [code, pre-existing] `DeleteConfirmModal` animates with `slideUp`, which its module doesn't define** (`command/components/ui/DeleteConfirmModal/DeleteConfirmModal.module.css`; CSS modules scope keyframes per file), so it never animates. The new dialogs leave the animation out rather than copy it. Not fixed here.
 - **F11 [doc] The firewall and routing middleware both run before the cache** ([middleware](https://vercel.com/docs/routing-middleware), [firewall rules](https://vercel.com/docs/vercel-firewall/vercel-waf/rule-configuration)). A check inside a route handler does **not** run on a cached answer. So the key check lives in middleware (B4), and S4 proves it.
 
 ## HOW CACHING WORKS
@@ -468,6 +472,7 @@ One stage at a time, with a report after each.
 7. **Production release**, always last.
 
 ### M1 — Local checks (🤖, local only)
+**M1.1–M1.4 ✅ 2026-12-21**, 26/26, script in the session scratchpad (not kept). Root: tab shown; create disabled until named; name trimmed; key 64 hex, shown once, no close button, outside click ignored; Copy puts exactly the key on the clipboard, says "Copied" only then, and is announced; listed with prefix and Active; gone from the page after closing; revoke keeps it listed as Revoked, by root; second revoke `404`. Admin Jun: no tab; `POST` and `PATCH` `403` with `no-store`; REST list `[]`; signed out `403`. Key: only the `201` create answer (of 17 captured) carried it, `no-store`; database holds its SHA-256 and prefix only; absent from Command's server log. All five tabs 44px; on a 390px phone the active tab is scrolled into view and the page doesn't scroll sideways. Screens checked by eye in light and dark, desktop and phone, against the preview. The test key was deleted afterwards (0 keys before and after).
 | # | After stage | Check |
 |---|---|---|
 | M1.1 | 2 | Signed in as root: the tab shows; create a key; it appears once, Copy works, and it's in the list with its first 8 characters |
