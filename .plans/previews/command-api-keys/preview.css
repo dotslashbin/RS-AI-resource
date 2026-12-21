@@ -1,0 +1,125 @@
+/*
+ * command-api-keys — SCREEN-SPECIFIC rules only.
+ *
+ * Tokens are in `tokens.css` and shared chrome in `chrome.css` — both generated
+ * from `_shared/`, so do not restate a token or a chrome class here. If a rule would be
+ * useful to the next preview, it belongs in `_shared/command.css` instead.
+ *
+ * ⚠️ No inline `style=""` in screens.js — AT ALL. `style-src 'self'` blocks a style
+ * attribute and reports it as a console error, which is check 2. A dynamic value becomes a
+ * `data-` attribute with its mapping here.
+ */
+
+/* ── Shell (copied from dark-lift-command, the other Command preview) ───────────────────*/
+.csh { min-height: 100vh; }
+.csh-nav { flex: 0 0 196px; padding: 16px 12px; display: flex; flex-direction: column; }
+.csh-brand { font-size: 15px; font-weight: 800; color: var(--rs-strong); margin-bottom: 14px; }
+.csh-brand span { color: #2563eb; }
+.csh-navitem {
+  min-height: 44px; display: flex; align-items: center; padding: 0 12px;
+  font-size: 13px; font-weight: 600; color: var(--rs-text); border-radius: 12px;
+}
+.csh-navitem.is-on { color: #fff; background: linear-gradient(135deg,#2563eb,#1e40af); }
+.csh-foot { margin-top: auto; }
+.csh-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.csh-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; }
+.csh-title { font-size: 15px; font-weight: 700; color: var(--rs-strong); }
+.csh-pill { padding: 7px 12px; font-size: 12px; color: var(--rs-text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csh-body { flex: 1 1 auto; padding: 20px; min-width: 0; }
+
+/* ── Settings tab strip (SettingsPage.module.css) ────────────────────────────────────────*/
+.ak-tabs {
+  display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--rs-divider);
+  max-width: 760px; overflow-x: auto; scrollbar-width: none;
+}
+.ak-tab {
+  flex: 0 0 auto; min-height: 44px; display: flex; align-items: center; padding: 0 4px; margin-right: 20px; font-size: 13px; font-weight: 600;
+  color: var(--rs-text); border-bottom: 2px solid transparent; white-space: nowrap;
+}
+.ak-tab.is-on { color: var(--rs-strong); border-bottom-color: #2563eb; }
+
+/* ── Page ────────────────────────────────────────────────────────────────────────────────*/
+.ak-page { max-width: 760px; }
+.ak-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.ak-h2 { color: var(--rs-strong); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.ak-text { color: var(--rs-text); font-size: 13px; line-height: 1.5; }
+.ak-text b { color: var(--rs-strong); }
+.pvb.btn-primary { background: linear-gradient(135deg,#2563eb,#1d4ed8); color: #fff; border: none; }
+.ak-new { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; }
+
+.ak-card { padding: 6px 16px; }
+.ak-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+.ak-row + .ak-row { border-top: 1px solid var(--rs-divider); }
+.ak-row[data-st="revoked"] .ak-name { color: var(--rs-text); text-decoration: line-through; }
+.ak-who { flex: 1 1 auto; min-width: 0; }
+.ak-name { font-size: 14px; font-weight: 600; color: var(--rs-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-meta { font-size: 12px; color: var(--rs-text); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.ak-prefix { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--rs-strong); }
+.ak-scope {
+  flex-shrink: 0; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 600;
+  color: var(--rs-text); border: 1px solid var(--rs-divider);
+}
+.ak-badge { flex-shrink: 0; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+.ak-badge[data-st="active"]  { background: rgba(16,185,129,0.12); color: #047857; }
+.ak-badge[data-st="revoked"] { background: rgba(100,116,139,0.14); color: #475569; }
+.dark .ak-badge[data-st="active"]  { background: rgba(16,185,129,0.15); color: #10b981; }
+.dark .ak-badge[data-st="revoked"] { background: rgba(148,163,184,0.15); color: #cbd5e1; }
+.ak-revoke { flex-shrink: 0; padding: 0 14px; color: #dc2626; }
+.dark .ak-revoke { color: #f87171; }
+.ak-revoke-gap { flex: 0 0 82px; }
+.ak-foot { font-size: 12px; color: var(--rs-text); margin-top: 10px; }
+
+.ak-empty { padding: 28px 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ak-empty .ak-text { max-width: 460px; }
+.ak-empty-title { font-size: 15px; font-weight: 700; color: var(--rs-strong); }
+
+/* ── Modals (ModalOverlay + DeleteConfirmModal) ──────────────────────────────────────────*/
+.ak-overlay {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px);
+}
+.ak-modal { width: 100%; max-width: 460px; padding: 24px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.dark .ak-modal { background: #111a30; }
+.ak-m-title { color: var(--rs-strong); font-weight: 800; font-size: 16px; margin-bottom: 6px; }
+.ak-center { text-align: center; }
+.ak-label { display: block; color: var(--rs-strong); font-size: 13px; font-weight: 600; margin: 16px 0 8px; }
+.ak-input { width: 100%; min-height: 44px; padding: 9px 12px; font-size: 14px; }
+.ak-scope-note { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--rs-text); margin-top: 12px; }
+.ak-scope-note .ic { flex-shrink: 0; color: #10b981; margin-top: 1px; }
+.ak-actions { display: flex; gap: 10px; margin-top: 20px; }
+.ak-actions .pvb { flex: 1; }
+
+.ak-warn {
+  display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; margin-top: 8px;
+  font-size: 13px; line-height: 1.5; background: rgba(245,158,11,0.12); color: #92400e;
+}
+.dark .ak-warn { background: rgba(245,158,11,0.15); color: #fbbf24; }
+.ak-warn .ic { flex-shrink: 0; margin-top: 2px; }
+.ak-keybox { display: flex; gap: 8px; align-items: stretch; }
+.ak-key {
+  flex: 1 1 auto; min-width: 0; padding: 10px 12px; border-radius: 10px; word-break: break-all;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5;
+  background: var(--rs-input-bg); border: 1px solid var(--rs-input-border); color: var(--rs-input-color);
+}
+.ak-copy { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; }
+.ak-how { margin: 14px 0 0 18px; font-size: 12px; color: var(--rs-text); line-height: 1.6; list-style: disc; }
+.ak-how code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--rs-strong); }
+
+.ak-trash {
+  width: 52px; height: 52px; border-radius: 16px; margin: 0 auto 14px; display: flex; align-items: center;
+  justify-content: center; background: rgba(239,68,68,0.12); color: #ef4444;
+}
+.ak-danger { background: linear-gradient(135deg,#ef4444,#dc2626); color: #fff; border: none; }
+
+@media (max-width: 860px) {
+  .csh-nav { display: none; }
+}
+@media (max-width: 640px) {
+  .csh-body { padding: 16px; }
+  .ak-intro { flex-direction: column; }
+  .ak-row { flex-wrap: wrap; }
+  .ak-who { flex: 1 1 100%; }
+  .ak-revoke { margin-left: auto; }
+  .ak-revoke-gap { display: none; }
+  .ak-name { white-space: normal; }
+}

@@ -1,0 +1,35 @@
+{
+  "topic": "command-api-keys",
+  "app": "command",
+  "date": "2026-12-17T03:24:12.919Z",
+  "cells": 20,
+  "screens": [
+    {
+      "id": "list",
+      "label": "1 · Key list (two active, one revoked)"
+    },
+    {
+      "id": "empty",
+      "label": "2 · No keys yet"
+    },
+    {
+      "id": "create",
+      "label": "3 · Create a key: name it"
+    },
+    {
+      "id": "created",
+      "label": "4 · Key shown once"
+    },
+    {
+      "id": "revoke",
+      "label": "5 · Revoke: confirm"
+    }
+  ],
+  "sheets": [
+    "contact-desktop-light.png",
+    "contact-desktop-dark.png",
+    "contact-mobile-light.png",
+    "contact-mobile-dark.png"
+  ],
+  "failures": []
+}

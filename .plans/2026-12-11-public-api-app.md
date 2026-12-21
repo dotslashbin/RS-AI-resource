@@ -1,0 +1,568 @@
+# Public read API at api.ezzy.ph
+
+**Date:** 2026-12-11
+**App / scope:** new `api/` app, `command/` (an "API Keys" settings tab), `backbone/` (one table and five functions, one of them a trigger), a guide for PHP and WordPress callers (in `api/`). ⚠️ **Cross-app** (approval gate). No `booker/`, `vendor/`, `affiliate/` or mobile change.
+**Status:** IN PROGRESS — approved by the user 2026-12-20; design agreed 2026-12-11 (Q1–Q16), reviewed for gaps (G1–G13), access keys added 2026-12-11, Command key management added 2026-12-17 (B5, D18–D22), that revision reviewed and fixed 2026-12-20 (G25–G36) — release: staging ⬜ · production ⬜
+**TAOCP:** none applicable. SQL aggregation, HTTP routing and caching only.
+
+> One-line framing: a small, read-only, cached API that only the parties the user gives a key to can read vendor and offering data from, starting with the WordPress site, which connects itself by following our guide, with the fewest moving parts that work.
+
+> **Status legend:** ⬜ TODO · 🔄 IN PROGRESS · ✅ DONE · ⏸ PARKED · ✖ ABORTED.
+> **Numbering legend (plan-local):** B# = Blocker, I# = Important, D# = Decision, F# = Finding, G# = gap found in review, M# = local manual check, S# / P# = staging / production release step. 👤 = user, 🤖 = agent.
+
+> **Out of scope:** building a WordPress plugin or the site's integration (D23), moving Booker to the API, browser access (CORS), database-triggered cache clearing, user logins or expiring tokens, key expiry, "last used" tracking, write access (every key is read-only), per-party rate limits, Redis, any write endpoint, vendor contact details, non-active vendors, vendor slugs or logos, mobile apps.
+
+---
+
+## ▶ RESUME HERE (updated 2026-12-20, end of stage 1)
+- **Done so far:** design, three gap reviews, the approved Command preview, and stage 1 (B1): migration `20261220000001` applied locally by the user, tested there and over local HTTP.
+- **Live where:** local B1 applied, with the local `public_api_secret` · staging nothing · production nothing
+- **Next:** stage 2, B5: the Command "API Keys" tab (root only), then M1.1–M1.4. Nothing to wait on.
+- **Watch out for:** a missing database secret makes the new functions return `NULL`, not an error (B1). A `db reset` wipes the local Vault secret and every local key. `api/.env.local` (stage 3) needs the same secret; read it back from the local Vault, never into a chat or a tracked file. B3 is now a guide, not a plugin (D23).
+
+**Approval gates in this plan (all approved by the user 2026-12-20):** a new table `api_keys` with its row security, grants and trigger, plus five new functions, one of them the trigger's (B1, schema) · access keys, the database secret and Command creating keys (B4, B5, security) · a new app and its dependencies (B2) · work across more than one app.
+
+---
+
+## BLOCKERS
+
+### B1 — Key table and read functions, closed to everyone but the API  ✅ DONE (2026-12-20)  (approval gate: schema and security)
+**Files:** new `backbone/supabase/migrations/20261220000001_public_api.sql` (newest on 2026-12-20: `20261216000001`; if a newer one exists when this is written, use a later number and update S1, P1 and P2) and `backbone/supabase/tests/public_api_test.sql`.
+**Gap:** nothing public returns totals or lists vendors. `anon` can only execute `get_public_offering` and `get_public_vendor_offerings` (`architecture/auth-and-roles.md:823`), which are reused unchanged.
+**Pattern followed:** `20261129000001_public_vendor_offerings_rpc.sql`.
+**✅ Verified 2026-12-20 on local**, after the user applied the migration (`20261216000001` was the only one before it) and created the secret: all 9 test cases pass, and the rollback left no rows, with the user's secret still in place. Over local PostgREST with the public key: stats and the vendor list return `null` with no secret and with a wrong one, and answer with the right one (14 bookable vendors, 46 offerings, 14 divisions; list keys exactly the whitelist); the lookup gives `null` without the secret and `{"found": false}` with it; calling `is_public_api_caller` and reading `api_keys` are refused; the existing `get_public_vendor_offerings` still answers without a secret.
+**Before that:** both files written. In a throwaway Postgres container (same image as local, restored from a copy of the local database, since removed), the migration applied cleanly, all 9 test cases passed, and the test caught all 14 deliberate breakages, including the G25 guard bug, a missing caller check, a leaked column and over-wide grants. 
+**Exact change (as written in the migration):**
+```sql
+-- True only when the request carries the API's secret (D6). Fails closed: no Vault secret, or
+-- no matching header, means false. PostgREST lower-cases header names.
+create function public.is_public_api_caller()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((
+    select length(s.decrypted_secret) >= 32
+       and sha256(convert_to(s.decrypted_secret, 'UTF8'))
+         = sha256(convert_to(nullif(current_setting('request.headers', true), '')::json
+                             ->> 'x-public-api-secret', 'UTF8'))
+    from   vault.decrypted_secrets s
+    where  s.name = 'public_api_secret'
+  ), false);
+$$;
+
+-- The functions below return NULL to any other caller.
+-- Totals for public display. A vendor counts when it is active AND has at least one active offering (D10).
+create function public.get_public_stats()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with bookable as (
+    select v.id, v.division_id, count(*) as offerings
+    from   public.offerings o
+    join   public.vendors   v on v.id = o.vendor_id
+    join   public.statuses  s on s.id = v.status_id and s.name = 'active'
+    where  o.is_active
+    group  by v.id, v.division_id
+  )
+  select case when public.is_public_api_caller() then jsonb_build_object(
+    'vendors',   (select count(*) from bookable),
+    'offerings', (select coalesce(sum(b.offerings), 0) from bookable b),
+    'divisions', coalesce((
+      select jsonb_agg(
+               jsonb_build_object('slug', x.slug, 'name', x.name,
+                                  'vendors', x.vendors, 'offerings', x.offerings)
+               order by x.sort_order, x.name)
+      from (
+        select d.slug, d.name, d.sort_order,
+               count(b.id) as vendors, coalesce(sum(b.offerings), 0) as offerings
+        from   public.divisions d
+        left   join bookable b on b.division_id = d.id
+        where  d.is_active or b.id is not null
+        group  by d.id
+      ) x
+    ), '[]'::jsonb)
+  ) end;
+$$;
+
+-- Public directory of ACTIVE vendors (D11). Never returns pending or suspended vendors.
+create function public.get_public_vendors(
+  p_division text    default null,
+  p_bookable boolean default false,
+  p_limit    integer default 50,
+  p_offset   integer default 0
+)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with matches as (
+    select v.id, v.name, v.tagline, v.city, v.province, s.name as status,
+           d.slug as division_slug, d.name as division_name,
+           (select count(*) from public.offerings o
+            where  o.vendor_id = v.id and o.is_active) as offerings_count
+    from       public.vendors   v
+    join       public.statuses  s on s.id = v.status_id and s.name = 'active'
+    left join  public.divisions d on d.id = v.division_id
+    where      p_division is null or d.slug = p_division
+  ),
+  filtered as (
+    select * from matches
+    where  not coalesce(p_bookable, false) or offerings_count > 0
+  ),
+  page as (
+    select * from filtered
+    order  by name, id
+    limit  least(greatest(coalesce(p_limit, 50), 1), 100)
+    offset greatest(coalesce(p_offset, 0), 0)
+  )
+  select case when public.is_public_api_caller() then jsonb_build_object(
+    'total',   (select count(*) from filtered),
+    'vendors', coalesce((
+      select jsonb_agg(
+               jsonb_build_object(
+                 'id', p.id, 'name', p.name, 'tagline', p.tagline,
+                 'city', p.city, 'province', p.province, 'status', p.status,
+                 'division', case when p.division_slug is null then null
+                                  else jsonb_build_object('slug', p.division_slug, 'name', p.division_name) end,
+                 'offerings_count', p.offerings_count)
+               order by p.name, p.id)
+      from page p
+    ), '[]'::jsonb)
+  ) end;
+$$;
+
+comment on function public.get_public_stats() is
+  'Public totals of bookable vendors and active offerings, for api.ezzy.ph (plan 2026-12-11 B1).';
+comment on function public.get_public_vendors(text, boolean, integer, integer) is
+  'Public directory of active vendors, for api.ezzy.ph (plan 2026-12-11 B1/D11). security definer: anon has no table access; the whitelist in the body is the whole exposure.';
+
+-- Internal: only called from inside this file's other functions, which run as their owner.
+revoke all on function public.is_public_api_caller() from public, anon, authenticated, service_role;
+revoke all on function public.get_public_stats() from public, anon, authenticated;
+grant execute on function public.get_public_stats() to anon, authenticated, service_role;
+revoke all on function public.get_public_vendors(text, boolean, integer, integer) from public, anon, authenticated;
+grant execute on function public.get_public_vendors(text, boolean, integer, integer) to anon, authenticated, service_role;
+
+-- ── API keys (B4, B5). Only the SHA-256 hash of a key is stored; the key itself never reaches the database.
+create table public.api_keys (
+  id          uuid        primary key default gen_random_uuid(),
+  label       text        not null check (length(btrim(label)) between 1 and 100),
+  key_hash    text        not null unique check (key_hash ~ '^[0-9a-f]{64}$'),
+  key_prefix  text        not null check (key_prefix ~ '^[0-9a-f]{8}$'),
+  scope       text        not null default 'read' check (scope in ('read')),  -- write access: a later plan (D19)
+  created_by  uuid        references public.profiles(id) on delete set null,
+  created_at  timestamptz not null default now(),
+  revoked_at  timestamptz,
+  revoked_by  uuid        references public.profiles(id) on delete set null,
+  check (revoked_by is null or revoked_at is not null)
+);
+create index api_keys_created_by_idx on public.api_keys (created_by);
+create index api_keys_revoked_by_idx on public.api_keys (revoked_by);
+comment on table public.api_keys is
+  'Keys for api.ezzy.ph (plan 2026-12-11 B4/B5). Hash only. Rows are never deleted; revoking sets revoked_at once.';
+
+-- A revoked key can never be brought back or re-attributed. The column grants below already limit
+-- service_role to the two revoke columns, so this guards only those.
+-- ⚠️ It must let created_by and revoked_by become NULL: `on delete set null` is an UPDATE and fires
+-- this trigger, so a stricter guard blocks deleting any user who made or revoked a key (G25).
+create function public.api_keys_guard_update()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if old.revoked_at is not null and (
+       new.revoked_at is distinct from old.revoked_at
+       or (new.revoked_by is not null and new.revoked_by is distinct from old.revoked_by)
+     ) then
+    raise exception 'API key % is already revoked', old.id;
+  end if;
+  return new;
+end;
+$$;
+create trigger api_keys_guard_update
+  before update on public.api_keys
+  for each row execute function public.api_keys_guard_update();
+
+alter table public.api_keys enable row level security;
+
+-- Root only (D18). Command's list reads through this; writes go through Command's route (B5).
+create policy "command root reads api keys"
+  on public.api_keys for select
+  to authenticated
+  using (public.is_active() and public.is_portal_member('command') and public.has_role('root'));
+
+-- ⚠️ A GRANT only adds (core rules), so revoke everything first, service_role included.
+revoke all on public.api_keys from public, anon, authenticated, service_role;
+grant select on public.api_keys to authenticated;
+-- No authenticated insert or update: Command's route writes with the service role after its root check.
+grant select, insert on public.api_keys to service_role;
+grant update (revoked_at, revoked_by) on public.api_keys to service_role;
+-- No delete for anyone: a revoked key stays as the record.
+
+-- The API's key check (B4). Three distinct answers, so a wrong secret never looks like a bad key (G26):
+--   NULL             the caller did not send the right database secret
+--   {"found":false}  no active key has this hash (unknown and revoked alike)
+--   {"found":true,…} the party's id, label and scope
+create function public.api_key_lookup(p_key_hash text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select case when public.is_public_api_caller() then coalesce((
+    select jsonb_build_object('found', true, 'id', k.id, 'label', k.label, 'scope', k.scope)
+    from   public.api_keys k
+    where  k.key_hash = p_key_hash
+      and  k.revoked_at is null
+  ), jsonb_build_object('found', false)) end;
+$$;
+revoke all on function public.api_key_lookup(text) from public, anon, authenticated;
+grant execute on function public.api_key_lookup(text) to anon, service_role;
+```
+**Blast radius:**
+- *Data:* no existing row changes. One new, empty table.
+- *Lock:* a brief lock on `profiles` while the two foreign keys are added; `api_keys` is new and empty.
+- *Downstream:* no existing caller. Deleting a user clears their name from the keys they made or revoked; the keys keep working. `offerings_active_vendor_idx` (`20260506000001_offerings.sql:47`) already covers the counts, so no new index.
+- *Reversibility:* drop the trigger, the five functions and `api_keys` (losing the key list; every key stops working), after the API stops using them.
+- *Exposure:* vendors, taglines and offering counts become listable by every party holding an API key. The new functions can't be used with Booker's public key alone (D6). The two **existing** functions stay open because Booker's share pages call them from the browser, so one vendor's offerings can still be read without an API key by anyone who knows its ID.
+- *Secret:* one Vault row per environment, `public_api_secret`, as the email dispatcher does (`20260624000003_notification_email_dispatch.sql:51-56`). Created by hand, never in a migration. A `db reset` wipes it.
+
+**Test:** modelled on `public_vendor_offerings_rpc_test.sql`, rolled back, local only. Cases:
+- grants, definer and `search_path`; `anon` still refused on the tables
+- exact key whitelist for both functions
+- with no header, a wrong header, an empty header or no Vault secret, both functions return `NULL`; with the right header they answer (the test sets the header and a throwaway secret inside its rolled-back transaction)
+- no API role can execute `is_public_api_caller`
+- `api_keys`: `anon` refused; an `authenticated` non-root (an admin) sees no rows and a root sees all; `authenticated` can't insert, update or delete; `service_role` can insert and revoke but not delete or truncate; a second revoke, un-revoking and changing who revoked it all raise; `service_role` is refused on every other column; **deleting the profile that created an active key, and the one that revoked a key, both succeed and leave the key's state unchanged**; malformed hash, prefix, empty label and scope `write` are refused
+- `api_key_lookup`: active key → `found: true` with its id, label and scope; revoked or unknown key → `found: false`; without the database secret → `NULL`
+- pending and suspended vendors absent from the list and the totals
+- active vendor with no active offerings: in the list, absent with `p_bookable`, absent from the totals
+- stats `vendors` equals the list `total` with `p_bookable => true`
+- vendor with no division; unknown division gives total 0 and `[]`
+- limits of 0, negative, null and 1000 are clamped; pages neither overlap nor skip
+
+### B2 — The `api/` app  ⬜ TODO  (approval gate: new app and dependencies)
+**Files:** new `api/` folder with its own git repository (the user creates it). Configuration follows `affiliate/`, trimmed.
+**Dependencies:** `next`, `react`, `react-dom`, `@supabase/supabase-js` at the versions `affiliate/package.json` uses; dev: `typescript`, `@types/*`, `eslint`, `eslint-config-next`. Not needed: Tailwind, `@supabase/ssr`, `@vercel/functions`.
+**Layout:**
+- `app/v1/**/route.ts`: one thin handler per endpoint
+- `lib/supabase.ts`: the only file that reads the environment, used by the service and the key check
+- `services/publicCatalogue.service.ts`: the four function calls, with hand-written row types
+- `lib/respond.ts`: response format and cache headers, in one place
+- `lib/params.ts`: input validation
+- `proxy.ts` and `lib/keyCache.ts`: the key check (B4)
+- Local port **3004** (`affiliate` uses 3003)
+
+**Endpoints (`GET` only):**
+
+| Endpoint | Query | Function | Tags |
+|---|---|---|---|
+| `/v1/stats` | none | `get_public_stats` | `catalogue`, `stats` |
+| `/v1/vendors` | `division`, `bookable`, `limit`, `page` | `get_public_vendors` | `catalogue`, `vendors` |
+| `/v1/vendors/{id}/offerings` | none | `get_public_vendor_offerings` | `catalogue`, `vendor:{id}` |
+| `/v1/offerings/{id}` | none | `get_public_offering` | `catalogue`, `offering:{id}` |
+
+**Rules an implementation must meet:**
+- **Format:** success is `{ "data": … }`; the list adds `"meta": { "total", "limit", "page" }`; vendor offerings add `"meta": { "count" }`. Errors are `{ "error": { "code", "message" } }` and never carry database text.
+- **Photos:** return a full `url` built with `getPublicUrl` on the public `offering-photos` bucket, not `storage_path`.
+- **Validation before any database call:** IDs are UUIDs, `division` matches `^[a-z0-9-]{1,50}$`, `bookable` is `true` or `false`, `limit` is 25, 50 (default) or 100, `page` is 1–200 (G1). The service turns `page` into the function's offset. Anything else, including an unknown or repeated parameter, is `400`. Query strings are part of Vercel's cache key (F3), so ignoring unknown ones would let anyone bypass the cache.
+- **Status codes:** `200`; `400`; `401` (B4); `404` for an unknown or non-active vendor or offering, with the same body; `503` when Supabase fails, takes over 2 seconds, or returns `NULL` for stats or the vendor list, which means the database secret is wrong. Log that case clearly.
+- **Cache headers:**
+  - `200`: `Vercel-CDN-Cache-Control: max-age=300, stale-while-revalidate=60`. No `stale-if-error`: the key check needs Supabase too, so it could never deliver (G30)
+  - `404`: `Vercel-CDN-Cache-Control: max-age=60`
+  - `400`, `401` and `503`: `Cache-Control: no-store`
+  - `200` and `404` also send `Cache-Control: public, max-age=0, must-revalidate`, so clients re-check
+- **Supabase client:** server-side only, sends `x-public-api-secret`, no session storage or refresh, and a 2-second `AbortSignal` on each call, so a request never takes much over 4 seconds (G32).
+- **Always run per request:** every route sets `dynamic = "force-dynamic"`, so no answer is frozen in at build time. The build output must list all four as dynamic (G2).
+- **Never** read cookies, set cookies, add CORS headers, or cache the Supabase call inside Next.
+- **Environment:** a missing one fails the Vercel build. Locally the same three go in `api/.env.local` (D22). **No service-role key in this project.**
+
+  | Variable | Holds |
+  |---|---|
+  | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | As in the other apps |
+  | `PUBLIC_API_DB_SECRET` | Same value as that environment's Vault `public_api_secret`. Secret, never `NEXT_PUBLIC_` |
+
+- **Headers:** `nosniff`, HSTS and `X-Robots-Tag: noindex`.
+
+**Tests:** `node --test` units for `params`, `respond` and `keyCache`, plus a source check that no file mentions the service-role key and only `lib/supabase.ts` reads `PUBLIC_API_DB_SECRET` (as `affiliate/lib/serviceRoleKeyScope.test.ts`).
+**To settle during the build:** whether Next 16 builds cleanly with route handlers and no root layout. If not, add the smallest layout it accepts.
+
+### B3 — Guide for PHP and WordPress callers  ⬜ TODO
+Replaces the plugin first planned here (✖ ABORTED 2026-12-20, D23: the user wants a guide instead). We write how to connect; whoever runs the WordPress site, or any other PHP app, builds their own integration from it.
+
+**Files (all in `api/`):**
+- `docs/php-guide.md`: the guide, linked from `api/README.md`.
+- `docs/examples/ezzy-api-client.php`: plain PHP, no framework, using the `curl` extension. One function that fetches a path and returns the decoded data or `null`, plus a small file cache with a last good copy.
+- `docs/examples/wordpress-example.php`: the same in WordPress terms (`wp_remote_get`, transients, one example shortcode), written as a starting point, not a finished plugin.
+- `docs/examples/check.php`: runs both examples against a live API address; used by the checks below, not by callers.
+
+**What the guide covers, in this order:**
+1. **Before you start:** ask for a key (made in Command, sent through a password manager or one-time link); the addresses (`https://api.ezzy.ph`, and `https://staging-api.ezzy.ph` with a staging key for testing). Keys are per environment.
+2. **Keep the key on the server:** in an environment variable, or a constant in `wp-config.php`, never in the database, page source, JavaScript, a log or version control. Send it only as the `X-API-Key` header. Turn redirects off so it is never sent to another address.
+3. **The endpoints:** the four from B2 with their query rules, a sample response for each, and the response format.
+4. **Answers and what to do with them:** `200` use it · `400` a bug in your request, don't retry · `401` key missing or revoked, tell an admin, don't retry · `404` not found or no longer active, show nothing · `503` or a timeout: try again later, keep showing your last good copy.
+5. **Caching, required:** keep each answer for 5 minutes (the API's own data is up to 6 minutes old anyway, F6), and keep a separate last good copy. On failure show that copy and wait 60 seconds before trying again, so an outage can't slow every page. With no copy, show nothing, never `0` or an error. Never call the API once per page view.
+6. **Timeouts:** 5 seconds, longer than the API's own limit (G32).
+7. **Showing the data:** escape every text field (`htmlspecialchars`, or `esc_html` in WordPress), because vendors write their own names and taglines. `limit` only accepts 25, 50 or 100: trim lists on your side.
+8. **Knowing when it breaks:** alert an admin on `401` straight away, and when the last good copy is over 24 hours old, because the cache hides outages by design (G3). In WordPress, an admin notice.
+9. **Replacing a key** (B4) and the `/v1` change rule (G23).
+10. **Before going live:** a checklist matching the checks below.
+
+**Verification:** `check.php` runs in Docker (`php:8.3-cli`, PHP isn't installed here) against the local API with a local key: a good answer, a wrong key (`401`), a wrong address, a wrong database secret on the API (`503`), the last good copy used on failure, a vendor name containing HTML coming out escaped, and the key absent from all output. The WordPress example runs with a few stubbed WordPress functions in the same container; a real WordPress install is not part of this plan.
+
+<details><summary>✖ ABORTED 2026-12-20 — the plugin as first planned (kept for the record)</summary>
+
+**File:** new `public_stats/ezzy-public-stats.php`, separate from `partner_routing/` (D12).
+**Shortcodes:**
+
+| Shortcode | Shows |
+|---|---|
+| `[ezzy_stat name="vendors"]` or `name="offerings"`, optional `division="ezzy-well"` | One number |
+| `[ezzy_vendor_offerings_count id="…"]` | One vendor's active offering count |
+| `[ezzy_vendors]`, optional `division`, `bookable`, `limit` | Plain list: name, tagline, city, count |
+
+**Rules:**
+- Server-side `wp_remote_get`, 5-second timeout, longer than the API's own limit (G32). The API address defaults to `https://api.ezzy.ph` and can be overridden by a constant in `wp-config.php`.
+- The API key comes from `EZZY_API_KEY` in `wp-config.php`, not a settings page, so it isn't stored in the site's database. It is sent as `X-API-Key` from PHP only, never printed, logged or put in page source, and with redirects switched off so it can't be passed to another site.
+- A `401` counts as a failure, and shows an admin notice straight away ("API key missing or rejected").
+- A good answer is saved for 5 minutes, and separately as the last good copy. On failure, show the last good copy and wait 60 seconds before trying again, so an outage can't slow every page. With no copy, show nothing. Never show `0` or an error.
+- If the last good copy is over 24 hours old, show a notice in WordPress admin. Otherwise an outage would leave old numbers up with nobody knowing (G3).
+- `limit` on `[ezzy_vendors]` is trimmed in PHP, because the API only accepts 25, 50 or 100.
+- Escape everything with `esc_html`, because vendors write their own names and taglines.
+- The list is unstyled, with class names the site's theme can target.
+
+**Test:** a PHP harness with stubbed WordPress functions, run in Docker (`php:8.3-cli`) because PHP isn't installed here, as the partner-routing plan did: success, timeout, `401`, `503`, bad JSON, missing key, no saved copy, a stale copy, and a vendor name containing HTML.
+
+</details>
+
+### B4 — Access keys, checked before the cache  ⬜ TODO  (approval gate: security)
+**Files:** `api/proxy.ts` (all paths, locally too, D22), `api/lib/keyCache.ts` (pure, unit-tested).
+**Why here:** middleware runs before the CDN cache (F11). A check inside a route would be skipped whenever the answer is already cached.
+
+**How a request is checked:**
+1. `X-API-Key` must be 64 lowercase hex characters, or the answer is `401` with no database call.
+2. Hash it with SHA-256 and look the hash up in the instance's memory. On a miss, call `api_key_lookup` (B1). Remember **valid keys only**, for **60 seconds** (D21). The memory can't grow past the number of active keys, and made-up keys can't push real ones out (G31).
+3. `found: false`: `401`, the same body as a missing key.
+4. `NULL`, a timeout or an error: `503`, never `401`, and nothing is remembered. Log `NULL` clearly as "database secret missing or wrong" (G26).
+5. On a match, log the party's id, label (JSON-encoded) and the path, so the user can see who is calling. **Never log the key or its hash.**
+
+**What follows from this:**
+- Keys live in the database, made in Command (B5). There are no key variables in Vercel and no redeploy to add or remove a party.
+- A revoked key stops working **within about 60 seconds**: each running instance forgets it by then.
+- Staging and production use different keys automatically, because each Command writes to its own database.
+- Rollbacks and old deployments check the same table, so they can't bring a removed key back. That supersedes the host check and rollback warning from 2026-12-11 (G14, G15).
+- The check runs on **every** request, cached or not, so Vercel bills each as a small function run, and the first request with a key waits for one database call. Fine at WordPress's volume; worth watching if a party sends heavy traffic (G21).
+- **If Supabase is down**, callers start getting `503` within about 60 seconds, even for answers still in the CDN. A caller that follows the guide keeps showing its last good copy (G30).
+
+**Replacing a key (no downtime):** create a second key for the party in Command, have them switch, check the log shows no more calls with the old key's id, then revoke the old one. Two active keys may share a name; the first 8 characters tell them apart.
+
+**Test:** units for a right key, wrong key, missing key, wrong length, upper case, a revoked key after 60 seconds, many made-up keys not displacing a valid one, `NULL` giving `503`, and a database failure not being remembered. The cached-answer case can only be proven on staging (S4).
+
+### B5 — "API Keys" tab in Command (root only)  ⬜ TODO  (approval gate: security, cross-app)
+**Design:** the reviewed preview `.plans/previews/command-api-keys/` (screens `list`, `empty`, `create`, `created`, `revoke`; approved by the user on 2026-12-17).
+**Files (`command/`):**
+- `components/settings/ApiKeysSettingsPage/ApiKeysSettingsPage.tsx` (render only), `useApiKeysSettingsPage.ts` (list, create, revoke, the one-time key, the copy state), `ApiKeysSettingsPage.module.css`. Component separation as the skill requires: no `useState` or inline style in the `.tsx`.
+- The create and "key shown once" dialogs are two small components in the same folder, each with its own hook if it holds state. **Revoke reuses `components/ui/DeleteConfirmModal`** with its existing `confirmLabel` option.
+- `services/apiKeys.service.ts`: `listApiKeys()` through the signed-in client (row security, D18), and `createApiKey(label)` / `revokeApiKey(id)` through the route below. Hand-written `ApiKeyRow` type.
+- `app/api/api-keys/route.ts`:
+  - `POST { label }`: `verifyCommandCaller()` (`lib/commandAuth.server.ts:55`), refuse with `403` unless `isRoot`; trim the label to 1–100 characters; make the key with `crypto.randomBytes(32).toString("hex")`; store its SHA-256 hash, the first 8 characters and `created_by` with the admin client (`lib/supabase/admin.ts`); return the key **once** with `Cache-Control: no-store`.
+  - `PATCH { id }`: same root check; set `revoked_at` and `revoked_by` where `revoked_at is null`; `404` if no such active key.
+  - Never logs, stores or echoes the key afterwards. Error answers never include it.
+- `lib/apiKeyMaterial.ts`: the pure key, hash and prefix helpers, with tests.
+- `components/settings/SettingsPage/SettingsPage.tsx` and `useSettingsPage.ts`: an "API Keys" tab, **shown only to root**. `isRoot` is passed down from `AppShell` as `UsersPage` gets it (`components/layout/AppShell/AppShell.tsx:100`, `:105`). The real boundary is the route and row security; hiding the tab is only tidiness.
+- Preview findings to apply: all five tabs at least 44px tall, and the active tab scrolled into view on a phone (preview F1, F2). Copy changes to "Copied" only after the clipboard write succeeds, and is announced to screen readers (F4).
+
+**Behaviour that must hold:**
+- The created-key dialog has no close button and doesn't close on a click outside; only "I've copied it" ends it, and the key is dropped from memory then.
+- After create or revoke, the list reloads from the database rather than being edited in place.
+- A failed create or revoke shows the error and leaves the list unchanged.
+
+**Tests:** `node --test` for `apiKeyMaterial` (64 hex characters, hash matches the API's, prefix is the first 8, two keys differ) and a source check that the route file never passes the key to a log. Live checks: M1 below.
+
+## IMPORTANT
+
+### I1 — Firewall rate limit  ⬜ TODO
+Vercel dashboard, `api` project: 100 requests per 60 seconds per IP on `/v1/`. Start in **log** mode, confirm WordPress stays well below it, then switch to **deny**. Counters are per region, so this is a brake, not an exact limit (F5). Billed by usage. The limit is per address, not per party; Pro can't count by header unless the project is a Priority project.
+
+### I2 — Workspace wiring and docs  ⬜ TODO
+- `.gitignore` (root): add `api/`. Without it the root repository would pick up the new app's files.
+- `api/AGENTS.md`, `api/README.md`, including the endpoint reference.
+- `.claude/skills/core-rules/SKILL.md`: workspace table. `auto-git` (including `scripts/auto-commit.sh`) and `commit-drafting`: their project lists need `api`. Each has a `.codex/skills/` copy to match (G4).
+- `architecture/`: `overview.md` (app, domains), `portals.md`, `auth-and-roles.md` (two open `anon` functions plus three that need the API's secret, lines 624, 801 and 823), `schema.md` (migration row), `production-env-checklist.md` (new variables and the Vault secret, names only).
+- Core rules: clarify that "never implement custom authentication" is about user sign-in (D17).
+- `architecture/schema.md` (`api_keys`, its trigger and grants), `auth-and-roles.md` (root-only policy, `api_key_lookup`), `portals.md` (Command's API Keys tab), `command/README.md` (the route).
+- `api/README.md`: the `/v1` change rule (new fields may be added; removing or renaming anything means `/v2`) the `401` and `503` meanings for callers (G23), and how to replace a key (B4).
+
+## FINDINGS
+- **F1 [doc] File caching can't work on Vercel.** Function disk is read-only; `/tmp` belongs to one instance and is lost with it. [Vercel runtimes](https://vercel.com/docs/functions/runtimes)
+- **F2 [doc] Vercel's CDN caches `200` and `404`, but not `400` or `5xx`,** and not requests carrying an `Authorization` header. That is why the key is sent as `X-API-Key`. [CDN cache](https://vercel.com/docs/caching/cdn-cache)
+- **F3 [doc] The full URL with its query string is part of the cache key,** and each deployment starts with an empty cache. [Purge docs](https://vercel.com/docs/caching/cdn-cache/purge)
+- **F4 [doc] Tags can be cleared by CLI, REST or code,** scoped to project and environment. Some users report clears not taking effect ([thread](https://community.vercel.com/t/cache-tag-purge-not-working-on-vercel/26992)), so S5 proves it before the later plan relies on it.
+- **F5 [doc] Firewall counters are per region;** Pro has fixed windows from 10 seconds to 10 minutes. [WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)
+- **F6 [inferred] Worst-case age on a WordPress page is about 11 minutes:** 5 + 1 at the CDN plus 5 in WordPress, and longer if the site has its own page cache. A newly suspended vendor can stay visible that long, or for as long as an outage lasts, because WordPress then shows its last good copy.
+- **F7 [code] `/v1/offerings/{id}` can't be tagged with its vendor,** because `get_public_offering` doesn't return the vendor's ID. Harmless now. The later cache-clearing plan must clear `catalogue` or extend that function.
+- **F8 [code] Division totals can add up to less than the overall total:** `vendors.division_id` may be null for older vendors.
+- **F9 [code] The partner-routing plugin in this repo is not the version its plan says is live.** Root commit `eaa5e5a` (2026-09-18, "Updated plans for referral") took `partner_routing/ezzy-partner-routing.php` from 1.3.0 back to 1.2.2 and removed the 30-day referral cookie and the code that captures `ezzy_referral_code`. Its plan says 1.3.0 was deployed on 2026-09-17. Which one is live wasn't checked. Out of scope and not touched. **Don't upload the repo copy until that's settled:** it could stop affiliate referral tracking on ezzy.ph.
+- **F10 [doc] The CDN cache is separate in each Vercel region.** Each region fetches its own first copy. WordPress calls from one server, so it should mostly use one region.
+- **F11 [doc] The firewall and routing middleware both run before the cache** ([middleware](https://vercel.com/docs/routing-middleware), [firewall rules](https://vercel.com/docs/vercel-firewall/vercel-waf/rule-configuration)). A check inside a route handler does **not** run on a cached answer. So the key check lives in middleware (B4), and S4 proves it.
+
+## HOW CACHING WORKS
+| Layer | Where | How long | What it does |
+|---|---|---|---|
+| 1. The caller | Its own cache: transients in WordPress, a file or memory elsewhere, as the guide asks (B3) | 5 minutes, plus a last good copy | Most page views never call the API |
+| 2. Vercel CDN | Vercel's network, in front of the `api` app, per region | 5 minutes, then up to 1 more while it refreshes | Answers without touching Supabase. Only the key check runs first, on every request |
+| 3. Supabase | The database | Not a cache | Asked only when layer 2 has nothing fresh |
+
+All parties share the same cached copy, because they all get the same data.
+
+Our code only sets response headers (`lib/respond.ts`). There is no cache server, file or scheduled job. The CDN copy is cleared by expiry, by a new deployment, or by tag.
+
+## DECISIONS
+Resolved by the user on 2026-12-11, except where a later date is given.
+- D1 (Q1) Data exposed → **public data only**.
+- D2 (Q2) Caller → **servers only**, never a browser: WordPress first, then any party given a key.
+- D3 (Q3, Q9) Freshness → **about 5 minutes, timer only**; responses are tagged now so clearing on change can come with Booker's move.
+- D4 (Q4) Home → **new app and Vercel project**.
+- D5 (Q5) Database access → **public key plus approved functions**.
+- D6 (Q7) Direct calls to the functions on Supabase → ~~accepted~~ **closed with a secret for every new function** (changed by the user 2026-12-11, once keys were required). The two existing functions stay open for Booker's share pages.
+- D7 (Q6) Cache → **Vercel CDN only**; no Redis, no files.
+- D8 (Q8) Access → ~~open, with a firewall limit~~ **a key per party, plus the firewall limit** (changed by the user 2026-12-11).
+- D9 (Q10) Endpoints → **the three proposed plus `/v1/vendors`**.
+- D10 (Q11) Counted vendor → **active with at least one active offering**. The user confirms there are no test vendors in production.
+- D11 (Q14, Q15) Vendor list → **active vendors only**, optional `bookable` filter, **with a `status` field** at the user's request. Because only active vendors are listed, `status` is always `"active"` today. Listing pending or suspended vendors would be a new decision that changes B1.
+- D12 (Q13) WordPress → ~~a new separate plugin~~ **superseded by D23**.
+- D13 (Q12) Booker's move → **a separate later plan**.
+- D14 (Q16) List → **division filter, sorted by name, 50 per page, 100 at most**. Refined in review: page sizes are 25, 50 or 100 (G1).
+- D15 Keys → ~~made by hand, hash stored as a Vercel variable, removed by redeploying~~ **replaced by D18–D21 on 2026-12-17**: keys are made and revoked in Command and checked against the database. Still one key per party, only the hash stored, sent as `X-API-Key`.
+- D16 Scope of keys → **every endpoint needs one**, and every key can read every endpoint.
+- D17 Core rule "never implement custom authentication" → **exception, taken from the user's request for keys; confirmed by the user's approval on 2026-12-20**. It covers both the API checking keys and Command creating them. These keys identify other servers. User sign-in stays with Supabase Auth.
+- D18 Who manages keys → **root only** (the user, 2026-12-17). Row security shows them to root only, and Command's route refuses anyone else.
+- D19 Key scope → **read only for now** (the user, 2026-12-17). `scope` is a column with one allowed value; write access is a later plan that widens it.
+- D20 Expiry and "last used" → **neither** (the user, 2026-12-17). Keys last until revoked; the API's logs show which party called.
+- D21 Revocation delay → **up to 60 seconds** (the user, 2026-12-17), from each instance remembering lookups for that long.
+- D22 Keys locally → **required** (the user, 2026-12-17). Local Command makes local keys in the local database.
+- D23 WordPress → **no plugin from us; a guide with tested examples instead** (the user, 2026-12-20). The site's developer, or any PHP party, builds their own integration. B3 rewritten; the plugin is aborted.
+
+## DEFERRED
+- Cache clearing from database changes, CORS and Booker's move: the later plan. Its natural first step is the two share pages, which use only public data. Those pages run in the browser and can't hold a key, so Booker would have to call the API from its own server.
+- Redis: only if per-caller counters or quotas are ever needed.
+- Pre-existing in Command, noted by the preview and not fixed here: every Settings tab is titled "Notification Settings" (`command/lib/navigation.ts`, preview F3).
+
+## Execution order
+One stage at a time, with a report after each.
+1. **B1:** write the migration and test. 👤 applies it locally and creates the local `public_api_secret`; 🤖 runs the test.
+2. **B5:** the Command tab, then M1.1–M1.4. It comes before the API because the API can't be tested without a key (G27).
+3. `.gitignore` line from I2 **first**, then **B2 and B4 together**: the app, checked against the local database with a key from stage 2, then M1.5–M1.6.
+4. **B3:** write the guide and examples, then run `check.php` against the local API with that key.
+5. **I2:** docs.
+6. **Staging release.**
+7. **Production release**, always last.
+
+### M1 — Local checks (🤖, local only)
+| # | After stage | Check |
+|---|---|---|
+| M1.1 | 2 | Signed in as root: the tab shows; create a key; it appears once, Copy works, and it's in the list with its first 8 characters |
+| M1.2 | 2 | Signed in as an admin who isn't root: no tab; a direct `POST` or `PATCH` to the route gets `403`; the list query returns no rows |
+| M1.3 | 2 | The key appears in no log, no response after the first, and no database column |
+| M1.4 | 2 | Light and dark, desktop and 390px: matches the preview, tabs 44px, the new tab reachable |
+| M1.5 | 3 | The key reads all four endpoints; after revoking it in Command, the API refuses it within 60 seconds |
+| M1.6 | 3 | With a wrong `PUBLIC_API_DB_SECRET`, a valid key gets `503`, not `401`, and the log says why |
+
+## Release
+Order in each environment: database and its secret, then API and Command (Command makes the key the checks need), then the checks, then the guide is handed over. Nothing live depends on the new parts until a caller uses them, so stopping between steps is safe.
+
+### Staging (production untouched throughout)
+| # | Who | Step | Check | Status |
+|---|---|---|---|---|
+| S1 | 👤 | In `backbone/`: `npx supabase migration list --linked`, then `npx supabase db push --linked --dry-run`, then `npx supabase db push --linked` | ⛔ Only `20261220000001` pending | ⬜ |
+| S1b | 👤 | In the staging SQL editor: `select vault.create_secret('<openssl rand -hex 32>', 'public_api_secret', 'staging');` | ⛔ One row with that name | ⬜ |
+| S2 | 👤 | Create the Vercel project with a custom `staging` environment, as Vendor's project has (`architecture/overview.md`). Set the B2 variables **for staging only**. Add `staging-api.ezzy.ph` and its DNS record. Turn off Vercel Authentication for that domain (G5) | ⛔ Values point to staging; `curl` with no key gets our JSON `401`, not a Vercel login page. Vercel's automatic first Production build is expected to **fail** on the missing variables; leave it | ⬜ |
+| S3 | 👤 | Deploy `api` to staging, then deploy Command to staging | ⛔ Command's version visible in its footer. Record both deployments and commits here for P1 | ⬜ |
+| S3b | 👤 | In staging Command, as root, create two keys: "Guide check (staging)" and "Test key". Keep them in your password manager | ⛔ Both listed as Active | ⬜ |
+| S4 | 👤 + 🤖 | All endpoints: `200`, `400`, `404`; no contact details; totals match read-only SQL; second request shows `x-vercel-cache: HIT`. **Then, while that answer is cached: no key → `401`, wrong key → `401`.** The deployment's own `*.vercel.app` address with no key → refused, by our `401` or Vercel's login. `get_public_stats`, `get_public_vendors` and `api_key_lookup` called on Supabase with only the public key → `null`. "Test key" works, then gets `401` within 60 seconds of being revoked in Command, with no redeploy. A staging admin who isn't root sees no tab. The key appears in no log. 👤 supplies the test keys through the shell, never in a file or chat | ⛔ All green | ⬜ |
+| S5 | 👤 + 🤖 | Clear one tag with `vercel cache invalidate --tag stats` and watch `x-vercel-cache` | Result recorded; a failure doesn't block this release | ⬜ |
+| S6 | 👤 | Add the firewall rule (I1), log mode then deny | ⛔ Over the limit is refused; normal use isn't | ⬜ |
+| S7 | 👤 + 🤖 | `check.php` against `staging-api.ezzy.ph` with the "Guide check (staging)" key, then with a wrong address and a wrong key | ⛔ Good answers; last good copy used on failure; key absent from all output | ⬜ |
+
+⛔ **Staging fully green before anything touches production.** S7 runs in Docker, as in B3.
+
+### Production (last stage)
+| # | Who | Step | Check | Status |
+|---|---|---|---|---|
+| P1 | 👤 + 🤖 | `migration list` on both projects. Compare Command's production commit with the staging one from S3 | ⛔ Production = staging minus `20261220000001`. ⛔ The Command difference is **only this plan's changes**; anything else needs the user's OK first, because Promote would release it too (G33) | ⬜ |
+| P2 | 👤 | In `backbone/`: `npx supabase db push --project-ref <prod> --dry-run`, then the same without `--dry-run` | ⛔ Only `20261220000001` listed; then `api_keys` and the five functions exist | ⬜ |
+| P2b | 👤 | Create the production `public_api_secret`, with a **new** value | ⛔ One row with that name | ⬜ |
+| P3 | 👤 | Set the **production** variables, **Promote** the tested staging deployment, then add `api.ezzy.ph`, its DNS record and the firewall rule. Then **Promote** the tested staging Command | ⛔ Promote rebuilds with production variables | ⬜ |
+| P3b | 👤 | In production Command, as root, create "Ezzy website (WordPress)" when its developer is ready | ⛔ Listed as Active | ⬜ |
+| P4 | 👤 + 🤖 | Repeat S4, read-only, using a temporary production key that is then revoked | ⛔ Totals match **production**, not staging | ⬜ |
+| P5 | 👤 | Send the website's developer the guide and the production key, through a password manager or one-time link | ⛔ Handed over. Building and releasing their side is theirs and doesn't hold this plan open | ⬜ |
+
+**Undo:** revoke the affected keys in Command, then roll back the Vercel deployments. The table and functions can stay, as nothing else uses them. To shut the API at once without a deploy, revoke every key in Command.
+
+## REVIEW (2026-12-11)
+Gaps found by re-reading the plan against the code and Vercel's docs. All are folded into the items named.
+- **G1 Valid requests could bypass the cache.** Free `limit` and `offset` values allowed about a million different addresses, each reaching the database. Now three page sizes and 200 pages (B2). Random valid UUIDs can still do this; the firewall limit is the brake (I1).
+- **G2 An answer could have been frozen at build time.** Routes are now explicitly dynamic (B2).
+- **G3 A long outage would have been invisible,** because the plugin hides it by design. Added the admin notice (B3); since D23, the guide tells callers to alert an admin.
+- **G4 Workspace lists were missed:** `auto-git` and `commit-drafting` name each project (I2).
+- **G5 Vercel's login wall would have blocked WordPress on staging.** This happened to the affiliate app (`architecture/affiliate-staging-guide.md` §2). Added to S2.
+- **G6 Production variables were being set during the staging stage,** against the release rules. Moved to P3.
+- **G7 P2 pointed at a runbook whose nearby steps reset a database.** Replaced with the exact push command.
+- **G8 The plan didn't say how PHP would run.** Docker (B3), now for the guide's examples.
+- **G9 `stale-if-error` can't easily be tested.** Superseded by G30: it was removed. The plugin's last good copy is the safeguard that is tested.
+- **G10 Only WordPress was covered for outages.** Other callers get a plain `503` and must handle it; say so in the API README.
+- **G11 A public vendor directory is new exposure.** Some vendors may trade under a personal name. The user should confirm the vendor terms allow a public listing **before P3**.
+- **G12 `.gitignore` had to come before the new folder.** Order fixed in stage 2.
+- **G13 Still unproven:** the SQL has not been run. Stage 1 covers it.
+
+Added with the access keys (2026-12-11):
+- **G14 Old deployments would keep accepting removed keys,** because each keeps the variables it was built with. Closed by the host check (B4).
+- **G15 A rollback brings removed keys back.** Warning added to B4.
+- **G16 Keys alone wouldn't have controlled access,** because the new functions could be called on Supabase with Booker's public key. Closed by D6.
+- **G17 If the key check didn't run on cached answers, anyone could read them.** Vercel documents that it does (F11). S4 must prove it; **if it fails, stop the release.**
+- **G18 Changing the database secret has a short gap** where the API and the database disagree. Cached answers and the plugin's last good copy cover WordPress; other parties may see `503` until the redeploy finishes.
+
+
+Added with Command key management (2026-12-17):
+- **G19 The release order had to change:** the staging checks need a key, and keys now come from Command. Command now deploys before the checks (S3, S3b) and before WordPress (P3b).
+- **G20 G14 and G15 are superseded:** every deployment checks the same table, so old deployments and rollbacks can't revive a key.
+- **G21 Every request runs the key check,** so there is a small cost per request even when the answer is cached. Accepted at current volume (B4).
+- **G22 Command's write route is the only way to create or revoke a key,** so it carries the root check, not the page. M1.2 tests it directly.
+- **G23 Callers need to know how `/v1` changes and what `401` and `503` mean.** Added to the API README (I2).
+- **G24 A `db reset` locally wipes the Vault secret and every local key.** Noted in RESUME HERE; re-create both after a reset.
+
+Third review, of the 2026-12-17 revision (2026-12-20):
+- **G25 The update guard blocked deleting users.** `on delete set null` is an update, so the guard refused it, and Command's user delete (`command/app/api/users/route.ts:231`) would have failed for anyone who made or revoked a key. Reproduced on session-only local tables; the narrower guard passed and still refused un-revoking. Test cases added (B1).
+- **G26 A wrong database secret looked like a bad key.** Both gave `NULL`, so every caller would have got `401`. The lookup now has three distinct answers (B1, B4, M1.6).
+- **G27 The API was tested before a key could exist.** Command's tab moved ahead of it (Execution order).
+- **G28 The migration number was older than the newest migration.** Renumbered to `20261220000001`.
+- **G29 S4 still expected `404` on `*.vercel.app`** after the host check was dropped. Corrected.
+- **G30 The 24-hour outage promise was false.** The key check needs Supabase, so cached answers stop about a minute into an outage. `stale-if-error` removed and F6 corrected; the plugin's last good copy covers WordPress.
+- **G31 Made-up keys could push valid ones out of memory.** Only valid keys are remembered (B4).
+- **G32 Timeouts didn't fit:** the plugin gave up at 3 seconds while the API could take 10. Now 2 seconds per database call and 5 in the plugin.
+- **G33 Promoting Command could release unrelated work.** Parity check added (S3, P1).
+- **G34 Replacing a key had no steps** after the Command revision. Added (B4, I2).
+- **G35 "Only the service reads the database secret" was wrong;** the key check needs it too. One shared file now reads it (B2).
+- **G36 Stale wording:** function counts, "read-only functions" and decision dates corrected.
+
+Plugin replaced by a guide (2026-12-20, D23):
+- **G37 Without our plugin, the safeguards were the site's job.** The last good copy, the 60-second back-off, escaping, the `401` and 24-hour alerts and keeping the key out of the database are now rules in the guide, each shown in the examples (B3).
+- **G38 Untested sample code would teach mistakes.** The examples are real files, run against the local API and staging (B3, S7), not snippets pasted into prose.
+- **G39 The plan can't promise what the website shows.** P5 now ends at handing over the guide and key; the site's own build and release are its developer's.
+
+## Verification
+- **Machine:** SQL test (B1); `tsc --noEmit`, lint, build and unit tests (B2, B4, and in `command/` for B5); `check.php` on the guide's examples in Docker (B3).
+- **Needs local runtime:** M1 (Command tab, roles, revocation timing).
+- **Needs staging:** CDN caching, the key check on cached answers, tag clearing, the firewall and the guide's examples against the hosted API (S7). `next dev` can't show any of these.
+
+## Docs
+Filled in when the plan closes. Expected files are listed in I2.
