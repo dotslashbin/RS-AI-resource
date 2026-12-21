@@ -1164,7 +1164,7 @@ A vendor group therefore reads "₱3,152.16 to transfer" above "2 payouts · ₱
 - Optimistic updates on all mutations; snapshot restore + toast on failure
 
 #### Settings Page (fully wired)
-Accessible via the Sidebar's Settings button; **four tabs** (`SettingsPage` owns tab state, each tab is its own component under `components/settings/<Name>/` with a `.tsx` + hook + `.module.css`). *(This line previously said "two tabs" while listing three — corrected 2026-08-10.)*
+Accessible via the Sidebar's Settings button; **four tabs, plus a fifth for root** (`SettingsPage` owns tab state, each tab is its own component under `components/settings/<Name>/` with a `.tsx` + hook + `.module.css`). *(This line previously said "two tabs" while listing three — corrected 2026-08-10.)*
 
 - **Notification Types tab** — table of all 7 notification types with label, description, target portal, and an on/off toggle. Toggle updates `notification_type_settings.is_enabled` — disabling a type suppresses all future notifications of that type platform-wide (does not delete existing rows).
 - **Divisions tab** (2026-07) — full CRUD over the `divisions` lookup table: add a division (name → slug auto-derived, kebab-case), inline-rename, and toggle active/disabled. This is the first true add/edit/disable lookup-table admin UI in command (Notification Types only ever toggles pre-seeded rows). Disabling a division hides it from new vendor selection without touching existing vendor associations; hard delete isn't exposed in the UI (the DB FK is `ON DELETE RESTRICT` while any vendor references it).
@@ -1175,8 +1175,9 @@ Accessible via the Sidebar's Settings button; **four tabs** (`SettingsPage` owns
   - The tab states that **changes affect future payments only**. Since 2026-09-11 it also says what is now true: a saved payout changes afterwards **only** if staff correct it from Payouts, and every correction is logged (see `schema.md` → `booking_transaction_corrections`).
 
 - **Password tab** (2026-08-10, `components/settings/SecuritySettingsPage/`) — change your own password. Not an admin tool: it acts on the signed-in user only, never on another account. See `auth-and-roles.md` → "Changing a password while signed in".
+- **API Keys tab** (2026-12-20, **root only**, `components/settings/ApiKeysSettingsPage/`, `.plans/2026-12-11-public-api-app.md` B5) — make and revoke the keys outside servers use to read the `api/` app. Creating asks for a label and shows the full key **once**, with a copy button; the list shows label, the key's first 8 characters, who made it and when, and who revoked it. Revoking asks for confirmation and can't be undone; the key stops working within about a minute. Writes go through `app/api/api-keys/route.ts` (service role, root-checked). The tab is hidden from admins, and RLS lets only root read `api_keys`. Tabs scroll sideways on a phone.
 
-All four tabs are reachable by anyone who reaches the command portal at all — access control is enforced at the command login gate (`admin`/`root` only) and by RLS on the underlying tables, not by a separate per-page role check.
+The first four tabs are reachable by anyone who reaches the command portal at all (API Keys is root only, above) — access control is enforced at the command login gate (`admin`/`root` only) and by RLS on the underlying tables, not by a separate per-page role check.
 
 #### Transactions Page (mock)
 - Full transaction table with search, filter panel, sorting, and pagination
@@ -1210,6 +1211,7 @@ All four tabs are reachable by anyone who reaches the command portal at all — 
 | Vendor KYC review (approve/reject packet + notes) | ✅ Supabase-wired — in `VendorViewModal`; activation requires an approved packet (UI + DB trigger, 2026-09-30); reject of an active vendor prompts to suspend |
 | In-app notifications | ✅ Live — bell icon, panel (main + archive views), Realtime delivery + arrival toast, optimistic read/archive/delete |
 | Notification Type Settings | ✅ Live — platform-wide enable/disable per notification type |
+| API Keys (root) | ✅ Live locally 2026-12-20 (staging/production per `.plans/2026-12-11-public-api-app.md`) — make and revoke keys for the `api/` app |
 | Flag Queue (resolve booking disputes) | ✅ Supabase-wired — `disputes.service.ts` + `resolve_booking_dispute()` |
 | Payouts (release vendor payouts) | ✅ Supabase-wired — `payouts.service.ts`; redesigned 2026-09-10 (five disjoint buckets, search + filters, vendor-grouped release, filter-aware print/PDF). Bucket counts and totals come from `command_payout_bucket_totals()` |
 | **Mark Paid review + payout statements** | ✅ Live locally 2026-09-13 (staging/production per the plan's rollout) — `MarkPaidModal` over `preview_payout_statements()` / `release_payouts_with_statements()`: one statement per vendor, fingerprint-verified confirmation, one blocked vendor blocks the run, each vendor-admin emailed the stored statement |
@@ -1364,6 +1366,23 @@ production 2026-12-09 with plans 1–3):
   "Change in Settings") instead of "contact Ezzy support". Server side in `auth-and-roles.md` → "Affiliate payout
   self-entry". Since `.plans/2026-12-08-affiliate-payout-own-key.md` the details are encrypted with their own key,
   `AFFILIATE_PAYOUT_ENCRYPTION_KEY` (affiliate + Command), not the vendor key.
+
+---
+
+## Ezzy API (`./api`)
+
+A read-only JSON API at `api.ezzy.ph` for outside **servers**, the WordPress site first
+(`.plans/2026-12-11-public-api-app.md`; local ✅ 2026-12-21, staging and production ⬜). Not a portal:
+no pages, no sign-in, no browser callers. Reference: `api/README.md`; callers' guide with tested PHP
+and WordPress examples: `api/docs/php-guide.md`.
+
+- **Four `GET` endpoints:** `/v1/stats` (bookable vendors and active offerings, overall and per
+  division), `/v1/vendors` (paged list of active vendors), `/v1/vendors/{id}/offerings`,
+  `/v1/offerings/{id}`. The last two return the same public fields as booker's share pages.
+- **Keys** from Command's API Keys tab (root), checked in `proxy.ts` before Vercel's CDN cache.
+  Answers are cached 5 minutes at the CDN; callers must cache too (the guide requires it).
+- **Read only.** Writing is a later plan (D19). Moving booker's share pages onto the API, and clearing
+  the cache when a vendor changes, are also later plans (D3, D13).
 
 ---
 

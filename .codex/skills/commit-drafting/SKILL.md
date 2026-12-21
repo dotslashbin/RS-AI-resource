@@ -29,7 +29,7 @@ means a careless `git add .` commits someone else's work.
 ## 1. One draft per repository
 
 ⚠️ **This workspace is not a monorepo.** Each app folder — `booker/`, `vendor/`, `command/`,
-`ezzy-booker-mobile/`, `ezzy-vendor-mobile/` — is **its own git repository**, and the root repo
+`affiliate/`, `api/`, `backbone/`, `ezzy-booker-mobile/`, `ezzy-vendor-mobile/` — is **its own git repository**, and the root repo
 tracks only `architecture/`, `.plans/`, `.claude/`, `.codex/` and the top-level Markdown. The
 root `.gitignore` excludes the app folders outright.
 

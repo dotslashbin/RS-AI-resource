@@ -625,7 +625,7 @@ $$;
 
 RLS is the *row* filter, but it only runs **after** PostgREST passes the table-level privilege check. The `public`-schema defaults grant the API roles no DML, so every table needs explicit `GRANT`s (see `20260620000001_api_role_grants.sql`):
 
-- **`anon`** — no table privileges (no policy targets anon; unauthenticated requests read nothing). The only things `anon` can do are **execute `get_public_offering(uuid)` and `get_public_vendor_offerings(uuid)`** (see "Public shared-offering read" below), each of which returns a fixed whitelist, never a table.
+- **`anon`** — no table privileges (no policy targets anon; unauthenticated requests read nothing). The only things `anon` can do are **execute `get_public_offering(uuid)` and `get_public_vendor_offerings(uuid)`** (see "Public shared-offering read" below), each of which returns a fixed whitelist, never a table. Since `20261220000001`, `anon` can also execute `get_public_stats()`, `get_public_vendors(…)` and `api_key_lookup(text)`, but these return `NULL` unless the request carries the API's database secret (see "API keys for outside servers" below).
 - **`authenticated`** — only the operations each table's RLS policies permit (never `TRUNCATE`); RLS then narrows to the allowed rows.
 - **`service_role`** — full DML (trusted server-side role; bypasses RLS).
 
@@ -798,6 +798,37 @@ The second anon-callable function: a vendor's public page, opened from a shared 
 
 ---
 
+### API keys for outside servers (`api/`, 2026-12-20)
+
+`.plans/2026-12-11-public-api-app.md`. The read-only API at `api.ezzy.ph` lets other **servers**
+(the WordPress site first) read active vendors and offerings. It is the one approved exception to
+"no custom authentication" (D17): these keys identify a server, not a person. People still sign in
+only through Supabase Auth, and nobody signs in to `api/`.
+
+- **Keys** are 64 random hex characters, made and revoked by **root** in Command
+  (Settings → API Keys, `command/app/api/api-keys/route.ts`, service role, `verifyCommandCaller().isRoot`).
+  The full key is shown once. `api_keys` stores only its SHA-256 hash and first 8 characters.
+- **`api_keys` access:** select policy "command root reads api keys" (`is_active()`,
+  `is_portal_member('command')`, `has_role('root')`). `authenticated` has `SELECT` only.
+  `service_role` has `SELECT, INSERT` and `UPDATE (revoked_at, revoked_by)` only, after a
+  `revoke all`. Nobody can delete a key; the trigger `api_keys_guard_update` stops a revoked key
+  from being restored or re-attributed (it still lets `on delete set null` clear a user's name).
+- **The database secret:** `is_public_api_caller()` (internal, executable by nobody) compares the
+  request's `x-public-api-secret` header with the Vault secret `public_api_secret`. It fails closed:
+  no secret, or one shorter than 32 characters, means false. The Vault secret is created by hand in
+  each environment, never in a migration; a `db reset` removes it.
+- **The key check:** `api_key_lookup(hash)` returns `NULL` without the database secret,
+  `{"found":false}` for an unknown or revoked key, or `{"found":true,"id","label","scope"}`.
+  The API turns `NULL` into `503` (its configuration is wrong), never `401`.
+- **Where the check runs:** `api/proxy.ts`, before Vercel's CDN cache, so cached answers need a valid
+  key too. A valid key is remembered for 60 seconds per instance, so a revoked key stops working
+  within about a minute.
+- **What it exposes:** the same public fields as the share pages, plus totals and a paged list of
+  active vendors (name, tagline, city, province, division, active-offering count). No phone, email,
+  address or non-active vendor. No key can write; writing would need its own plan (D19).
+
+---
+
 ## What Each Portal Can See
 
 | Table | Booker | Vendor Admin | Command Admin |
@@ -817,7 +848,9 @@ The second anon-callable function: a vendor's public page, opened from a shared 
 **Signed out (`anon`):** no table at all. Two functions: `get_public_offering(uuid)` returns the
 public fields of one active offering of an active vendor, and `get_public_vendor_offerings(uuid)`
 returns an active vendor's public header and its active offerings (see "Public shared-offering
-read" and "Public shared-vendor read").
+read" and "Public shared-vendor read"). Three more, `get_public_stats()`, `get_public_vendors(…)`
+and `api_key_lookup(text)`, are executable by `anon` but answer `NULL` to anyone without the
+`api/` app's database secret.
 
 ---
 
@@ -836,7 +869,7 @@ If a new portal or role is ever needed:
 
 - `SUPABASE_SERVICE_ROLE_KEY` bypasses all RLS. It must never appear in client-side code, `.env.local` committed to version control, or any `NEXT_PUBLIC_` variable.
 - The service-role client (`lib/supabase/admin.ts` in the vendor portal) is used exclusively in server-side Route Handlers (e.g., the registration endpoint). It must never be imported in client components.
-- The `anon` key (used when no user is logged in) should only be able to read truly public data. Since 2026-11-29 that is exactly two functions, `get_public_offering(uuid)` (shared offering links) and `get_public_vendor_offerings(uuid)` (shared vendor links); every table still requires an authenticated session. Any new anon-callable function is a security change under the approval gates.
+- The `anon` key (used when no user is logged in) should only be able to read truly public data. Since 2026-11-29 that is exactly two open functions, `get_public_offering(uuid)` (shared offering links) and `get_public_vendor_offerings(uuid)` (shared vendor links); every table still requires an authenticated session. Since 2026-12-20 (`20261220000001`) three more are executable by `anon` but **closed by a secret**: `get_public_stats()`, `get_public_vendors(…)` and `api_key_lookup(text)` return `NULL` unless the request's `x-public-api-secret` header matches the Vault secret `public_api_secret`, which only the `api/` app holds. Any new anon-callable function is a security change under the approval gates.
 - Session handling is **client-side for all auth gating**: these are implicit-flow SPAs, so the Supabase browser client persists and refreshes the session in the browser, and the `useAppShell` hooks drive every access decision on the client. Do not implement custom session management.
 - ⚠️ **Corrected 2026-08-25 — there IS middleware, and it does refresh cookies.** This bullet previously said the apps have "no `middleware.ts`" and that `@supabase/ssr` server clients are "not [used] for middleware-based cookie refresh". Both halves were wrong. **Next 16 renamed middleware to `proxy.ts`**, and all three portals ship an identical one (`vendor/proxy.ts`, `booker/proxy.ts`, `command/proxy.ts`): it builds a `createServerClient`, calls `await supabase.auth.getUser()` to refresh the session cookie, and returns `NextResponse.next({ request })` on a catch-all matcher (`/((?!_next/static|_next/image|favicon.ico).*)`). A build prints it as `ƒ Proxy (Middleware)`. It performs **no redirect and no rewrite**, and never touches the query string — so it is a cookie-refresh layer, not a routing or gating layer, and the client-side gating above is still the whole story for access control. Grepping for `middleware.ts` will find nothing; grep for `proxy.ts`.
 - `prevent_status_self_update()` is a DB trigger that blocks any non-admin from changing their own `status_id` via a direct update, even if they have an authenticated session.

@@ -49,6 +49,22 @@ staging**), `CSP_REPORT_ONLY`, `NEXT_SHOW_VERSION`, `NEXT_PUBLIC_APP_VERSION`.
 Vercel supplies `VERCEL`, `VERCEL_PROJECT_PRODUCTION_URL`, `NODE_ENV`. `PW_TEST` is
 Playwright-only.
 
+### The `api` app (`api.ezzy.ph`, its own Vercel project)
+
+A separate list, because it shares almost nothing with the four apps above
+(`.plans/2026-12-11-public-api-app.md`):
+
+| Variable | Type | Notes |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | config | Same environment's project |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | config | The public key, nothing stronger |
+| `PUBLIC_API_DB_SECRET` | 🔒 **secret** | Must equal the Vault secret `public_api_secret` **in the same environment's database**, created there by hand |
+
+`SUPABASE_SERVICE_ROLE_KEY` must **not** be set on it. A Vercel build with any of the three
+missing fails on purpose. A wrong or missing Vault secret doesn't fail the build: every call
+gets `503` (and the log says "database secret missing or wrong"). Staging and production each
+need their own secret; never copy one between them.
+
 ---
 
 ## Per-variable warnings, each from a real failure

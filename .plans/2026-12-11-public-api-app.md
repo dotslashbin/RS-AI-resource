@@ -14,11 +14,11 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-21, end of stage 4)
-- **Done so far:** design, reviews and preview; stage 1 (B1, `backbone` c94ee81); stage 2 (B5, `command` 4cc30b8); stage 3 (B2 + B4, the `api/` app); stage 4 (B3, the PHP guide and examples in `api/docs/`). **`api/` still has no git repository**: the user runs `git init` and commits it from the stage 3 draft plus `docs/`.
-- **Live where:** local: B1 applied with `public_api_secret`, Command tab, `api/` · staging nothing · production nothing
-- **Next:** stage 5, I2: `api/README.md` (endpoint reference, linking `docs/php-guide.md`) and `api/AGENTS.md`; the workspace lists (core rules, `auto-git` script and skill, `commit-drafting`, their `.codex` copies); `architecture/` docs; the custom-authentication wording (D17).
-- **Watch out for:** `api/.env.local` holds the local secret (mode 600, ignored by git); rebuild it from the local Vault after a `db reset`. `check.php` reaches a local API through `host.docker.internal` (`--add-host=host.docker.internal:host-gateway`); `--network host` does not work on this machine.
+## ▶ RESUME HERE (updated 2026-12-21, end of stage 5)
+- **Done so far:** stages 1–5, all local: B1 (`backbone` c94ee81), B5 (`command` 4cc30b8), B2 + B4 + B3 (the `api/` app with its guide), I2 (docs and workspace lists). **`api/` still has no git repository**: the user runs `git init` in it, then commits (now possible with `/auto-git api`).
+- **Live where:** local: everything · staging nothing · production nothing
+- **Next:** stage 6, staging (S1–S7, I1). All steps are the user's except the checks: `db push` to staging, the staging Vault secret, a new Vercel project for `api/` with its three variables and `staging-api.ezzy.ph`, then Command to staging. ⛔ S4 (a cached answer still refuses a missing or wrong key) decides whether the design holds.
+- **Watch out for:** `api/.env.local` holds the local secret (mode 600, ignored by git); rebuild it from the local Vault after a `db reset`. `check.php` reaches a local API through `host.docker.internal` (`--add-host=host.docker.internal:host-gateway`); `--network host` does not work on this machine. `architecture/` and the core rules say the API is local only: update them as each environment goes live.
 
 **Approval gates in this plan (all approved by the user 2026-12-20):** a new table `api_keys` with its row security, grants and trigger, plus five new functions, one of them the trigger's (B1, schema) · access keys, the database secret and Command creating keys (B4, B5, security) · a new app and its dependencies (B2) · work across more than one app.
 
@@ -401,9 +401,12 @@ Replaces the plugin first planned here (✖ ABORTED 2026-12-20, D23: the user wa
 ### I1 — Firewall rate limit  ⬜ TODO
 Vercel dashboard, `api` project: 100 requests per 60 seconds per IP on `/v1/`. Start in **log** mode, confirm WordPress stays well below it, then switch to **deny**. Counters are per region, so this is a brake, not an exact limit (F5). Billed by usage. The limit is per address, not per party; Pro can't count by header unless the project is a Priority project.
 
-### I2 — Workspace wiring and docs  🔄 IN PROGRESS
+### I2 — Workspace wiring and docs  ✅ DONE (2026-12-21, local docs)
 - ✅ 2026-12-21 `.gitignore` (root): `api/` added before the folder existed; `git check-ignore` confirms it. Without it the root repository would pick up the new app's files.
-- `api/AGENTS.md`, `api/README.md`, including the endpoint reference.
+- ✅ 2026-12-21 `api/AGENTS.md` (+ `CLAUDE.md` importing it, as in affiliate), `api/README.md`, including the endpoint reference, the `/v1` rule, `401`/`503` meanings and replacing a key. Claims checked against the code (function names, test coverage, ports); one port claim corrected before saving.
+- ✅ 2026-12-21 `auto-git` (`SKILL.md`, `scripts/auto-commit.sh`), `commit-drafting`, core rules (workspace tree, D17 wording in both places): `api` added; `.codex/` copies are byte-identical (`cmp`). Script checked: `bash -n` clean; on a scratch workspace with an `api` repository the dry run accepts `api`; on the real workspace it refuses `api/` as "not its own repository root" until `git init`; an unknown name is still refused.
+- ✅ 2026-12-21 `architecture/`: `overview.md` (new API section, planned hosts, the auth constraint's exception), `auth-and-roles.md` (new section "API keys for outside servers"; the `anon` lines in Table Grants, What Each Portal Can See and Security Notes now name the three secret-closed functions), `schema.md` (migration row, `api_keys` table, two SET NULL rows), `portals.md` (Command's API Keys tab, its Live row, a new Ezzy API section), `production-env-checklist.md` (the `api` app's three variables, names only). `command/README.md` lists the route. `api/` tests 32/32, eslint and `tsc` clean after the doc files were added.
+- **Left for later:** `affiliate-staging-guide`-style hosted notes belong to stage 6; the "local only" wording in these docs changes as each environment goes live.
 - `.claude/skills/core-rules/SKILL.md`: workspace table. `auto-git` (including `scripts/auto-commit.sh`) and `commit-drafting`: their project lists need `api`. Each has a `.codex/skills/` copy to match (G4).
 - `architecture/`: `overview.md` (app, domains), `portals.md`, `auth-and-roles.md` (two open `anon` functions plus three that need the API's secret, lines 624, 801 and 823), `schema.md` (migration row), `production-env-checklist.md` (new variables and the Vault secret, names only).
 - Core rules: clarify that "never implement custom authentication" is about user sign-in (D17).

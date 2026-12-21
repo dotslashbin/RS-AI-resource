@@ -97,6 +97,7 @@ All schema lives in `./backbone/supabase/migrations/`. Migrations are applied in
 | `20261004000001_refund_from_delivered.sql` | `fulfilled → refunded` and `returned → refunded`, **Command only** (plan K7). Without it a refund request on a booking the vendor had marked delivered could only be resolved as "Complete it" — the booking stands and the vendor is paid, the opposite of what the customer asked. Seen on two real bookings. ⚠️ `in_progress` still has **no** path to `refunded`, deliberately: an item still out on rental is `returned` or `disputed` first. Built from the **live `pg_proc` body** — this trigger has now been replaced five times |
 | `20261004000002_unbookable_offerings.sql` | `get_unbookable_offerings()` → `uuid[]` of active offerings with no schedule that still has a future occurrence (booker's Explore marks them). ⚠️ **`security invoker`, not definer** — both tables it reads are already visible to the caller, so definer rights would add privilege it has no use for. ⚠️ **Returns one array, not a set**: a single-column `returns table` collapses back to a scalar set, and the two render differently over PostgREST, so a client written for the wrong shape marks nothing silently. Errs toward "bookable" — a false *unbookable* would hide a real offering |
 | `20261216000001_unbookable_offerings_date_ranges.sql` | Replaces `get_unbookable_offerings()` (ISS-09). A date-granular (day/week/month) one-time schedule is a **range**: live while `end_date` is null or ≥ today, whatever its `start_date`. Before, a one-time schedule required `start_date >= today`, so a range that had started was hidden from search while the Offering page offered it. Time-granular one-time schedules keep the old rule. Function body only; grants restated |
+| `20261220000001_public_api.sql` | **Read-only API for outside servers** (`.plans/2026-12-11-public-api-app.md` B1). `api_keys` (see below); `is_public_api_caller()` (internal: does the request's `x-public-api-secret` header match the Vault secret `public_api_secret`?); `get_public_stats()`, `get_public_vendors(division, bookable, limit, offset)` and `api_key_lookup(hash)`, executable by `anon` but `NULL` without that secret. ⚠️ **Needs the Vault secret created by hand in each environment**; without it every new function answers `NULL` (fails closed), and a `db reset` removes it. No existing table, policy or grant changes |
 | `20261111000001_booker_insert_settlement.sql` | **Insert-time guard on `bookings` for signed-in callers** (`bookings_settle_on_insert`, BEFORE INSERT): `is_paid` is derived (true only when the trigger-derived `price_paid` is 0), `payment_reference` is cleared, `status` is forced to `pending` and `booked_via` to `booker`, whatever the client sent. Closes a hole where the INSERT policy had no column guard, so a booker could POST a priced booking already paid/confirmed (reproduced 2026-11-11). Settling a free booking **at insert** writes no ₱0 ledger row, the same as the kiosk. System actors (no JWT: kiosk route, seed, cron) are untouched. Also replaces `booker_cancel_booking()`: "paid" now means paid **and** priced, so a booker can cancel a settled free booking. Plan `.plans/2026-11-11-booker-free-offerings.md` |
 | `20261117000001_public_offering_rpc.sql` | **One public read for shared offering links: `get_public_offering(uuid) → jsonb`**, `SECURITY DEFINER`, `stable`, `search_path = public`, callable by `anon`. Returns the agreed public fields of ONE active offering of an `active` vendor (offering name, category, description, price, duration; division; vendor name, city, province; active photo paths) and `NULL` for every unavailable case alike. No table, column, policy or table grant changes; `anon` still cannot read any table. Grants: revoke from `public, anon, authenticated`, then execute to `anon, authenticated, service_role`. ⚠️ **The version is deliberately earlier than its write date (2026-11-19)** so it sorts before the unapplied affiliate set `20261118000001`–`06`, which ships after it. Test: `supabase/tests/public_offering_rpc_test.sql`. Rollback: `drop function public.get_public_offering(uuid);`. ✅ Applied to local (2026-11-19), staging (user-confirmed 2026-11-20) and production (user-confirmed 2026-11-21). Plan `.plans/2026-11-19-offering-share-links.md` B1. See `auth-and-roles.md` → "Public shared-offering read" |
 | `20261118000001_affiliate_portal_and_settings.sql` | **Affiliate data layer, part 1** (plan `.plans/2026-11-14-affiliate-data-layer.md` M1). The `affiliate` portal row (4) and its `notification_email_settings` row (no push row: a missing push row means push off); four `platform_fee_settings` columns (`affiliate_tax_percent`, `affiliate_default_rate_percent` default 1.00, `affiliate_min_withdrawal`, `affiliate_commission_live_from`) with a trigger that **stamps go-live the first time the tax rate is set and never lets it change**, and a CHECK that the tax rate cannot be cleared afterwards; `affiliates.commission_rate_percent` (NULL = default) and `affiliates.is_staff`; affiliates read their own row; `set_affiliate_terms()`. ✅ Local and staging (2026-11-22); ⏸ production parked |
@@ -1571,6 +1572,26 @@ query to the signed-in user as well (plan 3 F27).
 `revoke all … from service_role` before granting SELECT (the `20260911000003` lesson). No
 affiliate-readable table carries a booking id or anything about the booker.
 
+### `api_keys`
+
+Keys that let outside servers read the `api/` app (`20261220000001`). One row per key; **only the hash is stored**.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid | PK; logged by the API to identify the caller |
+| `label` | text | Who the key is for, 1–100 characters |
+| `key_hash` | text | SHA-256 of the key, 64 hex characters, unique |
+| `key_prefix` | text | First 8 characters, shown in Command to tell keys apart |
+| `scope` | text | `read` only (D19) |
+| `created_at` / `created_by` | timestamptz / uuid → `profiles` | `created_by` SET NULL on delete |
+| `revoked_at` / `revoked_by` | timestamptz / uuid → `profiles` | Set once when revoked; `revoked_by` SET NULL on delete |
+
+**Access:** select policy for active Command **root** only; `authenticated` has `SELECT` only.
+`service_role` (Command's route) has `SELECT, INSERT, UPDATE (revoked_at, revoked_by)` after a
+`revoke all`; **no one can delete**. Trigger `api_keys_guard_update` refuses to un-revoke or
+re-attribute a revoked key, but lets `on delete set null` through. The API reads it only through
+`api_key_lookup(hash)`. See `auth-and-roles.md` → "API keys for outside servers".
+
 ---
 
 ## Storage buckets
@@ -1616,6 +1637,7 @@ affiliate-readable table carries a booking id or anything about the booker.
 | `vendor_kyc` → `vendor_kyc_documents` | CASCADE |
 | `vendors` → `vendor_payout_methods`, `vendor_payout_method_log` | CASCADE — the only path that hard-deletes a vendor is the registration rollback, which runs before any payout row can exist |
 | `profiles` → `account_deletion_requests.requested_by` / `.reviewed_by` | SET NULL — the record must outlive the account it describes |
+| `profiles` → `api_keys.created_by` / `.revoked_by` | SET NULL — a key outlives the person who made or revoked it |
 | `vendors` → `account_deletion_requests.vendor_id` | SET NULL — same reason; `vendor_name` is snapshotted beside it |
 | `vendor_payout_methods.created_by` / `.updated_by` → `profiles` | SET NULL |
 | `vendor_payout_method_log.changed_by` → `profiles` | SET NULL |

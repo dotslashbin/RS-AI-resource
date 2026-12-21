@@ -42,6 +42,13 @@ Two ways in: Command creates affiliates (Users page, with a referral code) and m
 
 ---
 
+### The read-only API (`./api`, built locally 2026-12-21, not deployed yet)
+**Status (2026-12-21):** runs locally only; staging and production are stages 6 and 7 of `.plans/2026-12-11-public-api-app.md`. A JSON API for other **servers** — the Ezzy WordPress site first — to read active vendors and offerings: four `GET` endpoints under `/v1`, no pages, no browser callers. Not a portal: nobody signs in to it, and it has no `portals` row.
+
+Every call needs an `X-API-Key`, made and revoked by root in Command (Settings → API Keys). `proxy.ts` checks the key **before** Vercel's CDN cache, so cached answers are protected too. The app holds the public key plus a database secret (`PUBLIC_API_DB_SECRET`, matching the Vault secret `public_api_secret`), never the service-role key. Locally it runs on port 3004. Planned hosts: `api.ezzy.ph` (production) and `staging-api.ezzy.ph` (staging). Callers' guide: `api/docs/php-guide.md`. See `auth-and-roles.md` → "API keys for outside servers".
+
+---
+
 ## The Mobile Clients
 
 Two Expo/React Native apps sit alongside the portals. They share the Supabase project, the schema, and every RLS policy — **a mobile app is a new client, never a new backend.**
@@ -110,6 +117,9 @@ on 2026-09-07.
 | vendor | `vendor.ezzy.ph` | `staging-vendor.ezzy.ph` |
 | booker | `booker.ezzy.ph` *(deployed, not launched)* | `staging-booker.ezzy.ph` |
 | affiliate | `affiliate.ezzy.ph` | `staging-affiliate.ezzy.ph` |
+| api *(planned, not deployed)* | `api.ezzy.ph` | `staging-api.ezzy.ph` |
+
+The API serves no web page, so the CSP check below doesn't apply to it. Once deployed, its database is shown by `/v1/stats` answering with that environment's key: a staging key works only on staging.
 
 ⚠️ **Verify, do not assume, which project a host serves.** The CSP header names it, because
 `connect-src` is derived from `NEXT_PUBLIC_SUPABASE_URL` at build:
@@ -262,7 +272,7 @@ These are architectural invariants that must not be violated regardless of how f
 | Constraint | Reason |
 |-----------|--------|
 | RLS enabled on every table, no exceptions | All data isolation is enforced at the DB layer — app-layer filtering is not sufficient |
-| No custom authentication — Supabase Auth only | Rolling custom auth introduces security surface area and maintenance burden |
+| No custom authentication — Supabase Auth only | Rolling custom auth introduces security surface area and maintenance burden. One approved exception (2026-12-20): the API keys that let outside servers read `api/`. People still sign in only through Supabase Auth |
 | No `SUPABASE_SERVICE_ROLE_KEY` in client-side code or `NEXT_PUBLIC_` vars | Service role bypasses all RLS — exposing it to the client breaks the entire security model |
 | Schema changes via migration files only | Mutations to a shared DB without a migration leave other portals in an unknown state |
 | Update the hand-written TypeScript interfaces after a schema change | This repo does **not** use `supabase gen types` — types are hand-authored per service (e.g. `NotificationTypeSetting`). Stale interfaces cause silent runtime errors TypeScript can't catch |
