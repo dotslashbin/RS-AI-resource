@@ -4,6 +4,7 @@ prototypes/
 booker/
 command/
 backbone/
+api/
 
 # Design previews: full-size shots the runner leaves for a FAILING screen. Reproducible from
 # `.plans/previews/_shared/shoot.mjs`, and committing them would undo the point of contact

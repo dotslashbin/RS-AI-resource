@@ -3,7 +3,7 @@
 **Date:** 2026-12-11
 **App / scope:** new `api/` app, `command/` (an "API Keys" settings tab), `backbone/` (one table and five functions, one of them a trigger), a guide for PHP and WordPress callers (in `api/`). ⚠️ **Cross-app** (approval gate). No `booker/`, `vendor/`, `affiliate/` or mobile change.
 **Status:** IN PROGRESS — approved by the user 2026-12-20; design agreed 2026-12-11 (Q1–Q16), reviewed for gaps (G1–G13), access keys added 2026-12-11, Command key management added 2026-12-17 (B5, D18–D22), that revision reviewed and fixed 2026-12-20 (G25–G36) — release: staging ⬜ · production ⬜
-**TAOCP:** none applicable. SQL aggregation, HTTP routing and caching only.
+**TAOCP:** B4 only, standard library (a `Map`). Otherwise SQL aggregation, HTTP routing and caching.
 
 > One-line framing: a small, read-only, cached API that only the parties the user gives a key to can read vendor and offering data from, starting with the WordPress site, which connects itself by following our guide, with the fewest moving parts that work.
 
@@ -14,11 +14,11 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-21, end of stage 2)
-- **Done so far:** design, three gap reviews, the approved Command preview; stage 1 (B1, committed `backbone` c94ee81); stage 2 (B5, the Command API Keys tab, uncommitted in `command/`).
-- **Live where:** local B1 applied with the local `public_api_secret`; B5 runs on local Command · staging nothing · production nothing
-- **Next:** stage 3: the `.gitignore` line from I2 **first**, then the user creates the `api/` folder's git repository, then B2 and B4 together, then M1.5–M1.6. Make a fresh local key in Command (Settings → API Keys, as root) for its checks.
-- **Watch out for:** a missing database secret makes the new functions return `NULL`, not an error (B1). A `db reset` wipes the local Vault secret and every local key. `api/.env.local` needs the same secret; read it back from the local Vault, never into a chat or a tracked file. The API's hash must match Command's: SHA-256, lower-case hex, of the key's UTF-8 bytes (`command/lib/apiKeyMaterial.ts`). B3 is a guide, not a plugin (D23).
+## ▶ RESUME HERE (updated 2026-12-21, end of stage 3)
+- **Done so far:** design, reviews and preview; stage 1 (B1, `backbone` c94ee81); stage 2 (B5, `command` 4cc30b8); stage 3 (B2 + B4, the `api/` app, built and checked locally, **no git repository yet**).
+- **Live where:** local: B1 applied with `public_api_secret`, Command tab, `api/` runs on 3004 · staging nothing · production nothing
+- **Next:** 👤 runs `git init` in `api/` and makes its first commit (the agent drafts it). Then stage 4, B3: the PHP guide and examples, checked against the local API with a fresh key from Command.
+- **Watch out for:** `api/.env.local` holds the local secret (mode 600, ignored by git); rebuild it from the local Vault after a `db reset`. Run the API with `npx next start -p 3004` after `next build`, or `npm run dev`. B3 is a guide, not a plugin (D23).
 
 **Approval gates in this plan (all approved by the user 2026-12-20):** a new table `api_keys` with its row security, grants and trigger, plus five new functions, one of them the trigger's (B1, schema) · access keys, the database secret and Command creating keys (B4, B5, security) · a new app and its dependencies (B2) · work across more than one app.
 
@@ -250,7 +250,9 @@ grant execute on function public.api_key_lookup(text) to anon, service_role;
 - vendor with no division; unknown division gives total 0 and `[]`
 - limits of 0, negative, null and 1000 are clamped; pages neither overlap nor skip
 
-### B2 — The `api/` app  ⬜ TODO  (approval gate: new app and dependencies)
+### B2 — The `api/` app  ✅ DONE (2026-12-21, local)  (approval gate: new app and dependencies)
+**✅ Verified 2026-12-21, local:** `tsc --noEmit` and eslint clean; `next build` lists all four routes as dynamic (`ƒ`) plus the proxy, with no root layout needed (settles "to settle during the build"); 32 unit tests pass; 35/35 live checks against the local database through `next start` (see M1). Next 16.5.3. **Not yet a git repository** (the user creates it).
+**As built:** unknown paths get a JSON `404` with `no-store` from the proxy instead of Next's HTML page (F14), using `isEndpoint` in `lib/params.ts`; ids must be lower-case UUIDs and `page` has no leading zeros, so no two addresses share one answer.
 **Files:** new `api/` folder with its own git repository (the user creates it). Configuration follows `affiliate/`, trimmed.
 **Dependencies:** `next`, `react`, `react-dom`, `@supabase/supabase-js` at the versions `affiliate/package.json` uses; dev: `typescript`, `@types/*`, `eslint`, `eslint-config-next`. Not needed: Tailwind, `@supabase/ssr`, `@vercel/functions`.
 **Layout:**
@@ -344,7 +346,9 @@ Replaces the plugin first planned here (✖ ABORTED 2026-12-20, D23: the user wa
 
 </details>
 
-### B4 — Access keys, checked before the cache  ⬜ TODO  (approval gate: security)
+### B4 — Access keys, checked before the cache  ✅ DONE (2026-12-21, local)  (approval gate: security)
+**✅ Verified 2026-12-21, local:** 9 unit tests (every branch of `checkKey`, including 5,000 made-up keys leaving one entry) and the live checks: missing, malformed, upper-case and unknown keys `401`; a key made in Command works and is logged by its label; revoked in Command, refused after 60 s; wrong database secret `503` with a clear log; key and hash in no log. **Still only provable on staging:** that the check runs on an answer already in Vercel's cache (S4, G17).
+**TAOCP:** standard library: a `Map` keyed by the hash. It holds at most the active keys, so no eviction structure is needed.
 **Files:** `api/proxy.ts` (all paths, locally too, D22), `api/lib/keyCache.ts` (pure, unit-tested).
 **Why here:** middleware runs before the CDN cache (F11). A check inside a route would be skipped whenever the answer is already cached.
 
@@ -395,8 +399,8 @@ Replaces the plugin first planned here (✖ ABORTED 2026-12-20, D23: the user wa
 ### I1 — Firewall rate limit  ⬜ TODO
 Vercel dashboard, `api` project: 100 requests per 60 seconds per IP on `/v1/`. Start in **log** mode, confirm WordPress stays well below it, then switch to **deny**. Counters are per region, so this is a brake, not an exact limit (F5). Billed by usage. The limit is per address, not per party; Pro can't count by header unless the project is a Priority project.
 
-### I2 — Workspace wiring and docs  ⬜ TODO
-- `.gitignore` (root): add `api/`. Without it the root repository would pick up the new app's files.
+### I2 — Workspace wiring and docs  🔄 IN PROGRESS
+- ✅ 2026-12-21 `.gitignore` (root): `api/` added before the folder existed; `git check-ignore` confirms it. Without it the root repository would pick up the new app's files.
 - `api/AGENTS.md`, `api/README.md`, including the endpoint reference.
 - `.claude/skills/core-rules/SKILL.md`: workspace table. `auto-git` (including `scripts/auto-commit.sh`) and `commit-drafting`: their project lists need `api`. Each has a `.codex/skills/` copy to match (G4).
 - `architecture/`: `overview.md` (app, domains), `portals.md`, `auth-and-roles.md` (two open `anon` functions plus three that need the API's secret, lines 624, 801 and 823), `schema.md` (migration row), `production-env-checklist.md` (new variables and the Vault secret, names only).
@@ -417,6 +421,8 @@ Vercel dashboard, `api` project: 100 requests per 60 seconds per IP on `/v1/`. S
 - **F10 [doc] The CDN cache is separate in each Vercel region.** Each region fetches its own first copy. WordPress calls from one server, so it should mostly use one region.
 - **F12 [code, pre-existing] Command's phone menu button has no accessible name** (`command/components/layout/AppHeader/AppHeader.tsx:41`, an icon-only `<button>`). Screen readers announce it as "button". Found during M1.4; not fixed here.
 - **F13 [code, pre-existing] `DeleteConfirmModal` animates with `slideUp`, which its module doesn't define** (`command/components/ui/DeleteConfirmModal/DeleteConfirmModal.module.css`; CSS modules scope keyframes per file), so it never animates. The new dialogs leave the animation out rather than copy it. Not fixed here.
+- **F14 [code] With a valid key, an unknown path got Next's HTML 404 page.** Found by the stage 3 live check. The proxy now answers any path that isn't one of the four endpoints with our JSON `404`, not cached.
+- **F15 [measured] Revocation took the full 60 seconds locally,** as designed: the instance had just remembered the key. D21 allows "up to 60 seconds"; callers' guides should say "about a minute".
 - **F11 [doc] The firewall and routing middleware both run before the cache** ([middleware](https://vercel.com/docs/routing-middleware), [firewall rules](https://vercel.com/docs/vercel-firewall/vercel-waf/rule-configuration)). A check inside a route handler does **not** run on a cached answer. So the key check lives in middleware (B4), and S4 proves it.
 
 ## HOW CACHING WORKS
@@ -472,6 +478,7 @@ One stage at a time, with a report after each.
 7. **Production release**, always last.
 
 ### M1 — Local checks (🤖, local only)
+**M1.5–M1.6 ✅ 2026-12-21**, part of a 35/35 run (script in the session scratchpad, not kept): a key made in Command's tab read all four endpoints (totals 14/46 equal to SQL; photo URL loads); after revoking it in Command the API refused it after 60 s (polled every 3 s); a second API instance with a wrong `PUBLIC_API_DB_SECRET` gave the valid key `503`, logging "database secret missing or wrong". The key was deleted afterwards.
 **M1.1–M1.4 ✅ 2026-12-21**, 26/26, script in the session scratchpad (not kept). Root: tab shown; create disabled until named; name trimmed; key 64 hex, shown once, no close button, outside click ignored; Copy puts exactly the key on the clipboard, says "Copied" only then, and is announced; listed with prefix and Active; gone from the page after closing; revoke keeps it listed as Revoked, by root; second revoke `404`. Admin Jun: no tab; `POST` and `PATCH` `403` with `no-store`; REST list `[]`; signed out `403`. Key: only the `201` create answer (of 17 captured) carried it, `no-store`; database holds its SHA-256 and prefix only; absent from Command's server log. All five tabs 44px; on a 390px phone the active tab is scrolled into view and the page doesn't scroll sideways. Screens checked by eye in light and dark, desktop and phone, against the preview. The test key was deleted afterwards (0 keys before and after).
 | # | After stage | Check |
 |---|---|---|
