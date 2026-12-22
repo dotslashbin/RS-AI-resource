@@ -817,12 +817,14 @@ only through Supabase Auth, and nobody signs in to `api/`.
   request's `x-public-api-secret` header with the Vault secret `public_api_secret`. It fails closed:
   no secret, or one shorter than 32 characters, means false. The Vault secret is created by hand in
   each environment, never in a migration; a `db reset` removes it.
-- **The key check:** `api_key_lookup(hash)` returns `NULL` without the database secret,
-  `{"found":false}` for an unknown or revoked key, or `{"found":true,"id","label","scope"}`.
-  The API turns `NULL` into `503` (its configuration is wrong), never `401`.
+- **The key check:** `api_active_keys()` returns `NULL` without the database secret, otherwise every
+  active key as `{"hash","id","label","scope"}` (`[]` when none). Each API instance loads it at most
+  once a minute and checks keys in memory, so made-up keys never reach the database
+  (`.plans/2026-12-11-public-api-app.md` F19). The API turns `NULL` into `503` (its configuration
+  is wrong), never `401`. The older `api_key_lookup(hash)` (`{"found":…}` per key) is no longer
+  called by the API and stays only until production runs the new code.
 - **Where the check runs:** `api/proxy.ts`, before Vercel's CDN cache, so cached answers need a valid
-  key too. A valid key is remembered for 60 seconds per instance, so a revoked key stops working
-  within about a minute.
+  key too. A revoked key stops working, and a new key starts working, within about a minute.
 - **What it exposes:** the same public fields as the share pages, plus totals and a paged list of
   active vendors (name, tagline, city, province, division, active-offering count). No phone, email,
   address or non-active vendor. No key can write; writing would need its own plan (D19).
@@ -848,8 +850,8 @@ only through Supabase Auth, and nobody signs in to `api/`.
 **Signed out (`anon`):** no table at all. Two functions: `get_public_offering(uuid)` returns the
 public fields of one active offering of an active vendor, and `get_public_vendor_offerings(uuid)`
 returns an active vendor's public header and its active offerings (see "Public shared-offering
-read" and "Public shared-vendor read"). Three more, `get_public_stats()`, `get_public_vendors(…)`
-and `api_key_lookup(text)`, are executable by `anon` but answer `NULL` to anyone without the
+read" and "Public shared-vendor read"). Four more, `get_public_stats()`, `get_public_vendors(…)`
+`api_key_lookup(text)` and `api_active_keys()`, are executable by `anon` but answer `NULL` to anyone without the
 `api/` app's database secret.
 
 ---
