@@ -765,7 +765,7 @@ onboarded a second time because the guide changed shape.
 > ₱0 claims. A stale guide otherwise fails silently in every way a test can see.
 > **Change the guide in the same commit as the UI it describes.**
 >
-> `ezzy-vendor-mobile` keeps its **own** copy (`components/dashboard/GuideCard/guideItems.ts`)
+> `ezzy-vendor-mobile` keeps its **own** copy (`src/components/dashboard/GuideModal/guideItems.ts`)
 > and has diverged from this one since the rewrite. Separate repos, different feature
 > surface (no Offerings or Staff screens) — but the two now tell vendors different
 > things about the same product.
@@ -1065,7 +1065,7 @@ only.
 `components/flags/FlagQueue`, backed by `disputes.service.ts`. Lists open `booking_disputes` oldest-first (served by the partial `booking_disputes_open_idx`), showing who raised each flag, their reason, the booking, and the current `booking_transactions.payout_status`. Resolving calls `resolve_booking_dispute()`, which closes the flag and moves the booking to `completed` / `refunded` / `cancelled` in one transaction. **Command is the only party that can resolve a flag** — there is no counterparty response and no self-service withdrawal, so a flag raised in error is resolved back to `completed` by the same action.
 
 #### Payouts Page (2026-08, redesigned 2026-09-10, fully wired)
-`components/payouts/`, backed by `payouts.service.ts`. Reads `booking_transactions` with vendor, offering, service date, amount, fee and payout. **Marking payouts paid** — one payout, one vendor's worth, or a hand-picked selection — opens the **Mark Paid review** and, on confirmation, calls `release_payouts_with_statements()` (2026-09-13, see below). Until then it called `release_booking_payouts(uuid[])`, which silently skipped ids no longer releasable; that RPC is retired for API callers once the new Command is live in production (plan `2026-09-13-command-mark-paid-invoice-and-pesonet-template.md`, Phase D).
+`components/payouts/`, backed by `payouts.service.ts`. Reads `booking_transactions` with vendor, offering, service date, amount, fee and payout. **Marking payouts paid** — one payout, one vendor's worth, or a hand-picked selection — opens the **Mark Paid review** and, on confirmation, calls `release_payouts_with_statements()` (2026-09-13, see below). Until then it called `release_booking_payouts(uuid[])`, which silently skipped ids no longer releasable; that RPC is retired for API callers once the new Command is live in production (plan `2026-09-13-command-mark-paid-invoice-and-pesonet-template-REVISIT.md`, Phase D).
 
 **Five buckets, and they are disjoint.** `held` / `releasable` / `released` / `reversed` plus the derived `owed_back`. Two things changed in the 2026-09 pass and both were correctness fixes, not cosmetics:
 
