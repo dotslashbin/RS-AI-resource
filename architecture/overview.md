@@ -45,7 +45,7 @@ Two ways in: Command creates affiliates (Users page, with a referral code) and m
 ### The read-only API (`./api`, built locally 2026-12-21, not deployed yet)
 **Status (2026-12-21):** runs locally only; a manual local run is stage 6, then staging and production are stages 7 and 8 of `.plans/2026-12-11-public-api-app.md`. A JSON API for other **servers** — the Ezzy WordPress site first — to read active vendors and offerings: four `GET` endpoints under `/v1`, no pages, no browser callers. Not a portal: nobody signs in to it, and it has no `portals` row.
 
-Every call needs an `X-API-Key`, made and revoked by root in Command (Settings → API Keys). `proxy.ts` checks the key **before** Vercel's CDN cache, so cached answers are protected too. The app holds the public key plus a database secret (`API_DB_SECRET`, matching the Vault secret `public_api_secret`), never the service-role key. Locally it runs on port 3004. Planned hosts: `api.ezzy.ph` (production) and `staging-api.ezzy.ph` (staging). Callers' guide: `api/docs/php-guide.md`. See `auth-and-roles.md` → "API keys for outside servers".
+Every call needs an `X-API-Key`, made and revoked by root in Command (Settings → API Keys). `proxy.ts` checks the key **before** Vercel's CDN cache, so cached answers are protected too. The app holds the public key plus a database secret (`API_DB_SECRET`, matching the Vault secret `public_api_secret`), never the service-role key. Locally it runs on port 3004. Planned hosts: `api.ezzy.ph` (production) and `staging-ezzyapi.ezzy.ph` (staging). Callers' guide: `api/docs/php-guide.md`. See `auth-and-roles.md` → "API keys for outside servers".
 
 ---
 
@@ -117,7 +117,7 @@ on 2026-09-07.
 | vendor | `vendor.ezzy.ph` | `staging-vendor.ezzy.ph` |
 | booker | `booker.ezzy.ph` *(deployed, not launched)* | `staging-booker.ezzy.ph` |
 | affiliate | `affiliate.ezzy.ph` | `staging-affiliate.ezzy.ph` |
-| api *(planned, not deployed)* | `api.ezzy.ph` | `staging-api.ezzy.ph` |
+| api *(staging only; production not yet)* | `api.ezzy.ph` | `staging-ezzyapi.ezzy.ph` |
 
 The API serves no web page, so the CSP check below doesn't apply to it. Once deployed, its database is shown by `/v1/stats` answering with that environment's key: a staging key works only on staging.
 
