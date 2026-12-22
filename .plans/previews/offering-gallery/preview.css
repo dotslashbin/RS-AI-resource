@@ -1,0 +1,164 @@
+/*
+ * offering-gallery — SCREEN-SPECIFIC rules only.
+ *
+ * Tokens are in `tokens.css` and shared chrome in `chrome.css` — both generated from
+ * `_shared/`, so do not restate a token or a chrome class here.
+ *
+ * ⚠️ No inline `style=""` anywhere: `style-src 'self'` blocks a style attribute outright and
+ * reports it as a console error (check 2).
+ *
+ * The viewer is deliberately near-black in BOTH themes. A photo is judged against a neutral
+ * dark ground in any theme; the page's light tokens would tint the photo's edges.
+ */
+
+/* ── The offering page ──────────────────────────────────────────────────────────── */
+
+.og-page { padding: 12px 20px 40px; max-width: 980px; margin: 0 auto; }
+
+.og-back {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--db-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.og-gallery { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
+
+/* A tile is a real <button>, so it takes keyboard focus and Enter/Space for free. */
+.og-tile {
+  position: relative;
+  flex: 0 1 calc((100% - 16px) / 3);
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--div-none-bg);
+  cursor: zoom-in;
+}
+.og-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.og-tile:focus-visible { outline: 3px solid var(--db-toggle-on); outline-offset: 3px; }
+
+/* One photo: the banner of today, now tappable. Whole photo, blurred copy behind it. */
+.og-banner { flex-basis: 100%; aspect-ratio: 21 / 9; }
+.og-banner > img:not(.og-backdrop) { object-fit: contain; }
+.og-tile .og-backdrop {
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  object-fit: cover;
+  filter: blur(24px) brightness(0.7);
+}
+
+.og-viewall {
+  display: block;
+  min-height: 44px;
+  margin: 10px auto 0;
+  padding: 0 16px;
+  border: 1px solid var(--db-divider);
+  border-radius: 999px;
+  background: var(--db-card-bg);
+  color: var(--db-strong);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.og-viewall:focus-visible { outline: 3px solid var(--db-toggle-on); outline-offset: 3px; }
+
+.og-placeholder {
+  height: 168px;
+  border-radius: 16px;
+  display: flex;
+  align-items: flex-end;
+  padding: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--div-none-tile);
+  color: var(--div-none-deep);
+}
+
+.og-body { margin-top: 18px; }
+.og-chips { display: flex; gap: 6px; }
+.og-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--db-pill-bg);
+  border: 1px solid var(--db-pill-border);
+  color: var(--db-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.og-title { margin: 10px 0 2px; font-size: 22px; font-weight: 800; color: var(--db-strong); }
+.og-meta { margin: 0; font-size: 13px; color: var(--db-text); }
+.og-lede { margin: 12px 0 0; font-size: 13px; line-height: 1.55; color: var(--db-text); max-width: 60ch; }
+
+/* ── The viewer ─────────────────────────────────────────────────────────────────── */
+
+.og-viewer {
+  position: fixed;
+  inset: 0;
+  /* Above the sticky top bar (z-index 20 in tokens.css). A real build portals the dialog. */
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 10, 12, 0.94);
+  color: #fff;
+  outline: none;
+}
+
+.og-stage {
+  margin: 0;
+  width: min(92vw, 1100px);
+  height: min(84vh, 920px);
+  box-sizing: border-box;
+  /* Room under the photo for the counter, so it never sits on top of the image. */
+  padding-bottom: 44px;
+  display: grid;
+  place-items: center;
+}
+/* contain, never cover: a portrait photo is shown whole, not cropped to the frame. */
+.og-photo { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+
+.og-close,
+.og-nav {
+  position: absolute;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+}
+.og-close { top: 12px; right: 12px; width: 44px; height: 44px; font-size: 24px; line-height: 1; }
+.og-nav { top: 50%; transform: translateY(-50%); width: 48px; height: 48px; font-size: 30px; line-height: 1; }
+.og-prev { left: 16px; }
+.og-next { right: 16px; }
+.og-nav:disabled { opacity: 0.3; cursor: default; }
+.og-close:focus-visible,
+.og-nav:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.og-count {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+
+/* Phone: the photo takes the screen; controls move to the bottom corners. */
+@media (max-width: 639px) {
+  .og-stage { width: 100vw; height: 100vh; padding: 60px 12px 92px; box-sizing: border-box; }
+  .og-nav { top: auto; bottom: 14px; transform: none; }
+  .og-prev { left: 14px; }
+  .og-next { right: 14px; }
+  .og-count { bottom: 28px; }
+}

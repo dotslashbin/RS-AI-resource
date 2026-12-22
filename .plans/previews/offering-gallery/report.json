@@ -1,0 +1,43 @@
+{
+  "topic": "offering-gallery",
+  "app": "booker",
+  "date": "2026-12-22T15:43:31.543Z",
+  "cells": 28,
+  "screens": [
+    {
+      "id": "five",
+      "label": "Five photos · the page (default)"
+    },
+    {
+      "id": "open-first",
+      "label": "Viewer · photo 1 of 5 (previous disabled)"
+    },
+    {
+      "id": "open-portrait",
+      "label": "Viewer · photo 2 of 5 (portrait, shown whole)"
+    },
+    {
+      "id": "open-last",
+      "label": "Viewer · photo 5 of 5 (next disabled)"
+    },
+    {
+      "id": "one",
+      "label": "One photo · the page (tap opens the viewer)"
+    },
+    {
+      "id": "open-one",
+      "label": "Viewer · one photo (no arrows, no counter)"
+    },
+    {
+      "id": "zero",
+      "label": "No photos · the page (no gallery control)"
+    }
+  ],
+  "sheets": [
+    "contact-desktop-light.png",
+    "contact-desktop-dark.png",
+    "contact-mobile-light.png",
+    "contact-mobile-dark.png"
+  ],
+  "failures": []
+}
