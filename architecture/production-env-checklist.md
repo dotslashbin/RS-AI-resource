@@ -58,7 +58,7 @@ A separate list, because it shares almost nothing with the four apps above
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | config | Same environment's project |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | config | The public key, nothing stronger |
-| `PUBLIC_API_DB_SECRET` | 🔒 **secret** | Must equal the Vault secret `public_api_secret` **in the same environment's database**, created there by hand |
+| `API_DB_SECRET` | 🔒 **secret** | Must equal the Vault secret `public_api_secret` **in the same environment's database**, created there by hand |
 
 `SUPABASE_SERVICE_ROLE_KEY` must **not** be set on it. A Vercel build with any of the three
 missing fails on purpose. A wrong or missing Vault secret doesn't fail the build: every call
