@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-11
 **App / scope:** new `api/` app, `command/` (an "API Keys" settings tab), `backbone/` (one table and five functions, one of them a trigger), a guide for PHP and WordPress callers (in `api/`). ⚠️ **Cross-app** (approval gate). No `booker/`, `vendor/`, `affiliate/` or mobile change.
-**Status:** IN PROGRESS — approved by the user 2026-12-20; design agreed 2026-12-11 (Q1–Q16), reviewed for gaps (G1–G13), access keys added 2026-12-11, Command key management added 2026-12-17 (B5, D18–D22), that revision reviewed and fixed 2026-12-20 (G25–G36), a manual local stage added before staging 2026-12-21 (stage 6, L6) — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — approved by the user 2026-12-20; design agreed 2026-12-11 (Q1–Q16), reviewed for gaps (G1–G13), access keys added 2026-12-11, Command key management added 2026-12-17 (B5, D18–D22), that revision reviewed and fixed 2026-12-20 (G25–G36), a manual local stage added before staging 2026-12-21 (stage 6, L6) — release: staging ✅ (2026-12-23, S5 parked) · production ⬜
 **TAOCP:** B4 only, standard library (a `Map`). Otherwise SQL aggregation, HTTP routing and caching.
 
 > One-line framing: a small, read-only, cached API that only the parties the user gives a key to can read vendor and offering data from, starting with the WordPress site, which connects itself by following our guide, with the fewest moving parts that work.
@@ -18,9 +18,9 @@
 - **Done so far:** stages 1–6, all local. Stage 6 (L6) passed 12/12 in a visible browser. Commits: `backbone` c94ee81; `command` 4cc30b8, 81876c7, now on `feature/public_api` via release `version-0.36.3` (`3600710`, not pushed); root up to 4dbb53d. **`api/` still has no git repository**: the user runs `git init`, then `/auto-git api` (27-file draft).
 - **Live where:** local: everything · staging nothing · production nothing
 - **B6 done locally 2026-12-22** (F19, in-memory key check): staging's `db push` now carries two migrations (`20261220000001`, `20261222000001`). F21 accepted 2026-12-22 (option 1, wording corrected).
-- **Staging today (2026-12-22):** S1, S1b, S2, S3, S3b, S4, S7 ✅ (S4 and S7 run by the agent: browser for the keys and the non-root tab, curl, read-only SQL, Docker; log search by the user). F26 fixed. Keys left on staging: "Guide check (staging)" active (in the user's password manager), "Test key" revoked. S5 ⏸ skipped by the user (doesn't block). S6/I1 ✅ 2026-12-23 (100 per 60 s per IP, 429). **Stage 7 is done: waiting for the user to confirm staging green.**
+- **Staging today (2026-12-22):** S1, S1b, S2, S3, S3b, S4, S7 ✅ (S4 and S7 run by the agent: browser for the keys and the non-root tab, curl, read-only SQL, Docker; log search by the user). F26 fixed. Keys left on staging: "Guide check (staging)" active (in the user's password manager), "Test key" revoked. S5 ⏸ skipped by the user (doesn't block). S6/I1 ✅ 2026-12-23 (100 per 60 s per IP, 429). **Stage 7 is done; staging declared green by the user 2026-12-23.**
 - **Lessons from S2 (keep for production):** set the secret from **one** value into both places and test it with the SQL-editor `is_public_api_caller()` check before deploying; Vercel builds go into an environment only through its branch rule (or explicitly), and a domain shows "No Deployment" until one does; variable changes need a new build in that environment.
-- **Next:** ⛔ the user confirms staging green (S5 parked, F27 to watch). Then stage 8, production (P1–P5), in a new session: settle G11 (vendor terms) first; set production's Vault secret from one value into both places and test it with `is_public_api_caller()` before deploying; the firewall rule already covers production deployments of `ezzyapi`.
+- **Next:** staging gate passed (the user, 2026-12-23: green, S5 parked, F27 to watch). Stage 8, production (P1–P5), in a new session: settle G11 (vendor terms) first; set production's Vault secret from one value into both places and test it with `is_public_api_caller()` before deploying; the firewall rule already covers production deployments of `ezzyapi`.
 - **Watch out for:** Command's staging deploy must come from a branch with `4cc30b8` (the tab); `develop` has it since `3600710` but isn't pushed. `api/.env.local` holds the local secret (mode 600, ignored by git); rebuild it from the local Vault after a `db reset`. `check.php` reaches a local API through `host.docker.internal`. In a local browser run, unregister Command's service worker after changing branches (F16).
 
 **Approval gates in this plan (all approved by the user 2026-12-20):** a new table `api_keys` with its row security, grants and trigger, plus five new functions, one of them the trigger's (B1, schema) · access keys, the database secret and Command creating keys (B4, B5, security) · a new app and its dependencies (B2) · work across more than one app.
@@ -563,7 +563,9 @@ Order in each environment: database and its secret, then API and Command (Comman
 | S6 | 👤 | Add the firewall rule (I1), log mode then deny | ⛔ Over the limit is refused; normal use isn't | ✅ 2026-12-23 — see I1: log mode 30 logged of 130; 429 mode 100 passed, 30 refused from #101; normal again after the window |
 | S7 | 👤 + 🤖 | `check.php plain` and `check.php wp` in Docker against `staging-ezzyapi.ezzy.ph` with the "Guide check (staging)" key, then with a wrong address and a wrong key | ⛔ Good answers; last good copy used on failure; key absent from all output | ✅ 2026-12-22 — Docker `php:8.3-cli` against staging with the Guide check key: plain 17/17, wp 17/17 (the wrong-database-secret case needs a second API copy and was covered locally, 18/18); wrong address `http://127.0.0.1:9`; key in no output (grep: 0 lines) |
 
-⛔ **Staging fully green before anything touches production.** S7 runs in Docker, as in B3.
+⛔ **Staging fully green before anything touches production.**
+
+**Staging gate — decided by the user 2026-12-23:** "Staging is green, with S5 parked, F27 to watch." S1–S4, S6, S7 ✅; S5 ⏸ (skipped; its own rule says it doesn't block); F27 ⬜ watched after production starts. Production (stage 8) may start. S7 runs in Docker, as in B3.
 
 ### Production (last stage)
 | # | Who | Step | Check | Status |
