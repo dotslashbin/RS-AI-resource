@@ -58,7 +58,7 @@ Why not a migration or hand-written SQL:
 **How:** R1 below, run by the user in the production Supabase SQL editor (read-only, `select` only). Paste the result back.
 **Verification:** machine-checked by the agent against the decision table below; needs the production database (live).
 
-### B2 — Production Command has `PORTAL_URL_AFFILIATE` set  ⬜ TODO (unconfirmed)
+### B2 — Production Command has `PORTAL_URL_AFFILIATE` set  ✅ DONE (2026-12-27, user's decision; screenshot of production Command env, value read as `https://affiliate.ezzy.ph`, added 2026-12-09; variable name only in the plan, value confirmed via the reveal toggle)
 **Why:** without it, "Send invitation" says "not configured" and sends nothing. The affiliate plans list this as a production step and do not confirm it. The payout-key plan mentions it as set before promoting, but it does not record the check.
 **How:** 👤 check the production Command project's env in Vercel (the variable name only, never the value in chat). Or press "Send invitation" on one row after P2: if it says not configured, stop.
 **Verification:** live (Vercel env listing, or the button's reply).
@@ -304,7 +304,7 @@ Expect: one row per imported account, portal `affiliate`, `recovery_sent_at` NUL
 These stay open. The plan closes on the import, not on these. Their markers are unchanged on purpose; the user closes them.
 - **Affiliate confirmations (user, when they reply):** John Louie first (he may have two reset mails: his own send, then the batch). For each of the 11: mail arrived, link opened `https://affiliate.ezzy.ph`, password set, sign-in reached the Overview. Record each in a new dated note in this plan.
 - **B3 — production Auth:** `https://affiliate.ezzy.ph` on the allowlist and the Site URL. Not checked. The mails were sent, so the link target is the open question. Read-only check in the Supabase dashboard, or from a received link.
-- **B2 — `PORTAL_URL_AFFILIATE` on production Command:** inferred (the invitations sent with no "not configured" error), not read directly. Still ⬜ until checked in Vercel.
+- **B2 — `PORTAL_URL_AFFILIATE` on production Command:** ✅ 2026-12-27, read in Vercel (env screenshot, read only) as `https://affiliate.ezzy.ph`.
 - **Share link origin:** the affiliate Overview shows a share link built from an origin. Locally it is `localhost:3001`. On production it must be the production booker or vendor origin. Not checked (F11 observation).
 - **Heads-up for the 5 existing accounts** (Jane, Anwar, Charles, John Louie, Rico): they received a reset mail they did not ask for, and the heads-up (D5) was not sent first. A message from the user, if wanted.
 - **Commission (I1):** off by design until the tax rate and go-live are set. Not a defect here.
