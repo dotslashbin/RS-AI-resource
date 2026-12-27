@@ -224,9 +224,13 @@ button opens the wizard at Schedule (plan D1).
 
 - **Offering photos are square everywhere except one case** (2026-11-04/05, plan
   `.plans/2026-11-04-booker-portrait-photo-square-cover.md`). Cards on Home and Explore are square crops.
-  The offering page shows two or three photos as equal squares, centred. A vendor's **only** photo
-  (vendors may upload one today, `MAX_PHOTOS` in vendor) is a **full-width 21:9 banner on web**: the
-  whole photo over a blurred copy of itself, so a poster is never cropped. On phones it is a square crop.
+  The offering page shows up to three photos as equal squares, centred, and **"View all N photos"**
+  (two or more) opens a full-screen viewer: arrows, Escape, a "N of M" counter, no wrap-around
+  (2026-12-22, plan `.plans/2026-12-22-offering-gallery.md`). The viewer is the same on the shared-link page.
+  A vendor's **only** photo is a **full-width 21:9 banner on web**: the whole photo over a blurred copy
+  of itself, so a poster is never cropped, with a "View photo" caption under it. Vendors may upload up to
+  five (`MAX_PHOTOS` in vendor). On phones the offering page shows the first photo only, as a square crop,
+  and "View all" opens the rest.
   ⚠️ Every square cover positions its `<img>` **absolutely**: in flow, a portrait upload's height
   overrides `aspect-ratio` and stretches the card (it shipped that way on "Available today").
 - **"Call <number>" on the offering page** (booker 0.35.1, 2026-12-06, plan
@@ -435,7 +439,8 @@ Plan `.plans/2026-12-04-schedule-blocking.md`. A vendor closure appears as **Una
   set, so "Check dates" was disabled for **every** such offering and nobody could reach the
   mode. `OfferingPage` fetches on mount and had **no fixture**, so nothing caught it. Since
   2026-11-05 the gallery's `offeringphotos` mode renders it, with every Supabase read answered by
-  `visual-tests/photo-aspect.spec.ts` through `page.route`. That covers the **photos only**; slots and
+  `visual-tests/photo-aspect.spec.ts` (layout) and `visual-tests/offering-viewer.spec.ts` (viewer keys,
+  focus, end states, broken photo) through `page.route`. Those cover the **photos only**; slots and
   the date mode are still untested there.
 - ~~**Document uploads not persisted.**~~ ✅ **Fixed 2026-10-03.** Files now go to the private
   `booking-documents` bucket with a `booking_documents` row each, sent once the booking row
@@ -883,8 +888,9 @@ they claim the account created for them, since `disputed` requires `v_booker`.
   flow below the content (never over it) and names the chosen offering beside the total. The
   signature step fills the frame instead of scrolling. ⚠️ Do not turn `.root` back into
   `min-height`. The whole document then scrolls and Continue ends up below the offering list
-- Photos: **one per offering, optional** (since 2026-09-15; `MAX_PHOTOS` in
-  `offeringAttachments.service.ts`, planned to return to 3). The editor hides **Add photo** once
+- Photos: **up to five per offering, optional** (since 2026-12-22; one from 2026-09-15 until then;
+  `MAX_PHOTOS` in `offeringAttachments.service.ts`, plan `.plans/2026-12-22-offering-gallery.md`). Booker
+  shows all of them in its viewer. The editor hides **Add photo** once
   the limit is reached, and shows reorder arrows and the COVER tag only when an offering holds 2+
   photos (offerings uploaded under the old limit keep theirs). The kiosk shows **only the first
   (cover)**, **whole** (`object-fit: contain`, centred, over a blurred copy of the same image;
