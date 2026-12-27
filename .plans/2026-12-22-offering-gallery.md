@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-22
 **App / scope:** `vendor/` (photo limit and guide copy) · `booker/` (Offering page and shared-link page gallery) · root `architecture/` (docs). Cross-app: needs approval (AGENTS.md, Ask Before).
-**Status:** IN PROGRESS — build items done; release: staging S1 ✅ S2 ✅ (user, 2026-12-23) S3 ✅ 5-photo, cover, desktop, phone, keyboard (2026-12-23) · production P1 ✅ P2 ✅ P3 ✅ (user, 2026-12-27) · release branches closed (user, 2026-12-27); stage 1 committed `91ae538` (vendor) and stage 2 `b5d5800` (booker), both pushed to production per the user; plan and index committed `ab1755f`; docs in `architecture/portals.md` committed separately (2026-12-27 draft) · manual LG checks 6/7 run (LG.1 ⏸ needs a booker account; B3 stays 🔄 until it is resolved)
+**Status:** IN PROGRESS — build items done; release: staging S1 ✅ S2 ✅ (user, 2026-12-23) S3 ✅ 5-photo, cover, desktop, phone, keyboard (2026-12-23) · production P1 ✅ P2 ✅ P3 ✅ (user, 2026-12-27); production signed-in booker checks for a 2-photo offering ✅ (agent, 2026-12-27) · release branches closed (user, 2026-12-27); stage 1 `91ae538` (vendor) and stage 2 `b5d5800` (booker) reported in production by the user; plan and index committed `ab1755f`, `0925900`, `2df422d`; docs: `architecture/portals.md` committed `9dfa5b5` (API host line since committed in `857382d`) · manual LG checks 6/7 run (LG.1 ⏸ needs a booker account for a one-photo offering)
 **TAOCP:** none applicable — UI, guide copy and visual tests only. The cover order is the existing `sort_order` read, not a new algorithm.
 **Design:** approved 2026-12-22 from the preview `.plans/previews/offering-gallery/` (open `index.html`; see its README for the design rationale and findings F1–F5).
 **Schema:** none. The photo cap is an app-level rule by design (`vendor/services/offeringAttachments.service.ts:25-30`: "deliberately NOT in the database"), and the booker's gallery reads the photos it already fetches.
@@ -14,11 +14,12 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-23, after the local manual checks)
-- **Done so far:** build items B1–B5, I1–I5 and the docs. Booker `b5d5800` and vendor `91ae538` are in production (user, 2026-12-27). Plan and preview `4b91019`; plan and index `ab1755f`. Manual checks LG.2–LG.7 passed on local (LG.6 for 2, 3 and 5 photos). Staging S1–S3 done (S3 5-photo checks); production P1–P3 done (user). LG.1 is not run: it needs a booker-portal account.
-- **Live where:** local — Court Rental has 5 test-state photos (F16), not restored to its seed of one · staging — Court Rental TO TEST has 5 test photos (F16) · production — P1–P3 done by the user (2026-12-27); the production smoke check (P3) was the user's.
-- **Next:** (1) decide LG.1: a booker-portal account is needed for the signed-in offering page; (2) decide whether to remove the test photos from local and staging Court Rental (F16); (3) decide F13–F15; (4) decide whether to close this plan once LG.1 is settled.
-- **Watch out for:** the booker pilot suite has 151 failing screenshot tests on clean HEAD too (F12). The viewer's backdrop and the cross-app session (F13) are unresolved. Maria's seeded password is in `seed.sql` line 19 (F14).
+## ▶ RESUME HERE (updated 2026-12-27, after the production checks)
+- **Done so far:** build items B1–B5 and I1–I5, and the docs. Vendor `91ae538` and booker `b5d5800` reported in production by the user. Staging S1–S3 done (S3 5-photo checks by agent). Production P1–P3 done by the user (2026-12-27). Production booker checks on 1 Hour Court Rental (2 photos) passed by the agent: desktop both themes, phone, keyboard. Local LG.2–LG.7 passed (LG.6 for 2, 3 and 5 photos). LG.1 not run.
+- **Live where:** local — Court Rental has 5 test-state photos (F16), not restored to its seed of one · staging — Court Rental TO TEST has 5 test photos (F16) · production — 1 Hour Court Rental (Bayview) has 2 photos, one of them a test photo (F17). Left in place on the user's instruction.
+- **Still open:** LG.1 (one-photo signed-in check, needs a booker account for that case) · F13–F15 · F16 and F17 (remove the test photos only on the user's word) · close the plan once LG.1 is settled.
+- **Uncommitted:** nothing from this plan once the plan commit below is made. The index and portals doc are already committed.
+- **Watch out for:** the booker pilot suite has 151 failing screenshot tests on clean HEAD too (F12). The viewer's backdrop and the cross-app session (F13) are unresolved. Maria's seeded password is in `seed.sql` line 19 (F14). The vendor and booker production windows are still open and signed in (ports 9223, 9224).
 
 ---
 
