@@ -42,7 +42,7 @@ Two ways in: Command creates affiliates (Users page, with a referral code) and m
 
 ---
 
-### The read-only API (`./api`, built locally 2026-12-21, not deployed yet)
+### The read-only API (`./api`; live on staging 2026-12-22 and production 2026-12-27)
 **Status (2026-12-21):** runs locally only; a manual local run is stage 6, then staging and production are stages 7 and 8 of `.plans/2026-12-11-public-api-app.md`. A JSON API for other **servers** — the Ezzy WordPress site first — to read active vendors and offerings: four `GET` endpoints under `/v1`, no pages, no browser callers. Not a portal: nobody signs in to it, and it has no `portals` row.
 
 Every call needs an `X-API-Key`, made and revoked by root in Command (Settings → API Keys). `proxy.ts` checks the key **before** Vercel's CDN cache, so cached answers are protected too. The app holds the public key plus a database secret (`API_DB_SECRET`, matching the Vault secret `public_api_secret`), never the service-role key. Locally it runs on port 3004. Hosts: `ezzyapi.ezzy.ph` (production) and `staging-ezzyapi.ezzy.ph` (staging). Callers' guide: `api/docs/php-guide.md`. See `auth-and-roles.md` → "API keys for outside servers".
