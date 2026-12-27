@@ -1332,9 +1332,9 @@ user decision here before P1.
 >   the payout key and the service-role key Sensitive, no `PAYOUT_ENCRYPTION_KEY`). A read-only external check on
 >   2026-12-09 found the bundle pointing only at production Supabase, `vendor.ezzy.ph` baked in, no key names, and a
 >   same-origin save with no session refused with 401.
-> - ⬜ **Command is not promoted** (own-key plan F13): on 2026-12-10, production `/api/affiliate-payout` gives 404 (staging
+> - ~~⬜ Command is not promoted~~ (superseded by the update below; own-key plan F13 was on 2026-12-10, production `/api/affiliate-payout` gives 404 (staging
 >   gives 403) and the home page is about 14½ days old, so production Command predates v0.35.0. Its
->   `AFFILIATE_PAYOUT_ENCRYPTION_KEY` and `PORTAL_URL_AFFILIATE` aren't confirmed either.
+>   `AFFILIATE_PAYOUT_ENCRYPTION_KEY` and `PORTAL_URL_AFFILIATE` aren't confirmed either.)
 > - ✅ **Update, 2026-12-10:** Command promoted (`b5ad78a`, `release/version-0.36.1`). Read-only external check:
 >   `/api/affiliate-payout` now gives 403 like staging (it was 404), the home page is freshly built, and the CSP names
 >   only production Supabase. The bundle has no staging host and no key names. Command's env vars are proven only by the production checks.
