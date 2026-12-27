@@ -1,0 +1,39 @@
+{
+  "topic": "vendor-branding-public",
+  "app": "booker",
+  "date": "2026-12-27T16:46:19.571Z",
+  "cells": 24,
+  "screens": [
+    {
+      "id": "both",
+      "label": "Logo + banner (3:1, recommended)"
+    },
+    {
+      "id": "both-4x1",
+      "label": "Logo + banner (4:1, slimmer option)"
+    },
+    {
+      "id": "logo-only",
+      "label": "Logo only"
+    },
+    {
+      "id": "banner-only",
+      "label": "Banner only"
+    },
+    {
+      "id": "neither",
+      "label": "Neither, or both failed to load (today's page)"
+    },
+    {
+      "id": "no-services",
+      "label": "Logo + banner, no services"
+    }
+  ],
+  "sheets": [
+    "contact-desktop-light.png",
+    "contact-desktop-dark.png",
+    "contact-mobile-light.png",
+    "contact-mobile-dark.png"
+  ],
+  "failures": []
+}

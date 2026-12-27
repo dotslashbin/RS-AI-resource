@@ -103,6 +103,7 @@ All schema lives in `./backbone/supabase/migrations/`. Migrations are applied in
 | `20261216000001_unbookable_offerings_date_ranges.sql` | Replaces `get_unbookable_offerings()` (ISS-09). A date-granular (day/week/month) one-time schedule is a **range**: live while `end_date` is null or ≥ today, whatever its `start_date`. Before, a one-time schedule required `start_date >= today`, so a range that had started was hidden from search while the Offering page offered it. Time-granular one-time schedules keep the old rule. Function body only; grants restated |
 | `20261220000001_public_api.sql` | **Read-only API for outside servers** (`.plans/2026-12-11-public-api-app.md` B1). `api_keys` (see below); `is_public_api_caller()` (internal: does the request's `x-public-api-secret` header match the Vault secret `public_api_secret`?); `get_public_stats()`, `get_public_vendors(division, bookable, limit, offset)` and `api_key_lookup(hash)`, executable by `anon` but `NULL` without that secret. ⚠️ **Needs the Vault secret created by hand in each environment**; without it every new function answers `NULL` (fails closed), and a `db reset` removes it. No existing table, policy or grant changes |
 | `20261222000001_api_active_keys.sql` | **The API's in-memory key check** (`.plans/2026-12-11-public-api-app.md` B6, F19). `api_active_keys()`: every active key's hash, id, label and scope, `NULL` without the database secret; executable by `anon` and `service_role`. The API loads it once a minute per instance, so made-up keys never reach the database. Additive: `api_key_lookup` stays until production runs the new code. |
+| `20261227000001_vendor_branding.sql` | `vendor_branding` (one row per vendor: logo and banner paths) + public `vendor-branding` bucket (WebP, 2 MB, no client write policy) + `get_public_vendor_branding(uuid)`. Written only by the vendor app's service-role route. ⬜ Not applied anywhere yet |
 | `20261028000001_booker_welcome_notification_type.sql` | One `notification_type_settings` row, `booker_welcome`: the welcome email booker's `/api/register` sends without blocking sign-in (`.plans/2026-10-27-booker-v1-pre-release.md` I2). Generic template |
 | `20261111000001_booker_insert_settlement.sql` | **Insert-time guard on `bookings` for signed-in callers** (`bookings_settle_on_insert`, BEFORE INSERT): `is_paid` is derived (true only when the trigger-derived `price_paid` is 0), `payment_reference` is cleared, `status` is forced to `pending` and `booked_via` to `booker`, whatever the client sent. Closes a hole where the INSERT policy had no column guard, so a booker could POST a priced booking already paid/confirmed (reproduced 2026-11-11). Settling a free booking **at insert** writes no ₱0 ledger row, the same as the kiosk. System actors (no JWT: kiosk route, seed, cron) are untouched. Also replaces `booker_cancel_booking()`: "paid" now means paid **and** priced, so a booker can cancel a settled free booking. Plan `.plans/2026-11-11-booker-free-offerings.md` |
 | `20261117000001_public_offering_rpc.sql` | **One public read for shared offering links: `get_public_offering(uuid) → jsonb`**, `SECURITY DEFINER`, `stable`, `search_path = public`, callable by `anon`. Returns the agreed public fields of ONE active offering of an `active` vendor (offering name, category, description, price, duration; division; vendor name, city, province; active photo paths) and `NULL` for every unavailable case alike. No table, column, policy or table grant changes; `anon` still cannot read any table. Grants: revoke from `public, anon, authenticated`, then execute to `anon, authenticated, service_role`. ⚠️ **The version is deliberately earlier than its write date (2026-11-19)** so it sorts before the unapplied affiliate set `20261118000001`–`06`, which ships after it. Test: `supabase/tests/public_offering_rpc_test.sql`. Rollback: `drop function public.get_public_offering(uuid);`. ✅ Applied to local (2026-11-19), staging (user-confirmed 2026-11-20) and production (user-confirmed 2026-11-21). Plan `.plans/2026-11-19-offering-share-links.md` B1. See `auth-and-roles.md` → "Public shared-offering read" |
@@ -331,7 +332,7 @@ Two independent forms insert into this table:
 
 If per-branch registration (individual branches each with their own name, address, and schedule) is ever needed, the right model is a dedicated `vendor_branches` table — not repurposing either of these columns.
 
-**Future fields to consider:** `lat`, `lng` (geographic coordinates for map markers), `logo_path` (Supabase Storage path for vendor logo).
+**Future fields to consider:** `lat`, `lng` (geographic coordinates for map markers). The logo lives in `vendor_branding`, not here.
 
 ---
 
@@ -446,6 +447,18 @@ Two BEFORE UPDATE triggers on `vendors` gate status changes before this log is w
 - INSERT policy is `with check (false)` — no direct inserts; trigger-only writes (executed via `SECURITY DEFINER`). No UPDATE/DELETE policies
 
 ---
+
+### `vendor_branding`
+
+The logo and banner on the logged-out vendor page. One row per vendor (`20261227000001`, plan `2026-12-27-vendor-branding.md`).
+
+| Column | Type | Notes |
+|---|---|---|
+| `vendor_id` | `uuid` | PK, FK → `vendors`, CASCADE |
+| `logo_path` / `banner_path` | `text` | Nullable = no image. CHECK: must start with `{vendor_id}/logo-` or `{vendor_id}/banner-`. Path in the public `vendor-branding` bucket |
+| `created_at` / `updated_at` | `timestamptz` | Default `now()`; `updated_at` bumped by `set_vendor_branding_updated_at` |
+
+**RLS:** vendor-admins read their own row; no `authenticated` write. Visitors read through `get_public_vendor_branding(uuid)`, active vendors only. It is separate from `get_public_vendor_offerings` because the public API passes on everything that one returns.
 
 ### `vendor_payout_methods`
 Where a vendor receives payouts. **One row per vendor** — `vendor_id` is the PK, so switching Bank → GCash → Maya *replaces* the row rather than adding one. That is what makes "which destination is current?" unrepresentable rather than a rule to enforce.

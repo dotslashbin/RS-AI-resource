@@ -394,6 +394,8 @@ Plan `.plans/2026-11-29-vendor-offerings-share-page.md`. Live in production 2026
   (`components/explore/PublicVendorPage/`): the vendor page's header (name, division, city,
   province) and a grid of its active offerings as the usual result cards. No address, phone, hours or
   tagline. Data from the anon-callable `get_public_vendor_offerings` (see `auth-and-roles.md`).
+  The vendor's logo and banner come from a second call, `get_public_vendor_branding`; if it
+  fails or is slow the page opens without them (plan `2026-12-27-vendor-branding.md`).
 - Tapping a service **pushes** `?offering=<uuid>` and shows the public offering page above, so
   sign-up and log-in return to that service's booking page; browser Back returns to the vendor page.
 - Signed in, the link opens the normal vendor page; an unknown or inactive vendor gives a toast.
@@ -789,7 +791,8 @@ onboarded a second time because the guide changed shape.
 
 #### Settings Page
 - On staging 2026-12-04 and production 2026-12-09 (`.plans/2026-12-03-vendor-settings-grouped.md`).
-- Grouped overview: Business & payouts (payout details and existing business profile), Preferences (keyboard-operable theme switch), Security, and a separate account closure entry.
+- Grouped overview: Business & payouts (payout details, branding and existing business profile), Preferences (keyboard-operable theme switch), Security, and a separate account closure entry.
+- Branding: one logo (1:1) and one banner (3:1), cropped in the browser and saved through `app/api/vendor-branding`. Shown only on the logged-out vendor page. Command's account closure deletes them.
 - Payout, password and closure open focused detail views. Onboarding's payout action opens payout directly; Back restores focus to the overview action. Refresh returns to the overview. Payout replacement fields remain blank and saved destinations remain masked.
 - SettingsPage uses its companion controller hook and CSS module with existing `sp-*` theme tokens. Existing SecurityCard and AccountDeletionCard own password and closure behaviour.
 

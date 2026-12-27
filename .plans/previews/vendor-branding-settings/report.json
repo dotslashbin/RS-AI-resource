@@ -1,0 +1,47 @@
+{
+  "topic": "vendor-branding-settings",
+  "app": "vendor",
+  "date": "2026-12-27T16:51:05.064Z",
+  "cells": 32,
+  "screens": [
+    {
+      "id": "overview",
+      "label": "Settings, with the new Branding row"
+    },
+    {
+      "id": "empty",
+      "label": "Branding: nothing uploaded (try it here)"
+    },
+    {
+      "id": "saved",
+      "label": "Branding: logo and banner saved"
+    },
+    {
+      "id": "crop-banner",
+      "label": "Crop a banner"
+    },
+    {
+      "id": "crop-logo",
+      "label": "Crop a logo"
+    },
+    {
+      "id": "unsaved",
+      "label": "New banner, not saved yet"
+    },
+    {
+      "id": "uploading",
+      "label": "Uploading (frozen)"
+    },
+    {
+      "id": "errors",
+      "label": "Error messages"
+    }
+  ],
+  "sheets": [
+    "contact-desktop-light.png",
+    "contact-desktop-dark.png",
+    "contact-mobile-light.png",
+    "contact-mobile-dark.png"
+  ],
+  "failures": []
+}

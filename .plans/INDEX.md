@@ -11,7 +11,7 @@ Status and scope come from each plan's own header; open the plan before relying 
 
 | Date | Plan | Status | Scope | Related |
 |---|---|---|---|---|
-| 2026-12-27 | Vendor branding: one logo and one banner on the public vendor page (uncommitted) | IN PROGRESS — stages 1 to 4 done and checked on local; next is stage 5 (full local test) — release: staging ⬜ · production ⬜ | vendor/ (settings, route), booker/ (public vendor page), command/ (ac… |  |
+| 2026-12-27 | Vendor branding: one logo and one banner on the public vendor page (uncommitted) | IN PROGRESS — stages 1 to 5 done, all local checks passed; next is stage 6 (staging, by the user) — release: staging ⬜ · pr… | vendor/ (settings, route), booker/ (public vendor page), command/ (ac… |  |
 | 2026-12-22 | [Offering gallery and multiple vendor photos](2026-12-22-offering-gallery.md) | IN PROGRESS — build items done; release: staging S1 ✅ S2 ✅ (user, 2026-12-23) S3 ✅ 5-photo, cover, desktop, phone, keyboard… | vendor/ (photo limit and guide copy) · booker/ (Offering page and sha… |  |
 | 2026-12-17 | [F6 and F22 — document versioning and cross-browser reset links](2026-12-17-f6-f22-followups.md) | COMPLETE — 2026-12-19 — closed on the user's instruction, with F6 carried over. F22 ✅ DONE (booker and command: staging… | vendor/ (F6), booker/ and command/ (F22). No backbone/, no migration,… |  |
 | 2026-12-15 | [Booker — hide empty requirements, and two small booker copy/date fixes](2026-12-15-booker-hide-empty-requirements.md) | COMPLETE (closed 2026-12-16 by the user's decision) — I1–I3 and F1 ✅; F2 ✖ aborted by the user; T.6 ⏸ parked and close… | booker/ web only — frontend only (no backbone/, no migration, no sche… |  |
