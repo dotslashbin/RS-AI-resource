@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-27
 **App / scope:** `vendor/` (settings, route), `booker/` (public vendor page), `command/` (account closure), `backbone/` (one migration). ⚠️ Cross-app, approved 2026-12-27. No `affiliate/`, `api/` or mobile change.
-**Status:** IN PROGRESS — stages 1 to 5 done, all local checks passed; next is stage 6 (staging, by the user) — release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — stages 1 to 6 done, staging accepted; stage 7 (production) next — release: staging ✅ · production ⬜
 **TAOCP:** none applicable — UI, SQL and route work; the crop geometry is plain arithmetic covered by boundary tests
 
 > A vendor uploads and crops one logo and one banner in Settings; the logged-out `/?vendor=<id>` page shows them, and works as today without them.
@@ -11,9 +11,9 @@
 > **Numbering legend (plan-local):** B# = build item, D# = decision, F# = finding, S# / P# = staging / production release step.
 
 ## ▶ RESUME HERE (updated 2026-12-27, end of stage 5)
-- **Done so far:** B1 to B5 and the full local test (L5, 12 of 12). All uncommitted in `backbone`, `vendor`, `booker`, `command` and the root.
-- **Live where:** local ✅ · staging ⬜ · production ⬜
-- **Next:** 👤 commit (Booker's re-saved pictures separately), then stage 6: migration to staging first, then deploy Vendor, Booker and Command.
+- **Done so far:** B1 to B5 and the full local test (L5, 12 of 12). Committed in all five repos 2026-12-27.
+- **Live where:** local ✅ · staging ✅ · production ⬜
+- **Next:** stage 7, all 👤: P0 (ezzy.ph wording, still missing), then P1 to P3. Promote Vendor 1.2.1, Booker 1.2.0 and Command 1.3.0.
 - **Watch out for:** the database must reach each environment before Command does. ezzy.ph's deletion page must mention the logo and banner before production (F8, step P0). Keep `sharp` patched (F5).
 - **Working method:** use the grilling skill for each real decision that comes up; no push or deployment is approved by this plan's approval.
 
@@ -126,7 +126,7 @@ grant execute on function public.get_public_vendor_branding(uuid) to anon, authe
 - **Stage 3 ✅ (2026-12-27):** B4.
 - **Stage 4 ✅ (2026-12-27):** B5.
 - **Stage 5 ✅ (2026-12-27):** the full local test below.
-- **Stage 6 ⬜:** staging. **Stage 7 ⬜:** production, always last.
+- **Stage 6 ✅ (2026-12-27):** staging, accepted by the user. **Stage 7 ⬜:** production, always last.
 - I stop and report after each stage.
 
 ## Done when
@@ -162,10 +162,28 @@ Vendor on 3001, Booker on 3200, Command on 3000, all on the local database. Sign
 
 Test data left on local: the closed vendor "VB5 Test Closure Studio" (suspended, no login, no files), its service and its completed closure request. No emails were sent: local has no email dispatch set up, so the closure email's new wording was not seen delivered.
 
+Left on staging, as the user asked: a test logo and banner on Citywide Sports Center (`…0001`). From S3.10: the closed vendor "VB6 Test Closure Studio" (`e68775bd-cd10-4d4d-a8c5-b639f80111b5`, suspended, no login or files) and its completed closure request.
+
 3. **Staging, pushed by you:**
    - In `backbone/`: `npx supabase migration list --remote`, then `npx supabase db push --remote --dry-run`, then the same without `--dry-run`. Only `20261227000001` should be pending.
    - Then deploy Vendor, Booker and Command. **The database must go first:** without the bucket, the new Command code could stop an account closure.
    - The old apps keep working with the new database.
+**Staging checks — stage 6 (S3)**  ✅ 10/10 (added 2026-12-27; run by the agent in headless Chromium on the staging sites, at the user's request)
+Signed in as the seeded admin of Citywide Sports Center (`…0001`), which had no branding before. Summit Athletics Club, used locally, cannot be used: its business is not verified on staging. The uploaded photos stay in place. Never touch another vendor's data. The one closure (S3.10) was approved separately.
+
+| # | Item | Steps | Expected | Status |
+|---|---|---|---|---|
+| S3.1 | B3 | Settings → Branding: upload logo and banner, zoom and move, Save | Saved; stored banner is 1800 × 600 and matches the crop on screen | ✅ 2026-12-27 — ❗ first run answered 500 (F13); after the fix, both saved: WebP 1800 × 600, 2.0 of 255 from the on-screen crop |
+| S3.2 | B4 | Vendor's link logged out, desktop light and phone dark | Both images show, nothing scrolls sideways, services listed | ✅ 2026-12-27 — both images at 1280 light and 390 dark, 18 services, no sideways scroll |
+| S3.3 | B2, B3 | Replace the logo | New logo on the public page, old file gone | ✅ 2026-12-27 — new logo shown, old address answers 400 |
+| S3.4 | B3 | Change something, then Cancel | Saved images back, nothing sent | ✅ 2026-12-27 — saved logo back, nothing sent |
+| S3.5 | B3 | GIF, over 10 MB, damaged, too small | A clear message for each, nothing sent | ✅ 2026-12-27 — four messages read, nothing sent |
+| S3.6 | B3, B4 | Remove both, check the page, then upload both again | Page as before branding, then both images back | ✅ 2026-12-27 — no images and services still listed, both addresses 400; then both images back |
+| S3.7 | B3 | Phone width with touch, including pinch | Works, nothing scrolls sideways | ✅ 2026-12-27 — simulated pinch to 1.60, saved, both images public, no sideways scroll |
+| S3.8 | B2 | Save and remove while logged out, and for another vendor | Refused, nothing changed | ✅ 2026-12-27 — Summit Athletics Club, not the signed-in admin's: 403 for both images; logged out 401; images unchanged. A first try used Harbor Sports Complex, which the same person also administers, so it was rightly allowed; it had no branding and lost nothing |
+| S3.9 | F3 | Pinch zoom on a real phone | Works | ✅ 2026-12-27 — reported in order by the user |
+| S3.10 | B5 | Close a throwaway account and read the closure email | Branding gone, email names logo and banner | ✅ 2026-12-27 — run with the user's OK on a throwaway vendor. Branding files (400), ID document, contact details and login gone; vendor suspended; public link unavailable; the other 38 vendors, 91 ID documents and 40 memberships identical. Command reports the email as sent. The user has read it |
+
 4. **Your acceptance on staging.** Nothing touches production until you are satisfied.
 5. **Production, promoted by you:**
    - Compare `migration list --remote` with `--remote=<prod ref>`. Production should be missing only this migration.
@@ -175,7 +193,7 @@ Test data left on local: the closed vendor "VB5 Test Closure Studio" (suspended,
 
 Approving this plan does not approve any push or deployment.
 
-Release steps, all by the user: **S1** ⬜ migration to staging · **S2** ⬜ deploy the three apps to staging · **S3** ⬜ acceptance on staging. ⛔ Staging fully accepted before **P0** ⬜ ezzy.ph wording updated (F8) · **P1** ⬜ migration comparison · **P2** ⬜ migration to production · **P3** ⬜ Promote the tested builds.
+Release steps, all by the user: **S1** ✅ migration to staging (2026-12-27, pushed by the user; `migration list --remote` shows `20261227000001`) · **S2** ✅ deploy the three apps to staging, in the order Booker, Command, Vendor (2026-12-27: Booker `release/version-1.2.0` and Command `release/version-1.3.0` pushed, then Vendor `release/version-1.2.0`; the user reports Vendor is up. Not checked in Vercel by the agent) · **S3** ✅ acceptance on staging (user, 2026-12-27; Booker 1.2.0, Command 1.3.0, Vendor 1.2.1, which differs from the tested build in its version number only). ⛔ Staging fully accepted before **P0** ⬜ ezzy.ph wording updated (F8; checked 2026-12-27 after staging was accepted: neither page mentions the logo or banner yet) · **P1** ⬜ migration comparison · **P2** ⬜ migration to production · **P3** ⬜ Promote the tested builds.
 
 ## Risks and limits
 - Images are public. Anyone with a file's address can open it, and a copy may stay cached for a while after removal.
@@ -196,6 +214,8 @@ Release steps, all by the user: **S1** ⬜ migration to staging · **S2** ⬜ de
 - **F9 ⬜ (existing, tests only):** 151 of Booker's saved reference pictures are out of date. They were last saved 2026-12-15, and the version badge in the corner has changed since (1.1.0 on 2026-12-22). Every one differs only inside that badge (measured 2026-12-27). Until they are saved again, a real visual change would be hard to spot. The other 94 browser tests pass. The user approved re-saving them 2026-12-27; done the same day, as its own commit.
 - **F10 ⬜ (fixed in B3 2026-12-27):** after cropping, saving, removing or cancelling, keyboard focus fell back to the top of the page. It now returns to that image's upload button, or stays on the save bar. New test in `branding.spec.ts`.
 - **F11 ⬜ (fixed in B3 2026-12-27):** a photo chosen while the previous crop window was still closing had its own window closed with it. Each photo now gets its own window, and a window closes only itself. New test in `branding.spec.ts`; the tests affected were repeated 4 times and pass.
+- **F12 ⬜ (not a bug, no code change; 2026-12-27):** the "stuck" crop button was a mistake in the stress script. On a processor slowed 8 times, preparing the photo can take over 4 seconds; the script gave up, then waited for a button that had rightly gone. Measured again: 144 tries, 23 slow, all 23 applied the banner, 0 stuck.
+- **F13 ⬜ (staging blocker; fixed 2026-12-27 in Vendor `612cb2b`, confirmed on staging the same day):** every call to `/api/vendor-branding` on staging answers 500. `sharp` loads `libvips-cpp.so` at run time, so Next's file tracing leaves it out of the deployed function. Builds and local runs pass because the whole `node_modules` is there. Reproduced by loading `sharp` from only the traced files (same missing file), fixed with `outputFileTracingIncludes` in `vendor/next.config.ts`, and the same test then loads it and encodes an image.
 
 ## Docs
 Filled in when the plan closes. Changed so far: `architecture/schema.md`, `architecture/portals.md`, `vendor/AGENTS.md`, `booker/AGENTS.md`.
