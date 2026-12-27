@@ -800,7 +800,7 @@ The second anon-callable function: a vendor's public page, opened from a shared 
 
 ### API keys for outside servers (`api/`, 2026-12-20)
 
-`.plans/2026-12-11-public-api-app.md`. The read-only API at `api.ezzy.ph` lets other **servers**
+`.plans/2026-12-11-public-api-app.md`. The read-only API at `ezzyapi.ezzy.ph` lets other **servers**
 (the WordPress site first) read active vendors and offerings. It is the one approved exception to
 "no custom authentication" (D17): these keys identify a server, not a person. People still sign in
 only through Supabase Auth, and nobody signs in to `api/`.

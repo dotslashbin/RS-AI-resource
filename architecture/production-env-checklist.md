@@ -49,7 +49,7 @@ staging**), `CSP_REPORT_ONLY`, `NEXT_SHOW_VERSION`, `NEXT_PUBLIC_APP_VERSION`.
 Vercel supplies `VERCEL`, `VERCEL_PROJECT_PRODUCTION_URL`, `NODE_ENV`. `PW_TEST` is
 Playwright-only.
 
-### The `api` app (`api.ezzy.ph`, its own Vercel project)
+### The `api` app (`ezzyapi.ezzy.ph`, its own Vercel project)
 
 A separate list, because it shares almost nothing with the four apps above
 (`.plans/2026-12-11-public-api-app.md`):
