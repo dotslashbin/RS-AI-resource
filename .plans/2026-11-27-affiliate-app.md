@@ -7,7 +7,7 @@ gate) and **env vars on Command** in the release. ⚠️ **Cross-app:** (1) `bac
 test cases; (2) Command's `PORTAL_URL_AFFILIATE` on staging and production, plus a Command
 redeploy so the value takes effect (F15); (3) **only if D3 = (a)**, one line in
 `backbone/supabase/config.toml` (local Auth allowlist). No Command, vendor or booker **code** changes.
-**Status:** IN PROGRESS — stage 5 (staging) started 2026-11-29 — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean); stages 2–3 ✅ (2026-11-28, local: machine + live L2/L3 13/13); stage 4 ✅ (2026-11-29, local: machine + live L4 12/12) — release: staging 🔄 (S1–S3 ✅, S4–S5 🔄, S6–S7 ⬜; sign-up and guides join this release: `2026-11-30-affiliate-signup-and-guides.md`, S7 waits for it) · production ⬜ · **2026-12-10: production 🔄** — migrations and the affiliate app live 2026-12-09; Command promoted 2026-12-10; production checks to run
+**Status:** COMPLETE (2026-12-27), closed by the user's decision; the items left open are follow-ups below. release: staging ✅ S1–S5 · ⏸ S6–S7 parked (user: staging tested; not recorded as run) · production ✅ P1–P5 · ⏸ P6 two checks parked (invitation, tax-unset). Previous status line: IN PROGRESS — stage 5 (staging) started 2026-11-29 — approved by the user 2026-11-27 ("Accept all recommendations": D1–D11 resolved, M1 approved via D2); stage 1 ✅ (2026-11-27, local: M1 applied, T1 111/111, db lint clean); stages 2–3 ✅ (2026-11-28, local: machine + live L2/L3 13/13); stage 4 ✅ (2026-11-29, local: machine + live L4 12/12) — release: staging 🔄 (S1–S3 ✅, S4–S5 🔄, S6–S7 ⬜; sign-up and guides join this release: `2026-11-30-affiliate-signup-and-guides.md`, S7 waits for it) · production ⬜ · **2026-12-10: production 🔄** — migrations and the affiliate app live 2026-12-09; Command promoted 2026-12-10; production checks to run
 
 **TAOCP:** B1 (`lib/money.ts`: money in integer centavos), B6 (`lib/commissionFilters.ts` scans; the vendor-name lookup in `services/commissions.service.ts`). Every other item is UI, schema, RLS or framework work — no TAOCP line (added 2026-11-27, when plan-authoring §3/§6 gained the rule).
 
@@ -1051,8 +1051,8 @@ Inviting before the app is confirmed mints set-password tokens that validate now
 | S3 ✅ 2026-11-30 (host check ✅; F40 fixed by a staging redeploy; deployment id still to record for P3) | 👤 | Deploy `affiliate` to staging; DNS for `staging-affiliate.ezzy.ph`; note the deployment id for P3 | 🤖 `curl -sI https://staging-affiliate.ezzy.ph/ \| grep -io "connect-src[^;]*"` names `fbxbwnfeimzhgxpshdpa`; `x-robots-tag: noindex`; sign-in page loads |
 | S4 ✅ 2026-12-27 (screenshot of staging project `fbxbwnfeimzhgxpshdpa` → URL Configuration: `https://staging-affiliate.ezzy.ph` and `/**` listed, 8 redirect URLs; the earlier 2026-11-30 note: done by the user; the agent can't read Auth settings without a management token, so it is confirmed by behaviour at S7.2) | 👤 | Staging Supabase → Auth → URL Configuration: add exactly `https://staging-affiliate.ezzy.ph` (bare origin) | ⛔ entry exact, no trailing slash |
 | S5 ✅ 2026-12-27 (user's decision; screenshot evidence) | 👤 | Staging Command env + redeploy · staging `PORTAL_URL_AFFILIATE` = `https://staging-affiliate.ezzy.ph` (added 2026-12-01); `AFFILIATE_PAYOUT_ENCRYPTION_KEY` present, Sensitive (added 2026-12-08); newest staging build created 14 h before 2026-12-27 (Vercel Deployments, read only), so after the variables. Not confirmed: which build holds the Current badge. Open question: the staging builds are release/version-1.1.0 and 1.2.0, not the 0.36.x builds the plans tested (user to confirm). | ⛔ `PORTAL_URL_AFFILIATE` exact
-| S6 | 👤 | Test accounts per D7 (re-address TSTREF2 / grant its portal / create the new affiliate) | 🤖 read-only: portals and emails as intended |
-| S7 | 👤 + 🤖 | Staging checks (Verification → staging, S7.1–S7.17) | ⛔ all green |
+| S6 ⏸ 2026-12-27 (user's decision: staging tested; not recorded as run) | 👤 | Test accounts per D7 (re-address TSTREF2 / grant its portal / create the new affiliate) | 🤖 read-only: portals and emails as intended |
+| S7 ⏸ 2026-12-27 (user's decision: staging tested; not recorded as run) | 👤 + 🤖 | Staging checks (Verification → staging, S7.1–S7.17) | ⛔ all green |
 
 > **2026-11-30 — joined by `2026-11-30-affiliate-signup-and-guides.md`:** its S1–S6 run before S6/S7 here. S2's
 > "Not set: `SUPABASE_SERVICE_ROLE_KEY`" no longer holds once its S2 runs (the key is server-only; `PAYOUT_ENCRYPTION_KEY`
@@ -1112,7 +1112,7 @@ table's P5, because it needs this plan's app confirmed first.
 | P3 | 👤 | Production env on the affiliate project (as S2, with production values: production Supabase URL and publishable key, `affiliate.ezzy.ph`, `NEXT_PUBLIC_VENDOR_URL=https://vendor.ezzy.ph`) → **Promote** the exact staging deployment from S3 → domain `affiliate.ezzy.ph`. **Updated 2026-12-05: promote `dpl_4TbEn5w2prTxuKwx3mRL6xBrqcFo` (staging, `release/version-0.2.0` at `6c76539`, the fix batch on top of `bd445f8`)**, which replaces S3's (`ea6fccd`) and plan 3b S4's (`bd445f8`); found by the agent 2026-12-05 01:58 UTC, read-only: each staging page's assets carry `?dpl=<id>`; the build was matched to the commit by text only that commit has (affiliate: `scope:"local"` and both F31 sentences in the first-load chunks; Command: the 404 page's "Back to" link is now a client reference to `next/link`, where the old build rendered a plain `<a>`). The `…vercel.app` host name is not exposed to `curl`; in Vercel, open the project → Deployments and pick the one with this id (its page is `vercel.com/thumbtapers-projects/<project>/<id without dpl_>`). Promote only after plan 3b S6 and S6/S7 here pass on it | 🤖 `connect-src` names `pdkejyjidrfxksaczvfy`; noindex; sign-in page loads |
 | P4 | 👤 | Production Supabase Auth allowlist: `https://affiliate.ezzy.ph` | ⛔ exact **✅ 2026-12-27** — screenshot of production project `pdkejyjidrfxksaczvfy` → URL Configuration: `https://affiliate.ezzy.ph` and `/**` listed (8 URLs; "Successfully added 1 URL" toast); Site URL `https://command.ezzy.ph` |
 | P5 | 👤 | = plan 2 P3: production Command `PORTAL_URL_AFFILIATE=https://affiliate.ezzy.ph`, then redeploy / re-promote Command as tested | ✅ 2026-12-27 (user's decision; screenshot evidence) · production `PORTAL_URL_AFFILIATE` = `https://affiliate.ezzy.ph` (added 2026-12-09); `AFFILIATE_PAYOUT_ENCRYPTION_KEY` present, Sensitive (added 2026-12-09); `PAYOUT_ENCRYPTION_KEY` untouched; newest production build created 14 h before 2026-12-27, after the variables. Build confirmed 2026-12-27 (Vercel Deployments, read only): the blue Production badge is on "Vresion 1.2.0: updates for API" (rebuild of `FCgGRxwy1`, commit `c76c843`, release/version-1.1.0). That commit contains `b5ad78a` (affiliate own key) and `3c3b503` (Maya PESONet), checked in the local command repo. The version number is 1.2.0, not 0.36.2; whether 1.2.0 is the intended release is the user's call. | ⛔ production Command build created after 2026-12-09 (checked read-only 2026-12-27); a real invitation send was not tested (it sends a real email)
-| P6 | 👤 + 🤖 | Production checks (Verification → production) — **read-only for the agent; the tax rate stays unset** (plan 2 D16) | 🔄 2026-12-27 (read-only, partial) · host `affiliate.ezzy.ph` loads the sign-in page, final URL `https://affiliate.ezzy.ph/`, title "Ezzy Affiliate", one email and one password field, no sign-in attempted · forgot-password test: ✅ reported by the user 2026-12-27 as manually tested by others (not run by the agent) · **not run:** the real-affiliate invitation (changes production data; your decision), the tax-unset check (needs a signed-in affiliate) · ⛔ all green not yet met |
+| P6 | 👤 + 🤖 | Production checks (Verification → production) — **read-only for the agent; the tax rate stays unset** (plan 2 D16) | ⏸ 2026-12-27 (parked by the user's decision at close; read-only, partial) · host `affiliate.ezzy.ph` loads the sign-in page, final URL `https://affiliate.ezzy.ph/`, title "Ezzy Affiliate", one email and one password field, no sign-in attempted · forgot-password test: ✅ reported by the user 2026-12-27 as manually tested by others (not run by the agent) · **not run:** the real-affiliate invitation (changes production data; your decision), the tax-unset check (needs a signed-in affiliate) · ⛔ all green not met: the two checks are follow-ups FU1–FU2 |
 
 ---
 
@@ -1239,6 +1239,15 @@ the business decision to set the tax rate, plan 2 D16); store-style device check
 
 ---
 
+## Follow-ups at close (2026-12-27, user's decision)
+
+Carried out of this plan. Each is parked with its reason; none is closed by this edit.
+- **FU1 (P6, parked):** real-affiliate invitation on production. Reason: changes production data. Unblocks: your go-ahead for one named affiliate.
+- **FU2 (P6, parked):** tax-unset check on a signed-in production affiliate. Reason: needs a signed-in affiliate account. Unblocks: you sign in, or name a test affiliate.
+- **FU3 (S6–S7, parked):** staging test accounts and checks not recorded as run. Reason: your decision (staging tested). Unblocks: only if you want the run recorded.
+- **FU4 (docs):** `architecture/supabase-production-setup.md` has no affiliate allowlist entry; `architecture/portals.md`, `affiliate/AGENTS.md`, `affiliate/README.md` and `.plans/previews/affiliate-dashboard/README.md` not verified. Unblocks: a docs pass.
+- **FU5 (cross-plan):** the Command plan's P4 question (live build 1.2.0, not the tested deployment) is open in `2026-11-23-affiliate-command.md`, not here.
+
 ## Docs to update (I4, at the stage that makes each true; recorded at close)
 
 - `affiliate/AGENTS.md` and `affiliate/README.md` — no longer "in setup"; the gate's three parts;
@@ -1253,7 +1262,7 @@ the business decision to set the tax rate, plan 2 D16); store-style device check
 - `.plans/previews/affiliate-dashboard/README.md` — the approval line (per D1).
 - Plan 2 — P4's deployment id after S5 (F15); plan 1 / plan 2 / discovery log RESUME HERE — link this plan.
 
-**Docs:** pending — filled in when the plan closes.
+**Docs:** architecture/overview.md (hosts), architecture/schema.md (M1 row), architecture/auth-and-roles.md (`affiliate_my_terms`), architecture/production-env-checklist.md (affiliate row) — updated in the 2026-12-10 release. Not yet done, carried as FU4: supabase-production-setup allowlist, portals.md, affiliate AGENTS/README, preview README.
 
 ---
 
