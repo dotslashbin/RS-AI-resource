@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-22
 **App / scope:** `vendor/` (photo limit and guide copy) · `booker/` (Offering page and shared-link page gallery) · root `architecture/` (docs). Cross-app: needs approval (AGENTS.md, Ask Before).
-**Status:** IN PROGRESS — build items done; release: staging S1 ✅ S2 ✅ (user, 2026-12-23) S3 ✅ 5-photo, cover, desktop, phone, keyboard (2026-12-23) · production ⬜; stage 1 committed `91ae538` (vendor, not pushed); stage 2 committed `b5d5800` (booker, not pushed); docs in root `architecture/portals.md` uncommitted · manual LG checks 6/7 run (LG.1 ⏸ needs a booker account) · release: staging ⬜ · production ⬜
+**Status:** IN PROGRESS — build items done; release: staging S1 ✅ S2 ✅ (user, 2026-12-23) S3 ✅ 5-photo, cover, desktop, phone, keyboard (2026-12-23) · production P1 ✅ P2 ✅ P3 ✅ (user, 2026-12-27) · release branches closed (user, 2026-12-27); stage 1 committed `91ae538` (vendor) and stage 2 `b5d5800` (booker), both pushed to production per the user; plan and index committed `ab1755f`; docs in `architecture/portals.md` committed separately (2026-12-27 draft) · manual LG checks 6/7 run (LG.1 ⏸ needs a booker account; B3 stays 🔄 until it is resolved)
 **TAOCP:** none applicable — UI, guide copy and visual tests only. The cover order is the existing `sort_order` read, not a new algorithm.
 **Design:** approved 2026-12-22 from the preview `.plans/previews/offering-gallery/` (open `index.html`; see its README for the design rationale and findings F1–F5).
 **Schema:** none. The photo cap is an app-level rule by design (`vendor/services/offeringAttachments.service.ts:25-30`: "deliberately NOT in the database"), and the booker's gallery reads the photos it already fetches.
@@ -15,9 +15,9 @@
 ---
 
 ## ▶ RESUME HERE (updated 2026-12-23, after the local manual checks)
-- **Done so far:** build items B1–B5, I1–I5 and the docs. Booker committed `b5d5800`; vendor committed `91ae538`; this plan and preview committed `4b91019`. Manual checks LG.2–LG.7 passed on local (LG.6 for 2, 3 and 5 photos). LG.1 is not run: it needs a booker-portal account.
-- **Live where:** local — dev servers and browser stopped; Court Rental has 5 test-state photos (F16), not yet restored to its seed of one · staging — nothing · production — nothing.
-- **Next:** (1) decide LG.1: a booker-portal account is needed for the signed-in offering page; (2) decide whether to remove the 4 test photos from Court Rental (F16); (3) decide F13–F15; (4) commit `architecture/portals.md` and `.plans/INDEX.md` via `/auto-git root`; (5) staging S1–S3, by you.
+- **Done so far:** build items B1–B5, I1–I5 and the docs. Booker `b5d5800` and vendor `91ae538` are in production (user, 2026-12-27). Plan and preview `4b91019`; plan and index `ab1755f`. Manual checks LG.2–LG.7 passed on local (LG.6 for 2, 3 and 5 photos). Staging S1–S3 done (S3 5-photo checks); production P1–P3 done (user). LG.1 is not run: it needs a booker-portal account.
+- **Live where:** local — Court Rental has 5 test-state photos (F16), not restored to its seed of one · staging — Court Rental TO TEST has 5 test photos (F16) · production — P1–P3 done by the user (2026-12-27); the production smoke check (P3) was the user's.
+- **Next:** (1) decide LG.1: a booker-portal account is needed for the signed-in offering page; (2) decide whether to remove the test photos from local and staging Court Rental (F16); (3) decide F13–F15; (4) commit `architecture/portals.md` (draft written 2026-12-27) via `/auto-git root`; (5) decide whether to close this plan once LG.1 is settled.
 - **Watch out for:** the booker pilot suite has 151 failing screenshot tests on clean HEAD too (F12). The viewer's backdrop and the cross-app session (F13) are unresolved. Maria's seeded password is in `seed.sql` line 19 (F14).
 
 ---
@@ -68,7 +68,7 @@
 **Component separation (`component-separation` skill):** each `.tsx` is render-only; state, keys and focus live in the hook; styling is in `.module.css`. The backdrop uses an `<img>` with a CSS blur, not an inline `style` (F5). No inline `style` is added.
 **Depends on:** D2, D3, D4 (all resolved: arrows only, no thumbnails, caption yes), D11–D16 (resolved 2026-12-22).
 
-### B4 — Shared-link page gallery (conditional on D5)  🔄 IN PROGRESS (2026-12-23: shared-link page verified in LG.2, LG.3, LG.4, LG.5, LG.6 three-photo and LG.7; LG.6 passed)
+### B4 — Shared-link page gallery (conditional on D5)  ✅ DONE (2026-12-27: LG.4, LG.6 (2, 3, 5 photos) and LG.7 passed locally 2026-12-23; staging S3 5-photo checks passed 2026-12-23; production P1–P3 done by the user 2026-12-27. Not run on staging: 1, 2 and 3-photo cases)
 **Files:** `booker/components/explore/PublicOfferingPage/PublicOfferingPage.tsx:71-87` and `PublicOfferingPage.module.css`.
 **Gap:** Same three-photo row and inline-style backdrop (F4, F5).
 **Fix approach:** Reuse the B3 gallery and viewer there, and remove the inline style. F8 is resolved: `get_public_offering` returns every active photo.
@@ -164,6 +164,7 @@ No migration, no Edge Function, no secret or environment variable. The release i
 | S1 | 👤 | Deploy `vendor` to staging | ⛔ staging vendor editor allows 5 photos; guide shows the new value |
 | S2 | 👤 | Deploy `booker` to staging | ⛔ Offering page shows the row, "View all" opens the viewer |
 | S3 | 👤 + 🤖 | Manual check on staging: a test vendor uploads 5 photos, reorders, and checks the cover; booker views 1, 2, 3, 5 photos on desktop and phone; keyboard only; shared-link page | ⛔ 5-photo, cover, desktop, phone and keyboard checks ✅ 2026-12-23 (see S3 evidence below). 1-, 2- and 3-photo cases on staging not run (local only). |
+| S1–S2 | 👤 | Confirmed by the user 2026-12-23; not re-checked by the agent | ✅ |
 
 ⛔ **Staging fully green before anything touches production.**
 
@@ -173,14 +174,14 @@ No migration, no Edge Function, no secret or environment variable. The release i
 - Booker phone 390: first tile only visible, "View all 5 photos" visible, no horizontal overflow.
 - Booker keyboard only: first tile reached on Tab 2, Enter opens, ArrowRight to 2 of 5, Escape closes, focus returns.
 - Not run on staging: 1, 2 and 3-photo cases (would change this offering's count; the local checks LG.6 cover them), and LG.1 (signed-in page; needs a booker-portal account). Pass criteria for S3's "views 1, 2, 3, 5" therefore partly rest on local evidence.
-- Browser stopped (port 9223 pid 18505). Plan commit (`2026-12-22` plan and index) still staged and not yet committed.
+- Browser stopped (port 9223 pid 18505). Plan and index committed as `ab1755f` on 2026-12-27.
 
 ## Production (last stage)
 | # | Who | Step | Check |
 |---|---|---|---|
-| P1 | 👤 | Parity: no migrations from this plan on either project; app versions match the tested staging deployments | ⛔ prod = staging minus this plan (nothing to push) |
-| P2 | 👤 | Vercel **Promote** the tested staging deployments of `vendor` and `booker` | — |
-| P3 | 👤 + 🤖 | Production smoke on one existing multi-photo offering | ⛔ all green |
+| P1 | 👤 | Parity: no migrations from this plan on either project; app versions match the tested staging deployments | ✅ 2026-12-27, user report |
+| P2 | 👤 | Vercel **Promote** the tested staging deployments of `vendor` and `booker` | ✅ 2026-12-27, user report |
+| P3 | 👤 + 🤖 | Production smoke on one existing multi-photo offering | ✅ 2026-12-27, user report (agent did not run it) |
 
 ---
 
@@ -202,4 +203,4 @@ Setup: booker at `http://localhost:3002`, vendor at `http://localhost:3001`. See
 - **Needs a live environment:** the upload path with a real Supabase bucket (5 photos at the 5 MB limit); real photo crops; the cover order after a reorder; the kiosk cover on a vendor with several photos (`ezzy-vendor-mobile` reads photos for the cover only, F7); the shared-link page for anonymous visitors; keyboard and phone behaviour on a device; real screen-reader output (not checked by any tool here).
 
 ## Docs
-**Docs:** `architecture/portals.md` (booker offering photos and viewer, shared-link page spec note, vendor photo limit of five). `conventions.md` and `schema.md` checked: no change needed. Plan still open: I5 and the release are pending.
+**Docs:** `architecture/portals.md` (booker offering photos and viewer, shared-link page spec note, vendor photo limit of five; committed `9dfa5b5`). `conventions.md` and `schema.md` checked 2026-12-27: no change needed. `booker/AGENTS.md` (Styling, the photo-test note) does not mention `offering-viewer.spec.ts`: an app-repo change, not made here. Plan open only for LG.1 (B3).
