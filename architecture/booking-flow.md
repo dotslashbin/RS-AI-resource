@@ -245,8 +245,8 @@ The two modes are chosen by `duration_unit`, never asked. Step 1 cards are dedup
 `(code, granularity)` so an hourly and a day-based `COURT` are separate cards and the
 wizard can never open in the wrong mode.
 
-**Duration-picker update (2026-12-04).** Local checks passed; staging deployment is
-user-confirmed, team verification pending; production pending. Schedule selection
+**Duration-picker update (2026-12-04).** On staging 2026-12-04 and
+production 2026-12-09. Schedule selection
 (wizard step 1, implemented in Step3Schedule) supports date spans. Daily selections are limited to 30 calendar
 days; minute/hour/week/month selections retain 12 whole offering blocks. Each maximum
 is shortened by the schedule boundary, capacity or the caller's overlapping booking,
@@ -765,12 +765,12 @@ It builds booker's own payment redirect; vendor's kiosk uses vendor's value for 
 
 | Area | Current state | Future |
 |------|--------------|--------|
-| Document uploads | In-memory only (no Storage writes) | Supabase Storage + `booking_documents` writes |
-| Capacity display | No slot count shown to booker | Query booking counts per (schedule, date); show "Limited" warning |
-| Vendor map | Tile + user dot only | Add `lat`/`lng` to `vendors`; show vendor markers |
+| ~~Document uploads~~ | ~~In-memory only~~ | **Done 2026-10-03** — private `booking-documents` bucket + `booking_documents` rows |
+| ~~Capacity display~~ | ~~Booker counted only their own bookings~~ | **Done** — `get_slot_occupancy()` (`20260922000001`) |
+| ~~Vendor map~~ | ~~Tile + user dot only~~ | **Superseded 2026-09-21** — no vendor coordinates by design; see `portals.md` |
 | `confirmBooking` result handling | Only `id` used; `"already_booked"` / `"full"` show success screen | Check `result` in wizard and display appropriate error toast |
 | Wallet / payment | Static info text | Wallet accounts table, deduction on confirm |
-| Cancellation / reschedule | The "Reschedule" button (now on Activity) is a placeholder | Write cancellation flow, status updates |
+| Reschedule | Not built. Cancellation is done (2026-10-03, `booker_cancel_booking()`, unpaid bookings) | Decide and write a reschedule flow |
 | Contact info on confirmation | Not shown | Could surface from `schedules.contact_name` on the confirmation screen |
 | ~~Duplicate booking check~~ | ~~None~~ | **Done** — DB `UNIQUE (booker_id, schedule_id, booked_date)` + service maps `23505` to `"already_booked"` |
 | ~~Booking history from DB~~ | ~~Dashboard shows seed data~~ | **Done** — `getBookings()` fetches real rows (paged since 2026-09); loaded on login, shown on Activity |

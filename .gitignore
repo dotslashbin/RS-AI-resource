@@ -15,3 +15,9 @@ api/
 # copied from Windows, and 12 of them reached `division_logos/` before anyone noticed. 25 bytes
 # each, no function in the repo.
 *:Zone.Identifier
+
+# Browser profiles left by manual test runs (/sim-manual-test). They hold cookies and saved
+# sign-ins, so they must never be committed.
+/*-run/
+.claude/skills/sim-manual-test/sim-*/
+.codex/skills/sim-manual-test/sim-*/

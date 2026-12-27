@@ -30,7 +30,7 @@ insert (2026-11-11, `booking-flow.md` → "Free offerings").
 
 | Step | UI | Data source |
 |------|----|------------|
-| 1 — Schedule | Calendar with time slots or date span; availability-based preset/custom duration. Daily cap 30 calendar days; other units 12 blocks. Staging deployment user-confirmed 2026-12-04; team verification pending. | `schedules`, slot occupancy and overlap-aware `get_date_booking_availability`; see `booking-flow.md` |
+| 1 — Schedule | Calendar with time slots or date span; availability-based preset/custom duration. Daily cap 30 calendar days; other units 12 blocks. On production since 2026-12-09. | `schedules`, slot occupancy and overlap-aware `get_date_booking_availability`; see `booking-flow.md` |
 | 2 — Documents | Per-requirement file upload with progress bar | `offering.requirements` JSONB field (fetched from DB via `offerings` table) |
 | 3 — Review | Summary review screen | Review only — no DB writes |
 | 4 — Pay | Booking summary + Pay button | Writes booking to `bookings` → creates PayMongo Checkout Session → redirects to PayMongo hosted payment page |
@@ -422,19 +422,20 @@ Plan `.plans/2026-12-04-schedule-blocking.md`. A vendor closure appears as **Una
 | Booking acknowledgement ("Yes, all done" / "I've returned it") + flag | ✅ Live (2026-08) — via the `acknowledge_booking()` and `raise_booking_dispute()` RPCs, the booker's only write paths to `bookings.status`. See `booking-flow.md` |
 | In-app notifications | ✅ Live — bell icon, panel (main + archive views), Realtime delivery + arrival toast, optimistic read/archive/delete |
 | Installable PWA (manifest, icons, offline fallback, install banner) | ✅ Live — machine-verified (Chrome installability check, offline fallback, install-flow logic); real Android/iOS device install, and specifically the PayMongo checkout round-trip in standalone mode, still need physical-hardware verification |
-| Document uploads | ⚠️ In-memory only (no Storage/DB writes) |
+| Document uploads | ✅ Live (2026-10-03) — private `booking-documents` bucket plus a `booking_documents` row each |
 | Payments page (period presets, filters, month groups, receipt, pagination) | ✅ Supabase-wired (derived from bookings), 2026-09-26 |
 | Payments CSV export + print view | ✅ Live — RFC 4180 with a BOM; the print view renders the whole filtered set, because the screen list is paginated |
 | User profile editing | ❌ Not implemented |
-| Booking cancellation / reschedule | ❌ Not implemented |
+| Booking cancellation | ✅ Live (2026-10-03) — unpaid bookings, via `booker_cancel_booking()` |
+| Booking reschedule | ❌ Not implemented |
 
 ### Known Gaps
 
 - ~~**A date-granular offering cannot be booked at all.**~~ ✅ **Fixed 2026-10-03/04.** The
   wizard gained the mode (one date plus a quantity), the Offering page gained a working
   "Check dates". The December 2026 duration picker replaces the old “N left” summary
-  with an overlap-aware continuous maximum and custom whole-unit input; local checks
-  passed, staging deployment is user-confirmed and team verification is pending.
+  with an overlap-aware continuous maximum and custom whole-unit input; it is on
+  production since 2026-12-09.
   ⚠️ **It shipped behind a dead gate for a day**: `hasDateSchedule` was declared and never
   set, so "Check dates" was disabled for **every** such offering and nobody could reach the
   mode. `OfferingPage` fetches on mount and had **no fixture**, so nothing caught it. Since
@@ -511,8 +512,8 @@ and its Popular shelf waits on the same gate.
 2. ~~**Approve `get_popular_offerings`** (plan D26-gate)~~ **Done 2026-09-27** — approved,
    applied to all three environments, and the "Popular this month" shelf shipped on web (I37).
    The mobile shelf still waits on `.plans/2026-09-25-booker-mobile-redesign.md`
-3. Implement real document uploads (Supabase Storage + `booking_documents`)
-4. Add booking cancellation flow (booker sets status to `cancelled` while still `pending`)
+3. ~~Implement real document uploads (Supabase Storage + `booking_documents`)~~ **Done 2026-10-03**
+4. ~~Add booking cancellation flow (booker sets status to `cancelled` while still `pending`)~~ **Done 2026-10-03** (`booker_cancel_booking()`)
 5. Wallet: `wallet_accounts` + `wallet_transactions` tables; deduct price on booking confirm
 6. Display contact info (from `schedules.contact_name`) on booking confirmation and detail screens
 7. ~~Push/in-app notifications when booking status changes~~ **Done** — full notifications system live
@@ -787,7 +788,7 @@ onboarded a second time because the guide changed shape.
 - Save changes writes to `vendors` table
 
 #### Settings Page
-- Local implementation verified 2026-12-04; staging deployment user-confirmed the same day, team verification pending; production pending under `.plans/2026-12-03-vendor-settings-grouped.md`.
+- On staging 2026-12-04 and production 2026-12-09 (`.plans/2026-12-03-vendor-settings-grouped.md`).
 - Grouped overview: Business & payouts (payout details and existing business profile), Preferences (keyboard-operable theme switch), Security, and a separate account closure entry.
 - Payout, password and closure open focused detail views. Onboarding's payout action opens payout directly; Back restores focus to the overview action. Refresh returns to the overview. Payout replacement fields remain blank and saved destinations remain masked.
 - SettingsPage uses its companion controller hook and CSS module with existing `sp-*` theme tokens. Existing SecurityCard and AccountDeletionCard own password and closure behaviour.
@@ -1364,8 +1365,8 @@ production 2026-12-09 with plans 1–3):
 - **Getting Started guide** (the header's compass): opens on "Create your referral code" while there is no
   code, otherwise once per user; tabs for Your code, Overview, Vendors, Commission, Withdraw, Settings.
   Copied from vendor's guide, on a native `<dialog>`.
-- **Settings and payout self-entry** (`.plans/2026-12-06-affiliate-payout-self-entry.md`, local ✅ 2026-12-07,
-  staging and production ⬜): Settings opens on an overview grouped like vendor's (Referral code → Manage code;
+- **Settings and payout self-entry** (`.plans/2026-12-06-affiliate-payout-self-entry.md`, staging ✅ 2026-12-07,
+  live on production since 2026-12-09, its production checks still to run): Settings opens on an overview grouped like vendor's (Referral code → Manage code;
   Payout details → Add / Manage details). The payout view saves or removes the affiliate's own **bank account,
   GCash or Maya wallet** (Maya since 2026-12-14, `.plans/2026-12-12-affiliate-maya-payout-method.md`; affiliates are not in the PESONet file), shown masked only; removal asks first; a save is refused while a withdrawal is open or being
   paid. No notification or email on a change, as for vendors. Withdraw's "Where you're paid" card links there ("Add payout details" /
@@ -1377,8 +1378,8 @@ production 2026-12-09 with plans 1–3):
 
 ## Ezzy API (`./api`)
 
-A read-only JSON API at `api.ezzy.ph` for outside **servers**, the WordPress site first
-(`.plans/2026-12-11-public-api-app.md`; local ✅ 2026-12-21, staging and production ⬜). Not a portal:
+A read-only JSON API at `ezzyapi.ezzy.ph` for outside **servers**, the WordPress site first
+(`.plans/2026-12-11-public-api-app.md`; live on staging 2026-12-22 and production 2026-12-27). Not a portal:
 no pages, no sign-in, no browser callers. Reference: `api/README.md`; callers' guide with tested PHP
 and WordPress examples: `api/docs/php-guide.md`.
 

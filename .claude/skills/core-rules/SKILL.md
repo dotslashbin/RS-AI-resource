@@ -9,10 +9,11 @@ description: Always-on project rules for this workspace — workspace layout, sh
 
 ```
 workspace/
-├── command/               # RS Command — internal ops portal; manages users, vendors, roles, and portal access across all three apps
+├── command/               # Ezzy Command — internal ops portal; manages users, vendors, roles, and portal access across all three apps
 ├── booker/                # Bookdeck Booker — customer-facing booking portal; booking wizard, wallet, schedule, document upload
 ├── vendor/                # Bookdeck Vendor — vendor admin dashboard; bookings, staff, schedules, wallet, offerings, vendor profile
-├── affiliate/             # Ezzy Affiliate — affiliate dashboard; setup only, see .plans/2026-11-02-affiliate-app-setup.md
+├── affiliate/             # Ezzy Affiliate — affiliate dashboard; referrals, commission, withdrawals, payout details; live since 2026-12-09, see .plans/2026-11-27-affiliate-app.md
+├── api/                   # Ezzy API — read-only JSON API at ezzyapi.ezzy.ph for outside servers (route handlers only, no pages); see .plans/2026-12-11-public-api-app.md
 ├── backbone/              # shared Supabase project — migrations, types, seed data
 ├── ezzy-booker-mobile/    # Expo/React Native counterpart to booker — mock-data build in progress, see .plans/2026-09-21-booker-mobile-app.md
 ├── ezzy-vendor-mobile/    # Expo/React Native counterpart to vendor — built out, running on Android
@@ -45,8 +46,10 @@ These are independent apps sharing one Supabase project. They are not a monorepo
 | `auth-and-roles.md` | Portals, roles, affiliates, RLS helpers and policy patterns, table grants, what each portal can see |
 | `conventions.md` | Service layer, hook-as-controller, Supabase client use, env vars, TypeScript/component/styling rules, migration and Expo conventions |
 | `booking-flow.md` | The 6-step booking wizard, payment provider surface, kiosk-origin bookings |
+| `booker-abandoned-checkout-cleanup.md` | The daily manual routine that releases slots held by unpaid booker checkouts, until the shared expiry fix ships |
 | `vendor-kyc.md` | Vendor verification: onboarding, command review, data model |
 | `database-reset-and-deploy.md` | Which migration/seed command is safe in which environment, drift checks, rollback |
+| `affiliate-staging-guide.md` | Using the affiliate app on staging: one-time setup, which accounts to sign in with, making test data through the apps (no seeding), where emails go, troubleshooting |
 | `staging-readonly-role.md` | The temporary read-only Postgres login on staging: what it can see, how to park it between rounds, how to tear it down |
 | `supabase-production-setup.md` | Runbook for standing up a new Supabase project (production done 2026-08-10) |
 | `production-env-checklist.md` | Per-variable Vercel env requirements and post-deploy probes |
@@ -71,7 +74,7 @@ the non-obvious parts are recorded here:
 
 - **Platform**: Supabase (shared project across all apps)
 - **Database**: PostgreSQL via Supabase
-- **Auth**: Supabase Auth (do not implement custom auth)
+- **Auth**: Supabase Auth (do not implement custom auth). The one exception is the API keys that let other *servers* read `api/`: Command creates them and `api/` checks them; people still sign in only through Supabase Auth
 - **Storage**: Supabase Storage for file uploads
 - **Realtime**: Supabase Realtime (use only where explicitly needed)
 - **Client**: `@supabase/supabase-js` with server-side client via `@supabase/ssr` in Next.js apps
@@ -121,7 +124,7 @@ If two instructions conflict, follow the higher-priority instruction. If uncerta
 - Never edit, modify, delete, or write to files outside the workspace unless explicitly authorized for that specific action
 - Never restart, shutdown, or reload any service unless explicitly authorized for that specific action
 - Never run destructive commands without asking first
-- Never implement custom authentication — Supabase Auth is the only auth mechanism
+- Never implement custom authentication — Supabase Auth is the only way people sign in. The `api/` keys for outside servers (`api_keys`, `api_key_lookup`) are the single approved exception (decided 2026-12-20, `.plans/2026-12-11-public-api-app.md` D17); any new kind of key or token needs its own approval
 - Never close, resolve, or mark done a follow-up item or issue surfaced during work (e.g. entries in a follow-ups plan) — report it and leave its status for the user to close
 
 ### Ask Before / Approval Gates
