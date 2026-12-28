@@ -1185,9 +1185,9 @@ Accessible via the Sidebar's Settings button; **four tabs, plus a fifth for root
   - The tab states that **changes affect future payments only**. Since 2026-09-11 it also says what is now true: a saved payout changes afterwards **only** if staff correct it from Payouts, and every correction is logged (see `schema.md` → `booking_transaction_corrections`).
 
 - **Password tab** (2026-08-10, `components/settings/SecuritySettingsPage/`) — change your own password. Not an admin tool: it acts on the signed-in user only, never on another account. See `auth-and-roles.md` → "Changing a password while signed in".
-- **API Keys tab** (2026-12-20, **root only**, `components/settings/ApiKeysSettingsPage/`, `.plans/2026-12-11-public-api-app.md` B5) — make and revoke the keys outside servers use to read the `api/` app. Creating asks for a label and shows the full key **once**, with a copy button; the list shows label, the key's first 8 characters, who made it and when, and who revoked it. Revoking asks for confirmation and can't be undone; the key stops working within about a minute. Writes go through `app/api/api-keys/route.ts` (service role, root-checked). The tab is hidden from admins, and RLS lets only root read `api_keys`. Tabs scroll sideways on a phone.
+- **API Keys tab** (2026-12-20; admins and root from 2026-12-28, D23 superseding D18, `components/settings/ApiKeysSettingsPage/`, `.plans/2026-12-11-public-api-app.md` B5) — make and revoke the keys outside servers use to read the `api/` app. Creating asks for a label and shows the full key **once**, with a copy button; the list shows label, the key's first 8 characters, who made it and when, and who revoked it. Revoking asks for confirmation and can't be undone; the key stops working within about a minute. Writes go through `app/api/api-keys/route.ts` (service role, checked for admin or root). The tab is shown to every command user who reaches Settings, and RLS lets admin or root read `api_keys` (after the 2026-12-28 migration). Tabs scroll sideways on a phone.
 
-The first four tabs are reachable by anyone who reaches the command portal at all (API Keys is root only, above) — access control is enforced at the command login gate (`admin`/`root` only) and by RLS on the underlying tables, not by a separate per-page role check.
+The first four tabs are reachable by anyone who reaches the command portal at all (API Keys is admin or root, above) — access control is enforced at the command login gate (`admin`/`root` only) and by RLS on the underlying tables, not by a separate per-page role check.
 
 #### Transactions Page (mock)
 - Full transaction table with search, filter panel, sorting, and pagination
@@ -1221,7 +1221,7 @@ The first four tabs are reachable by anyone who reaches the command portal at al
 | Vendor KYC review (approve/reject packet + notes) | ✅ Supabase-wired — in `VendorViewModal`; activation requires an approved packet (UI + DB trigger, 2026-09-30); reject of an active vendor prompts to suspend |
 | In-app notifications | ✅ Live — bell icon, panel (main + archive views), Realtime delivery + arrival toast, optimistic read/archive/delete |
 | Notification Type Settings | ✅ Live — platform-wide enable/disable per notification type |
-| API Keys (root) | ✅ Live locally 2026-12-20 (staging/production per `.plans/2026-12-11-public-api-app.md`) — make and revoke keys for the `api/` app |
+| API Keys (admin or root) | ✅ Live locally 2026-12-20 (admin access per D23, 2026-12-28, pending its migration and checks) (staging/production per `.plans/2026-12-11-public-api-app.md`) — make and revoke keys for the `api/` app |
 | Flag Queue (resolve booking disputes) | ✅ Supabase-wired — `disputes.service.ts` + `resolve_booking_dispute()` |
 | Payouts (release vendor payouts) | ✅ Supabase-wired — `payouts.service.ts`; redesigned 2026-09-10 (five disjoint buckets, search + filters, vendor-grouped release, filter-aware print/PDF). Bucket counts and totals come from `command_payout_bucket_totals()` |
 | **Mark Paid review + payout statements** | ✅ Live locally 2026-09-13 (staging/production per the plan's rollout) — `MarkPaidModal` over `preview_payout_statements()` / `release_payouts_with_statements()`: one statement per vendor, fingerprint-verified confirmation, one blocked vendor blocks the run, each vendor-admin emailed the stored statement |
@@ -1389,7 +1389,7 @@ and WordPress examples: `api/docs/php-guide.md`.
 - **Four `GET` endpoints:** `/v1/stats` (bookable vendors and active offerings, overall and per
   division), `/v1/vendors` (paged list of active vendors), `/v1/vendors/{id}/offerings`,
   `/v1/offerings/{id}`. The last two return the same public fields as booker's share pages.
-- **Keys** from Command's API Keys tab (root), checked in `proxy.ts` before Vercel's CDN cache.
+- **Keys** from Command's API Keys tab (admin or root, D23), checked in `proxy.ts` before Vercel's CDN cache.
   Answers are cached 5 minutes at the CDN; callers must cache too (the guide requires it).
 - **Read only.** Writing is a later plan (D19). Moving booker's share pages onto the API, and clearing
   the cache when a vendor changes, are also later plans (D3, D13).

@@ -805,11 +805,11 @@ The second anon-callable function: a vendor's public page, opened from a shared 
 "no custom authentication" (D17): these keys identify a server, not a person. People still sign in
 only through Supabase Auth, and nobody signs in to `api/`.
 
-- **Keys** are 64 random hex characters, made and revoked by **root** in Command
-  (Settings → API Keys, `command/app/api/api-keys/route.ts`, service role, `verifyCommandCaller().isRoot`).
+- **Keys** are 64 random hex characters, made and revoked by a **Command admin or root** (D23, 2026-12-28, superseding D18)
+  in Command (Settings → API Keys, `command/app/api/api-keys/route.ts`, service role; `verifyCommandCaller()` admits only the `admin`/`root` roles).
   The full key is shown once. `api_keys` stores only its SHA-256 hash and first 8 characters.
-- **`api_keys` access:** select policy "command root reads api keys" (`is_active()`,
-  `is_portal_member('command')`, `has_role('root')`). `authenticated` has `SELECT` only.
+- **`api_keys` access:** select policy "command admin or root reads api keys" (`is_active()`,
+  `is_portal_member('command')`, `has_role('admin') or has_role('root')`; the original root-only policy from `20261220000001` is replaced by migration `20261228000001`, applied on local 2026-12-28; staging and production pending per `.plans/2026-12-28-command-api-keys-for-admins.md` B1). `authenticated` has `SELECT` only.
   `service_role` has `SELECT, INSERT` and `UPDATE (revoked_at, revoked_by)` only, after a
   `revoke all`. Nobody can delete a key; the trigger `api_keys_guard_update` stops a revoked key
   from being restored or re-attributed (it still lets `on delete set null` clear a user's name).

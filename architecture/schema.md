@@ -1606,7 +1606,7 @@ Keys that let outside servers read the `api/` app (`20261220000001`). One row pe
 | `created_at` / `created_by` | timestamptz / uuid → `profiles` | `created_by` SET NULL on delete |
 | `revoked_at` / `revoked_by` | timestamptz / uuid → `profiles` | Set once when revoked; `revoked_by` SET NULL on delete |
 
-**Access:** select policy for active Command **root** only; `authenticated` has `SELECT` only.
+**Access:** select policy for active Command **admin or root** (D23, 2026-12-28, superseding the root-only D18 policy; migration `20261228000001`, applied on local 2026-12-28; staging and production pending, see `.plans/2026-12-28-command-api-keys-for-admins.md` B1); `authenticated` has `SELECT` only.
 `service_role` (Command's route) has `SELECT, INSERT, UPDATE (revoked_at, revoked_by)` after a
 `revoke all`; **no one can delete**. Trigger `api_keys_guard_update` refuses to un-revoke or
 re-attribute a revoked key, but lets `on delete set null` through. The API reads it only through
