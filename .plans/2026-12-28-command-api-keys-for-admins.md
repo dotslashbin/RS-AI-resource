@@ -16,6 +16,7 @@
 - **Done:** everything except the parked items below. Local, staging and production are live with migration `20261228000001` and the Command code.
 - **Live where:** local ✅ · staging ✅ (L1, L2, L3.1, L4) · production ✅ (P1–P4 reported by the user, not verified by the agent).
 - **Still open:** L3.2 ⏸ (no session possible for a non-privileged command user). P5 ⏸ (no admin on production the user can sign in as). F1 ⬜ (first sign-in refusal for jun, not reproduced). None of these is closed here.
+- **Next session:** nothing left to execute in this plan. L3.2, P5 and F1 are for the user to decide; any follow-up work goes in a new plan.
 - **Watch out for:** test keys `L1-admin-test` and `L2-root-test` remain as revoked rows on local and staging. D18 and migration `20261220000001` are history and must not be edited. Migrations are applied by the user, never by the agent. Seed and other passwords must not be written into any file.
 
 ---
@@ -27,7 +28,7 @@
 - D3 — test approach for the route → **helper plus tests** (resolved 2026-12-28, user approved the recommendation), **amended 2026-12-28 during execution:** no new helper. Reason: `verifyCommandCaller` (`command/lib/commandAuth.server.ts:62-70`) already admits only `PRIVILEGED_ROLES` (admin, root), and `lib/userAccess.test.ts` already pins that list. A helper would duplicate the check. Instead, the route's source guard in `lib/apiKeyMaterial.test.ts` now asserts the new rule (refuse when `verifyCommandCaller` returns nothing, before anything else). Its old `isRoot` assertion failed on purpose. The role check itself is not unit-tested; it is covered by the live checks L1–L3.
 
 ## BLOCKERS
-### B1 — New RLS migration: admin or root can read `api_keys`  ✅ DONE on local (2026-12-28). Applied by the user on local; verified by read-only `pg_policies` query (new policy present, old one gone) and by L1.3 (admin reads the list). Staging and production still ⬜ (S1, P2).
+### B1 — New RLS migration: admin or root can read `api_keys`  ✅ DONE (local 2026-12-28; staging S1 and production P2 applied by the user). Local verified by read-only `pg_policies` query (new policy present, old one gone) and by L1.3 (admin reads the list). Staging verified by read-only `pg_policies` after the re-run.
 **File:** `backbone/supabase/migrations/20261228000001_api_keys_admin_read.sql` (new; timestamp after `20261222000001`)
 **SQL (as approved and written):**
 ```sql
@@ -115,7 +116,7 @@ Order: DB first (the policy must exist before Command reads as admin), then the 
 
 ## Verification
 
-**Manual local checks — stage 1 (L1–L3)**  🔄 6/7 ✅, 1 ⏸ (L3.2 parked 2026-12-28) (run 2026-12-28, local only, visible Chromium over CDP; signed in by the agent with the seeded accounts `jun@bookdeck.com` (admin, command) and `root@bookdeck.com` (root), passwords read from `backbone/supabase/seed.sql` at run time, never written down; the user had asked for this)
+**Manual local checks — stage 1 (L1–L3)**  6/7 ✅, 1 ⏸ (L3.2 parked 2026-12-28; block closed with the plan) (run 2026-12-28, local only, visible Chromium over CDP; signed in by the agent with the seeded accounts `jun@bookdeck.com` (admin, command) and `root@bookdeck.com` (root), passwords read from `backbone/supabase/seed.sql` at run time, never written down; the user had asked for this)
 Setup: Command on `http://localhost:3003` (in the local auth redirect allowlist; port 3000 is another project's server, pid 292754, not touched). Local Supabase 54321/54322/54324. Keys masked in every screenshot. L4 is staging-only.
 
 | # | Item | Steps | Expected | Status |
