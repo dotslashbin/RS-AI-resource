@@ -1221,7 +1221,7 @@ The first four tabs are reachable by anyone who reaches the command portal at al
 | Vendor KYC review (approve/reject packet + notes) | ✅ Supabase-wired — in `VendorViewModal`; activation requires an approved packet (UI + DB trigger, 2026-09-30); reject of an active vendor prompts to suspend |
 | In-app notifications | ✅ Live — bell icon, panel (main + archive views), Realtime delivery + arrival toast, optimistic read/archive/delete |
 | Notification Type Settings | ✅ Live — platform-wide enable/disable per notification type |
-| API Keys (admin or root) | ✅ Live locally 2026-12-20 (admin access per D23, 2026-12-28, pending its migration and checks) (staging/production per `.plans/2026-12-11-public-api-app.md`) — make and revoke keys for the `api/` app |
+| API Keys (admin or root) | ✅ Live locally 2026-12-20 (admin access per D23, live on local, staging and production 2026-12-28) (staging/production per `.plans/2026-12-11-public-api-app.md`) — make and revoke keys for the `api/` app |
 | Flag Queue (resolve booking disputes) | ✅ Supabase-wired — `disputes.service.ts` + `resolve_booking_dispute()` |
 | Payouts (release vendor payouts) | ✅ Supabase-wired — `payouts.service.ts`; redesigned 2026-09-10 (five disjoint buckets, search + filters, vendor-grouped release, filter-aware print/PDF). Bucket counts and totals come from `command_payout_bucket_totals()` |
 | **Mark Paid review + payout statements** | ✅ Live locally 2026-09-13 (staging/production per the plan's rollout) — `MarkPaidModal` over `preview_payout_statements()` / `release_payouts_with_statements()`: one statement per vendor, fingerprint-verified confirmation, one blocked vendor blocks the run, each vendor-admin emailed the stored statement |

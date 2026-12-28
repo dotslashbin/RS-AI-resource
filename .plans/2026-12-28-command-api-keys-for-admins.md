@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-28
 **App / scope:** `command/` (API Keys route, Settings tab, one `lib/` helper and its test) and `backbone/` (one new RLS migration on `api_keys`). ⚠️ **Cross-app and RLS: approval gate.** No `booker/`, `vendor/`, `affiliate/`, `api/` or mobile change.
-**Status:** IN PROGRESS (approved 2026-12-28; stage 1 done on local except B2's parked L3.2; B1 applied on local) — release: staging ⬜ · production ⬜
+**Status:** COMPLETE (closed 2026-12-28 by the user; L3.2 and P5 parked, F1 open as a follow-up) — release: staging ✅ · production ✅ (P5 ⏸ parked)
 **TAOCP:** none applicable — RLS, route and UI work only. (The optional helper in I2 is a role check, not an algorithm.)
 
 > One-line framing: admins get the same API Keys privilege as root (create and revoke), with keys still read-only for the API app, and no change to who can read the key list outside Command.
@@ -12,13 +12,11 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-28, end of stage 1 code/docs)
-- **Done so far:** plan approved (D2 yes, D3 amended). B1 migration `20261228000001` applied on local by the user and verified. B3, I1, I2 done. L1 (admin create, list, revoke), L2 (root create, revoke) and L3.1 (no-session 403) passed on local. `command` tests 367/367, `tsc` and `eslint` clean on touched files.
-- **Live where:** local: code + migration applied, checks L1–L3.1 passed · staging unchanged · production unchanged.
-- **Open on local:** L3.2 ⏸ PARKED (2026-12-28, user's decision; B2 stays 🔄 for that reason). F1 ⬜ (first sign-in refusal, not reproduced).
-- **Next:** stage 2 — staging — in a new session: S1 `db push` (user), S2 deploy Command (user), S3 test admin on staging (user), read-only SQL checks (L4).
-- **Watch out for:** the local seed passwords come from `backbone/supabase/seed.sql`; do not copy them into any file. Test keys `L1-admin-test` and `L2-root-test` remain as revoked rows locally.
-- **Watch out for:** D18 and migration `20261220000001` are history and must not be edited. The new migration must have a timestamp after `20261222000001`. Migrations are applied by the user, never by the agent. Until B1 is applied, an admin can create a key but sees an empty list.
+## ▶ RESUME HERE (plan closed 2026-12-28)
+- **Done:** everything except the parked items below. Local, staging and production are live with migration `20261228000001` and the Command code.
+- **Live where:** local ✅ · staging ✅ (L1, L2, L3.1, L4) · production ✅ (P1–P4 reported by the user, not verified by the agent).
+- **Still open:** L3.2 ⏸ (no session possible for a non-privileged command user). P5 ⏸ (no admin on production the user can sign in as). F1 ⬜ (first sign-in refusal for jun, not reproduced). None of these is closed here.
+- **Watch out for:** test keys `L1-admin-test` and `L2-root-test` remain as revoked rows on local and staging. D18 and migration `20261220000001` are history and must not be edited. Migrations are applied by the user, never by the agent. Seed and other passwords must not be written into any file.
 
 ---
 
@@ -51,7 +49,7 @@ create policy "command admin or root reads api keys"
 **Blast radius:** no rows change; `DROP POLICY` on `api_keys` only (not a destructive-SQL gate, but it is an RLS change, so approval gate). Lock: brief, on a small table. Reversible: a further migration restores the root-only policy.
 **Approval gate:** RLS policy → 👤 user approves the exact SQL before it is written.
 
-### B2 — Route accepts admin or root  🔄 IN PROGRESS (2026-12-28: code done; L1, L2, L3.1 passed on local. Stays 🔄 until L3.2 is run or parked with its reason — L3.2 is ⏸ PARKED by the user on 2026-12-28, see the L-table. Its remaining check is parked, so the item is not ✅.)
+### B2 — Route accepts admin or root  ⏸ PARKED for L3.2 (2026-12-28, by the user). Route verified: L1, L2, L3.1 on local; L1, L2 on staging. Unblock for L3.2: a decision on holding a session for a non-privileged command user. The rest of the route change is live on production (P1–P4, user-reported).
 **File:** `command/app/api/api-keys/route.ts:24-27` (`rootCaller()` returns null unless `caller.isRoot`), `:9` and `:1-3` header comments, `NOT_ROOT` message at `:29`.
 **Gap:** the route, not the hidden tab, is the write boundary (`:7-8`). It rejects admins today.
 **Fix approach:** `verifyCommandCaller()` already allows only active command users with the `admin` or `root` role (`command/lib/commandAuth.server.ts:62-70`, `PRIVILEGED_ROLES` = admin, root). So `rootCaller()` can return the caller as-is. Rename it, update the refusal text to "Only command admins and root can manage API keys.", and update the header comments. The `created_by: caller.user.id` insert is unchanged.
@@ -94,19 +92,19 @@ Order: DB first (the policy must exist before Command reads as admin), then the 
 ### Staging (production untouched throughout)
 | # | Who | Step | Check |
 |---|---|---|---|
-| S1 | 👤 | `migration list --linked` → `db push` (linked = staging) | ⛔ only B1's migration pending |
-| S2 | 👤 | Deploy Command to staging | ⛔ new deployment live |
-| S3 | 👤 + 🤖 | Create a test admin account on staging first (👤). Then `/sim-manual-test` on staging, user signs in: L1–L4 below. Read-only SQL only (🤖). | ⛔ all green |
+| S1 | 👤 | `migration list --linked` → `db push` (linked = staging) | ✅ 2026-12-28 — user re-ran `db push`. Agent re-checked read-only (`pg_policies`): staging `api_keys` now has `command admin or root reads api keys` (admin or root), root-only policy gone. (Earlier, before the re-run, the NOT CONFIRMED note below applied.) Earlier note: ⚠️ **NOT CONFIRMED 2026-12-28.** User reported `db push` done. Agent check (read-only role `claude_ro`, `pg_policies`): staging `api_keys` still has only `command root reads api keys` (root-only). Migration `20261228000001` is NOT in effect on staging. `migration list` cannot be read by the role (declined scope, see `architecture/staging-readonly-role.md`). Unblock: user runs `migration list --linked`, then `db push` if pending, and tells the agent. |
+| S2 | 👤 | Deploy Command to staging | ✅ 2026-12-28 — user reports deployed; agent checked by curl with no session: POST and PATCH `/api/api-keys` return 403 with the new message "Only command admins and root can manage API keys.", so the new code is live. |
+| S3 | 👤 + 🤖 | Test account on staging: the user chose the seeded admin `jun@bookdeck.com` instead of creating a new one. Then `/sim-manual-test` on staging: L1–L2 (and L3.1 by curl). L3.2 excluded (parked). Read-only SQL only (🤖). Run 2026-12-28 after the S1 re-run, as jun (admin), browser on staging: L1.1 ✅ (tab shows the staging keys, including root's); L1.2 ✅ (create `L1-admin-test`, key shown once and masked in `shots/l1_2b-key-shown-masked.png`); L1.3 ✅ (SQL: row exists with prefix `9f5a9edc`); L1.4 ✅ (revoked; UI shows "Revoked 29 Dec 2026 by Jun Villanueva"). L2 ✅ 2026-12-28 — root signed in on staging with the seeded password (from `backbone/supabase/seed.sql`, read at run time, not stored); created `L2-root-test` (prefix `daed97fc`) and revoked it. UI shows root as creator and revoker. Read-only SQL confirms revoked = true. Screenshot `shots/stg-l2-root.png`. L3.1 ✅ (curl, earlier). L3.2 excluded (parked by the user). L4 ✅ (read-only SQL: rows and labels match the UI; no hash or key value read into any output). The jun password was supplied by the user for this run; the agent did not store it in any file. Sign-in as jun on staging works. Observed (view only, nothing created or revoked): Settings → API Keys shows "No API keys yet" to the admin, while staging has 2 `api_keys` rows (1 active). This fails L1.1's expectation (root's keys should appear for an admin), and matches S1 not being applied. L1.2–L1.4 not run: they would write on staging while the read path is still broken. Unblock: S1 confirmed (see above). Then re-run L1–L2 on staging.| ⛔ all green |
 
 ⛔ **Staging fully green before anything touches production.**
 
 ### Production (last stage)
 | # | Who | Step | Check |
 |---|---|---|---|
-| P1 | 👤 | Parity: `migration list --project-ref <prod>` | ⛔ prod = staging minus this plan |
-| P2 | 👤 | `db push --project-ref <prod>` | ⛔ B1 applied, nothing else pending |
-| P3 | 👤 | Vercel **Promote** the exact tested staging deployment of Command | — |
-| P4 | 👤 | Production root-only checks (root creates, lists, revokes one test key; a non-root user is refused). `/sim-manual-test` is not run on production. | ⛔ root checks green |
+| P1 | 👤 | Parity: `migration list --project-ref <prod>` | ✅ 2026-12-28 — user reports done. Not verified by the agent (production SQL stays with the user). |
+| P2 | 👤 | `db push --project-ref <prod>` | ✅ 2026-12-28 — user reports the migration ran on production. Not verified by the agent: the read-only role is staging-only (never on production, `architecture/staging-readonly-role.md`) and production SQL stays with the user. Pending: P3, P4. |
+| P3 | 👤 | Vercel **Promote** the exact tested staging deployment of Command | ✅ 2026-12-28 — user reports the staging deployment was promoted to production. Not verified by the agent. |
+| P4 | 👤 | Production root-only checks (root creates, lists, revokes one test key; a non-root user is refused). `/sim-manual-test` is not run on production. | ✅ 2026-12-28 — user reports the root checks passed on production. Not run or verified by the agent. |
 | P5 | — | Admin check on production | ⏸ PARKED — needs an admin the user can sign in as. |
 
 ## Live checks (for S3 and the local stage)
@@ -151,4 +149,4 @@ Dev log (`/tmp/claude-1000/s/027747565983/scratchpad/command-dev.log`): POST 403
 - Separate asks, not part of this plan: link `api/docs/ezzy-api-wordpress-guide.pdf` and `wordpress-developer-guide.html` from `api/README.md` (not approved; asked separately).
 
 ## Docs
-**Docs:** filled in at close (I1 list above). Not yet updated.
+**Docs:** architecture/auth-and-roles.md, architecture/portals.md, architecture/schema.md (migration history row and API key access), architecture/overview.md; command/README.md (command repo). `architecture/overview.md` line 48 and the others point to D23. No further docs needed.
