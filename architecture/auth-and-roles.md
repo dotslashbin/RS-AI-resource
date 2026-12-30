@@ -808,6 +808,7 @@ only through Supabase Auth, and nobody signs in to `api/`.
 - **Keys** are 64 random hex characters, made and revoked by a **Command admin or root** (D23, 2026-12-28, superseding D18)
   in Command (Settings → API Keys, `command/app/api/api-keys/route.ts`, service role; `verifyCommandCaller()` admits only the `admin`/`root` roles).
   The full key is shown once. `api_keys` stores only its SHA-256 hash and first 8 characters.
+- **Key types** (`20261229000001`, `.plans/2026-12-29-role-based-api-keys.md`). **Public** keys read the four public endpoints; any admin or root may make or revoke them. **Vendor** keys are bound to one vendor and read that vendor's own offerings and bookings; any admin or root may make one, only for an active vendor, and the key stops working while its vendor is not active. **Admin** keys read vendor readiness; only root may make or revoke them. The check constraint `api_keys_vendor_binding` makes a vendor key name a vendor and no other key does. Existing keys are all `public`.
 - **`api_keys` access:** select policy "command admin or root reads api keys" (`is_active()`,
   `is_portal_member('command')`, `has_role('admin') or has_role('root')`; the original root-only policy from `20261220000001` is replaced by migration `20261228000001`, live on local, staging and production since 2026-12-28, per `.plans/2026-12-28-command-api-keys-for-admins.md` B1). `authenticated` has `SELECT` only.
   `service_role` has `SELECT, INSERT` and `UPDATE (revoked_at, revoked_by)` only, after a
@@ -818,7 +819,7 @@ only through Supabase Auth, and nobody signs in to `api/`.
   no secret, or one shorter than 32 characters, means false. The Vault secret is created by hand in
   each environment, never in a migration; a `db reset` removes it.
 - **The key check:** `api_active_keys()` returns `NULL` without the database secret, otherwise every
-  active key as `{"hash","id","label","scope"}` (`[]` when none). Each API instance loads it at most
+  active key as `{"hash","id","label","scope","key_type","vendor_id","vendor_active"}` (`[]` when none). A vendor key whose vendor is not active is left out of the API's list, so it is refused like a revoked key. Each API instance loads it at most
   once a minute and checks keys in memory, so made-up keys never reach the database
   (`.plans/2026-12-11-public-api-app.md` F19). The API turns `NULL` into `503` (its configuration
   is wrong), never `401`. The older `api_key_lookup(hash)` (`{"found":…}` per key) is no longer
@@ -827,7 +828,10 @@ only through Supabase Auth, and nobody signs in to `api/`.
   key too. A revoked key stops working, and a new key starts working, within about a minute.
 - **What it exposes:** the same public fields as the share pages, plus totals and a paged list of
   active vendors (name, tagline, city, province, division, active-offering count). No phone, email,
-  address or non-active vendor. No key can write; writing would need its own plan (D19).
+  address or non-active vendor. Admin keys also read each vendor's readiness: status, KYC status,
+  offerings, payout method, availability, `is_bookable` and the blockers. Vendor keys read only their
+  own vendor's offerings and bookings, with no customer details. No key can write; writing would need
+  its own plan (D19).
 
 ---
 

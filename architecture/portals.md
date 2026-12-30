@@ -1185,7 +1185,7 @@ Accessible via the Sidebar's Settings button; **four tabs, plus a fifth for root
   - The tab states that **changes affect future payments only**. Since 2026-09-11 it also says what is now true: a saved payout changes afterwards **only** if staff correct it from Payouts, and every correction is logged (see `schema.md` → `booking_transaction_corrections`).
 
 - **Password tab** (2026-08-10, `components/settings/SecuritySettingsPage/`) — change your own password. Not an admin tool: it acts on the signed-in user only, never on another account. See `auth-and-roles.md` → "Changing a password while signed in".
-- **API Keys tab** (2026-12-20; admins and root from 2026-12-28, D23 superseding D18, `components/settings/ApiKeysSettingsPage/`, `.plans/2026-12-11-public-api-app.md` B5) — make and revoke the keys outside servers use to read the `api/` app. Creating asks for a label and shows the full key **once**, with a copy button; the list shows label, the key's first 8 characters, who made it and when, and who revoked it. Revoking asks for confirmation and can't be undone; the key stops working within about a minute. Writes go through `app/api/api-keys/route.ts` (service role, checked for admin or root). The tab is shown to every command user who reaches Settings, and RLS lets admin or root read `api_keys` (after the 2026-12-28 migration). Tabs scroll sideways on a phone.
+- **API Keys tab** (2026-12-20; admins and root from 2026-12-28, D23 superseding D18, `components/settings/ApiKeysSettingsPage/`, `.plans/2026-12-11-public-api-app.md` B5) — make and revoke the keys outside servers use to read the `api/` app. Creating asks for a label and a key type (Public; Vendor, with a picker of active vendors; Admin, offered to root only), and shows the full key **once**, with a copy button; the list shows label, the key's first 8 characters, who made it and when, and who revoked it. Revoking asks for confirmation and can't be undone; an Admin key can be revoked by root only (the server refuses it for anyone else too); the key stops working within about a minute. Writes go through `app/api/api-keys/route.ts` (service role, checked for admin or root). The tab is shown to every command user who reaches Settings, and RLS lets admin or root read `api_keys` (after the 2026-12-28 migration). Tabs scroll sideways on a phone.
 
 The first four tabs are reachable by anyone who reaches the command portal at all (API Keys is admin or root, above) — access control is enforced at the command login gate (`admin`/`root` only) and by RLS on the underlying tables, not by a separate per-page role check.
 
@@ -1386,10 +1386,11 @@ A read-only JSON API at `ezzyapi.ezzy.ph` for outside **servers**, the WordPress
 no pages, no sign-in, no browser callers. Reference: `api/README.md`; callers' guide with tested PHP
 and WordPress examples: `api/docs/php-guide.md`.
 
-- **Four `GET` endpoints:** `/v1/stats` (bookable vendors and active offerings, overall and per
+- **Four public `GET` endpoints:** `/v1/stats` (bookable vendors and active offerings, overall and per
   division), `/v1/vendors` (paged list of active vendors), `/v1/vendors/{id}/offerings`,
   `/v1/offerings/{id}`. The last two return the same public fields as booker's share pages.
-- **Keys** from Command's API Keys tab (admin or root, D23), checked in `proxy.ts` before Vercel's CDN cache.
+- **Admin and Vendor endpoints** (plan 2026-12-29, B3): `/v1/admin/vendors` and `/v1/admin/vendors/{id}` (vendor readiness, Admin keys); `/v1/vendor/offerings` and `/v1/vendor/bookings` (the key's own vendor, Vendor keys). These answers are private and never shared-cached. Details: `api/README.md`.
+- **Keys** from Command's API Keys tab (admin or root, D23; Admin keys root only), checked in `proxy.ts` before Vercel's CDN cache. Each key has a type that decides which endpoints it may call.
   Answers are cached 5 minutes at the CDN; callers must cache too (the guide requires it).
 - **Read only.** Writing is a later plan (D19). Moving booker's share pages onto the API, and clearing
   the cache when a vendor changes, are also later plans (D3, D13).
