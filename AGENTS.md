@@ -98,6 +98,9 @@ Before saying work is complete:
 - List the verification performed.
 - List any verification that could not be run.
 - Mention risks, assumptions, or follow-up work if relevant.
+- When a plan closes, do the "Closing a plan" steps in `.claude/skills/plan-authoring/SKILL.md`
+  without being asked: the docs sweep, the `**Docs:**` line, the index regeneration and check,
+  and the close report. Do this even if the plan-authoring skill was not read in this session.
 
 ### Execution Cadence
 
