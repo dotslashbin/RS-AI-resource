@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-29
 **App / scope:** `api/`, `command/`, `backbone/` (approved 2026-12-29). No `booker/`, `vendor/`, `affiliate/` or mobile change.
-**Status:** DRAFT — awaiting approval (no code written)
+**Status:** COMPLETE (closed 2026-12-30 on the user's decision) — release: staging ✅ · production ✅ P1–P3 (reported by the user), P4 ⏸ PARKED (another team tests the release; not run by the agent). F4 fixed in code, not yet deployed (next `command` release).
 **TAOCP:** none applicable — key classification, SQL functions, routing and UI only; no sort, search, hash-table or numeric algorithm is chosen here. (The key hash lookup is the existing `Map` in `api/lib/keyCache.ts`, unchanged.)
 
 > One-line framing: extend the existing read-only API with two more kinds of key, Admin (vendor readiness) and Vendor (one vendor's own offerings and bookings), while every existing Public key keeps working exactly as today.
@@ -23,11 +23,11 @@
 
 ---
 
-## ▶ RESUME HERE (updated 2026-12-29, end of planning)
-- **Done so far:** discovery (reverse-engineering), decisions Q1–Q9 (grilling), this plan; R2 baseline 2026-12-29 (api 34/34, command 367/367, both tsc clean).
-- **Live where:** local — unchanged · staging — unchanged · production — unchanged (Public API live since 2026-12-27).
-- **Next:** user applies `20261229000001_api_key_types.sql` to the local database and runs `supabase/tests/api_key_types_test.sql` (psql command in its header). Then B2/B3 (api). Open checks: which environment "Ezzy Web testing" lives in (R1); whether the default booking window should include upcoming bookings (B1 deviation note).
-- **Watch out for:** a Vendor or Admin key created before the new API is live would be treated as a Public key by the old API (it has no type check). Do not create one until S3 is done.
+## ▶ RESUME HERE (updated 2026-12-30)
+- **Done so far:** planning and decisions Q1–Q9; R1, R2; B1–B5; I2, I3; L1 (8/8 local); staging S1–S5 (S5 closed by the user's decision with two checks not run: Jun's non-root view and the pending-vendor refusal); production P1–P3 reported done by the user (I have not seen their results).
+- **Live where:** local — migration applied, L1 passed · staging — migration, `api`, `command` deployed; S4 checks passed · production — migration applied and `api` then `command` promoted (user-reported); one new Public key created by the user (not checked by me); whether the old production keys were deleted is not yet reported.
+- **Next:** P4 is parked for another team's test; it unblocks when they send their result. F4 (revoke dialog wording) needs the user's decision. The admin error on Command's API Keys page (ceo@ezzy.ph) is open: the access checks and policy pass, so it is a page render error. Next step is the browser console error, or a reload after promotion (stale tab). Then write the closing `**Docs:**` line (docs already in the committed api and root commits).
+- **Watch out for:** no Admin or Vendor key on production until P4 passes. Do not close F1–F4 or D3 without the user. The plan is not COMPLETE while P4 is parked.
 
 ---
 
@@ -110,9 +110,10 @@ Two keys are listed, both read only: "Ezzy Web testing" (active, created 29 Dec 
 ---
 
 ## IMPORTANT
-### I1 — Existing keys classified as `public`  🔄 IN PROGRESS (gate: label list confirmed 2026-12-29; migration not yet written)
+### I1 — Existing keys classified as `public`  ✅ DONE (2026-12-30)
 **File:** `backbone/.../20261229000001_api_key_types.sql` (default), confirmed against R1.
-Q5 decided the classification. Before the migration is applied, the user confirms the R1 label list. Any label that is not a public read-only consumer is reported, and the migration does not change. There is no automatic upgrade to `admin` or `vendor`.
+Q5 decided the classification. The user confirmed the R1 label list before the migration was applied. Any label that is not a public read-only consumer is reported, and the migration does not change. There is no automatic upgrade to `admin` or `vendor`.
+Verified: the migration is applied on local and production (production reported by the user, 2026-12-29), and the SQL test passed 9 of 9 on local. The existing key-classification check on production has not been run by me.
 
 ### I2 — Tests  ✅ DONE (2026-12-29)
 **Done (2026-12-29):**
@@ -139,6 +140,9 @@ Both are executable by `anon` with no key. Anyone who knows a vendor UUID can re
 
 ### F2 — The API's `scope` field is unused  (finding)  ⬜ TODO
 `api/lib/keyCache.ts:26` carries `scope`, and no route reads it. After this plan the type decides access, and `scope` stays `'read'`. Recommend a later cleanup that either removes `scope` or enforces it, as a follow-up.
+
+### F4 — Revoke dialog copy is wrong for Admin and Vendor keys  (finding, found in S5 2026-12-29)  ✅ DONE in code (2026-12-30), not yet deployed — the fix reaches staging and production only with the next `command` release
+Command's `DeleteConfirmModal` says for every key type: "their pages that use Ezzy data may go blank". That is a Public-key consequence. An Admin or Vendor key feeds no pages, so it reads as a false warning. Seen on staging for the Public key "Guide check (staging)" (screenshot `s5-revoke-dialog.png`, cancelled, not revoked). Fix direction: type-specific copy in the modal; the shared component belongs to the key page only.
 
 ### F3 — `booker_id NOT NULL` blocks external bookings  (finding, deferred)  ⏸ PARKED (2026-12-29) — write-access plan
 `backbone/.../20260507000004_bookings.sql:22` makes `bookings.booker_id` a required profile reference, and `check_booking_placement()` (`20261204000002`) checks overlap by booker. A vendor's own website booking has no natural booker row. Unblock: the write-access plan (D19), which settles how an external booking is represented. Not needed for this plan, because Vendor keys are read-only (Q3).
@@ -207,21 +211,21 @@ Coupling: B1 must ship before B2/B3 (the API calls the new functions) and before
 ### Staging (production untouched throughout)
 | # | Who | Step | Check |
 |---|---|---|---|
-| S1 | 👤 | `supabase migration list --linked`, then `supabase db push` (linked = staging) | ⛔ only `20261229000001` pending |
-| S2 | 👤 | Deploy `api` to staging (`staging-ezzyapi.ezzy.ph`) | ⛔ `/v1/vendor/offerings` answers `401` to a made-up key, `403` to a Public key |
-| S3 | 👤 | Deploy `command` to staging | ⛔ Settings → API Keys shows the type column |
-| S4 | 👤 + 🤖 | Staging checks: create one Public, one Admin (root), one Vendor key on staging; Public key still reads `/v1/vendors` unchanged; Vendor key reads only its own vendor's data; suspend a test vendor and its key stops working within about a minute; revoke each key | ⛔ all green |
-| S5 | 👤 + 🤖 | Post-deploy manual walkthrough on staging, repeating the L1 checklist against the deployed `api` and `command` (see D3 for the tool) | ⛔ all checks pass |
+| S1 | 👤 | `supabase migration list --linked`, then `supabase db push` (linked = staging) | ✅ DONE (2026-12-29, reported by user). ⛔ only `20261229000001` pending |
+| S2 | 👤 | Deploy `api` to staging (`staging-ezzyapi.ezzy.ph`) | ✅ DONE (2026-12-29, reported by user). ⛔ `/v1/vendor/offerings` answers `401` to a made-up key, `403` to a Public key |
+| S3 | 👤 | Deploy `command` to staging | ✅ DONE (2026-12-29, reported by user). ⛔ Settings → API Keys shows the type column (seen in S4 read) |
+| S4 | 👤 + 🤖 | Staging checks: create one Public, one Admin (root), one Vendor key on staging; Public key still reads `/v1/vendors` unchanged; Vendor key reads only its own vendor's data; suspend a test vendor and its key stops working within about a minute; revoke each key | ⛔ all green. ✅ DONE (2026-12-29, staging): all checks passed; the reinstate step was unblocked as below. Evidence: root signed in to staging Command; keys `S4 Public`, `S4 Admin`, `S4 Vendor` (bound to Ezzy Clinic Test) created; Public `/v1/vendors` 200, Admin `/v1/admin/vendors` 200, Admin on vendor path 403, Public on admin and vendor paths 403, no key 401, Vendor `/v1/vendor/offerings` 200 with the same offering ids as the vendor's public list. Ezzy Clinic Test suspended 02:31 UTC: Vendor key 401 within 5 s. Reinstate was blocked: the vendor's KYC was "awaiting review", so Command disables Reinstate. On your go-ahead I approved the KYC packet of Ezzy Clinic Test on staging (02:53 UTC), then reinstated it (row Active). A fresh Vendor key `S4 Vendor 2` then returned 200 for offerings (same ids as the public list) and for bookings, and 401 with no key. It was revoked at 02:54 UTC and refused within 40 s. Revoked 02:46–02:47 UTC: all three keys 401 within 2 s. Keys remain as revoked records. The plan's "deleted after S5" needs a fresh set for S5 instead. |
+| S5 | 👤 + 🤖 | Post-deploy manual walkthrough on staging, repeating the L1 checklist against the deployed `api` and `command` (see D3 for the tool) | ⛔ all checks pass. ✅ CLOSED (2026-12-29) by the user's decision to go ahead with two checks not run (listed below). Short visual pass only. ✅ Create dialog light and dark (screenshots `s5-create-light.png`, `s5-create-dark.png` in `/tmp/sim-manual-test/shots/`; dark via the app's own `dark` class). ✅ Revoke dialog read, cancelled: wording finding F4. ⏸ NOT RUN, accepted by the user (2026-12-29): non-root admin view (Jun); no password available to me in this session. Local runs already showed the Admin option hidden and the server refusing a non-root call (B4/B5). ⏸ NOT RUN, accepted by the user (2026-12-29): pending-vendor refusal on staging; the picker lists active vendors only. Checked on local (B4: 400, no row). |
 
 ⛔ **Staging fully green before anything touches production.** Staging keys are deleted after S5.
 
 ### Production (last stage)
 | # | Who | Step | Check |
 |---|---|---|---|
-| P1 | 👤 | Parity: `supabase migration list --project-ref <prod>` | ⛔ prod = staging minus `20261229000001` |
-| P2 | 👤 | `supabase db push --project-ref <prod>` | ⛔ same checks as S1 |
-| P3 | 👤 | Vercel **Promote** the tested staging deployments: `api`, then `command` | — |
-| P4 | 👤 + 🤖 | Production checks: Public key reads unchanged; Command lists existing keys as Public; no Admin or Vendor key created until the checks pass | ⛔ all green |
+| P1 | 👤 | Parity: `supabase migration list --project-ref <prod>` | ✅ DONE (2026-12-29, reported by user; result not seen by me). ⛔ prod = staging minus `20261229000001` |
+| P2 | 👤 | `supabase db push --project-ref <prod>` | ✅ DONE (2026-12-29, reported by user; the migration ran). ⛔ same checks as S1. Not yet verified by me: the migration list on prod. |
+| P3 | 👤 | Vercel **Promote** the tested staging deployments: `api`, then `command` | ✅ DONE (2026-12-29, reported by user: `api` first, then `command`; not checked by me) |
+| P4 | 👤 + 🤖 | Production checks: Public key reads unchanged; Command lists existing keys as Public; no Admin or Vendor key created until the checks pass | ⏸ PARKED (2026-12-29), by the user's decision: production checks are not run by the agent. A separate team will test the release. Unblock: their test result, sent to the plan. Keys: the user has created one new production Public key and will not revoke it for now. Whether the old production keys were deleted, and whether P3 (promote) is done, is not yet reported. |
 
 **Safe-pause table:**
 | State | Safe? | Recovery |
@@ -236,4 +240,4 @@ Coupling: B1 must ship before B2/B3 (the API calls the new functions) and before
 - Needs a live environment: S4 and P4 (real keys, real vendor states, CDN headers on staging and production).
 
 ## Docs
-**Docs:** to be filled at close (I3).
+**Docs:** `architecture/schema.md`, `architecture/auth-and-roles.md`, `architecture/portals.md` (root repo, committed in `42449ad`); `api/README.md`, `api/docs/php-guide.md` (api repo, committed in `d80ab91`). F4 is a dialog wording change in `command/lib/apiKeyRequest.ts`, so no architecture change.
