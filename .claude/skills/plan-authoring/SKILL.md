@@ -333,8 +333,13 @@ Rules:
 
 ## Closing a plan
 
-Before the overall status becomes COMPLETE, in this order:
+The agent does all of this itself, as part of closing the plan. The user should not have
+to ask for it. Do it before the overall status becomes COMPLETE, in this order:
 
+0. **Sweep for stale claims.** Search the affected `architecture/*.md`, the touched app's
+   `AGENTS.md` and `README.md` for counts, names and lists the plan changed: route counts
+   ("four routes"), function lists, key or role names, status words. Fix each one the plan made
+   wrong, and list what was changed.
 1. **Check the docs the plan affected** and update them: the relevant
    `architecture/*.md`, the app's `AGENTS.md`, and `README.md`.
 2. **Record one line in the plan**, at the start of a line, exactly:
@@ -347,6 +352,13 @@ Before the overall status becomes COMPLETE, in this order:
    `python3 scripts/plans-index.py`. For a COMPLETE plan dated 2026-11-05 or
    later with neither a `**Docs:**` line nor a `## Docs` heading, the script
    prints a warning to stderr. It is a warning only: `--check` does not fail on it.
+   Then run `python3 scripts/plans-index.py --check` and confirm it passes with no warning.
+4. **Report the close.** List the docs changed (with paths), the stale claims fixed, the index
+   check result, and what is still not committed. The user commits; the agent drafts.
+
+A plan is not ready for a new session until steps 0 to 4 are done. The session that closes a
+plan leaves the workspace in that state, so the next session starts from the documents, not from
+a reminder.
 
 ---
 

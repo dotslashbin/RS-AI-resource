@@ -240,4 +240,4 @@ Coupling: B1 must ship before B2/B3 (the API calls the new functions) and before
 - Needs a live environment: S4 and P4 (real keys, real vendor states, CDN headers on staging and production).
 
 ## Docs
-**Docs:** `architecture/schema.md`, `architecture/auth-and-roles.md`, `architecture/portals.md` (root repo, committed in `42449ad`); `api/README.md`, `api/docs/php-guide.md` (api repo, committed in `d80ab91`). F4 is a dialog wording change in `command/lib/apiKeyRequest.ts`, so no architecture change.
+**Docs:** `architecture/schema.md`, `architecture/auth-and-roles.md`, `architecture/portals.md` (root repo, committed in `42449ad`); `api/README.md`, `api/docs/php-guide.md` (api repo, committed in `d80ab91`); `api/AGENTS.md` (api repo, updated 2026-12-30 to eight routes and the four new functions; not yet committed). F4 is a dialog wording change in `command/lib/apiKeyRequest.ts`, so no architecture change.
